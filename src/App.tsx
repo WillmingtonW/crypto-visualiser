@@ -1,11 +1,28 @@
 import { useState } from "react";
 import { CityStage } from "./components/CityStage";
-import { Header } from "./components/Header";
+import { Header, type CryptoViewTab } from "./components/Header";
 import { TelemetrySidebar } from "./components/TelemetrySidebar";
 import type { ThemeMode } from "./data/types";
 import { useMempoolLive } from "./hooks/useMempoolLive";
 
+/**
+ * Multi-crypto tab registry for Crypto Visualiser.
+ * Additional networks can be added here as sibling views alongside Bitcoin Settlement City.
+ */
+const CRYPTO_VIEWS = [
+  {
+    id: "bitcoin-settlement-city",
+    symbol: "₿",
+    label: "Bitcoin Settlement City",
+    network: "MAINNET",
+    accent: "btc",
+  },
+] as const satisfies readonly CryptoViewTab[];
+
+type ViewId = (typeof CRYPTO_VIEWS)[number]["id"];
+
 export function App() {
+  const [activeView, setActiveView] = useState<ViewId>("bitcoin-settlement-city");
   const [theme, setTheme] = useState<ThemeMode>("night");
   const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
 
@@ -19,6 +36,9 @@ export function App() {
   return (
     <div className="bsc-shell" data-theme={theme}>
       <Header
+        views={CRYPTO_VIEWS}
+        activeViewId={activeView}
+        onSelectView={(id) => setActiveView(id as ViewId)}
         tipHeight={tipHeight}
         connection={live.connection}
         theme={theme}
@@ -27,7 +47,12 @@ export function App() {
         onRefresh={live.refresh}
       />
 
-      <main className="bsc-main">
+      <main
+        id={`view-panel-${activeView}`}
+        role="tabpanel"
+        aria-labelledby={`view-tab-${activeView}`}
+        className="bsc-main"
+      >
         <CityStage
           blocks={live.blocks}
           mempool={live.mempool}

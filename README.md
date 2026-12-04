@@ -1,6 +1,8 @@
-# Bitcoin Settlement City
+# Crypto Visualiser
 
-A live isometric Bitcoin mainnet visualizer built for **The Real Business (TRB)**.
+Live network visualiser shell built for **The Real Business (TRB)**, designed to host multiple crypto visualisers under top-level tabs—launching with **Bitcoin Settlement City** as the active mainnet view.
+
+## Bitcoin Settlement City (Active Tab)
 
 Confirmed Bitcoin blocks rise as industrial towers along an axonometric city district—with the newest blocks closest to the camera—while unconfirmed mempool transactions roll along a dual-lane highway as cargo trucks queuing at the Settlement Gate.
 

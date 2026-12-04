@@ -2,7 +2,18 @@ import type { ConnectionState, ThemeMode } from "../data/types";
 import { formatHeight } from "../utils/format";
 import { MoonIcon, RefreshIcon, SunIcon, TrbLogo } from "./TrbLogo";
 
+export interface CryptoViewTab {
+  id: string;
+  symbol: string;
+  label: string;
+  network: string;
+  accent?: "btc" | "teal";
+}
+
 interface HeaderProps {
+  views: readonly CryptoViewTab[];
+  activeViewId: string;
+  onSelectView: (viewId: string) => void;
   tipHeight: number | null;
   connection: ConnectionState;
   theme: ThemeMode;
@@ -19,6 +30,9 @@ const CONNECTION_LABELS: Record<ConnectionState, string> = {
 };
 
 export function Header({
+  views,
+  activeViewId,
+  onSelectView,
   tipHeight,
   connection,
   theme,
@@ -28,18 +42,55 @@ export function Header({
 }: HeaderProps) {
   return (
     <header className="bsc-header">
-      <div className="bsc-brand">
-        <TrbLogo />
-        <div className="bsc-brand-copy">
-          <div className="bsc-brand-eyebrow">
-            <span>THE REAL BUSINESS</span>
-            <span className="bsc-eyebrow-sep" aria-hidden="true">
-              /
-            </span>
-            <span className="bsc-mainnet-pill">BITCOIN MAINNET</span>
+      <div className="bsc-header-left">
+        <div className="bsc-brand">
+          <TrbLogo />
+          <div className="bsc-brand-copy">
+            <div className="bsc-brand-eyebrow">
+              <span>THE REAL BUSINESS</span>
+            </div>
+            <h1 className="bsc-title">Crypto Visualiser</h1>
           </div>
-          <h1 className="bsc-title">Bitcoin Settlement City</h1>
         </div>
+
+        <nav className="bsc-view-tabs" role="tablist" aria-label="Network visualisers">
+          {views.map((view) => {
+            const selected = view.id === activeViewId;
+            return (
+              <button
+                key={view.id}
+                type="button"
+                role="tab"
+                id={`view-tab-${view.id}`}
+                aria-selected={selected}
+                aria-controls={`view-panel-${view.id}`}
+                className={selected ? "bsc-view-tab is-active" : "bsc-view-tab"}
+                onClick={() => onSelectView(view.id)}
+              >
+                <span
+                  className={
+                    view.accent === "btc"
+                      ? "bsc-view-symbol is-btc"
+                      : "bsc-view-symbol"
+                  }
+                  aria-hidden="true"
+                >
+                  {view.symbol}
+                </span>
+                <span className="bsc-view-label">{view.label}</span>
+                <span
+                  className={
+                    view.accent === "btc"
+                      ? "bsc-mainnet-pill"
+                      : "bsc-network-pill"
+                  }
+                >
+                  {view.network}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       <div className="bsc-header-actions">
