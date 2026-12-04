@@ -1,15 +1,25 @@
-# crypto-visualiser
+# Bitcoin Settlement City
 
-Public crypto visualiser. It is a front-end only app: market data comes from the [CoinGecko](https://www.coingecko.com) keyless API, and Bitcoin mempool and block data come from the [mempool.space](https://mempool.space) public API. There are no wallets, private keys, or API secrets.
+A live isometric Bitcoin mainnet visualizer built for **The Real Business (TRB)**.
 
-## Tabs
+Confirmed Bitcoin blocks rise as industrial towers along an axonometric city district—with the newest blocks closest to the camera—while unconfirmed mempool transactions roll along a dual-lane highway as cargo trucks queuing at the Settlement Gate.
 
-- **Markets** — top coins by market cap, with a filter. Choosing a coin opens its chart.
-- **Chart** — USD price history for 1, 7, or 30 days.
-- **Mempool** — recommended fees, queued transactions, and projected blocks.
-- **Blocks** — recently mined Bitcoin blocks.
+All live network telemetry streams directly from the public [mempool.space](https://mempool.space) REST and WebSocket APIs with zero API keys, wallets, or secrets.
 
-CoinGecko's keyless API only allows a handful of calls per minute. Responses are cached for a minute, and each tab loads when you open it.
+## Data-to-Visual Mapping
+
+- **Industrial Block Towers (`src/city/mapping.ts`)**:
+  - **Height & Setbacks**: scale with block size (`size`) and total fee revenue (`extras.totalFees`).
+  - **Window Density**: scales with transaction count (`txCount`).
+  - **Accent Lighting**: Bitcoin orange (`#F7931A`) is reserved strictly for the Chain Tip crown & Settlement Gate; copper (`#E07A3A`) marks high-fee blocks; NVIDIA green (`#76B900`) highlights high-throughput blocks; TRB teal (`#00C9A7`) lights standard confirmed blocks.
+  - **Construction Rise**: newly mined blocks rise smoothly over ~1.8s with an illuminated scan ring and sequential floor illumination.
+- **Mempool Highway & Settlement Gate (`src/city/truckSim.ts`)**:
+  - Truck fleet volume, queue density, and fee-tier stripes (`express`, `standard`, `economy`) reflect live mempool virtual size (`vsize`), queued transaction count, and recommended fee tiers.
+  - Front trucks accelerate through the Settlement Gate and clear when new blocks confirm.
+- **Interactive Controls**:
+  - Hover any tower to lift it and open a floating block data card.
+  - Click any tower to pin it in the right-hand **Block Inspector**.
+  - Toggle **Day / Night** lighting or trigger a live **Refresh** from the header.
 
 ## Develop
 
@@ -20,7 +30,9 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173
+Open `http://127.0.0.1:5173`.
+
+## Checks
 
 ```bash
 npm test
