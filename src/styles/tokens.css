@@ -28,6 +28,8 @@
   --accent-green: #76b900;
   --accent-copper: #e07a3a;
   --accent-btc: #f7931a;
+  --accent-ada: #0033ad;
+  --accent-ada-soft: #3a6fe0;
 
   /* Badge & Logo Surfaces */
   --trb-badge-bg: #121920;
@@ -65,6 +67,8 @@
   --accent-green: #5b9300;
   --accent-copper: #c86426;
   --accent-btc: #de7d09;
+  --accent-ada: #0033ad;
+  --accent-ada-soft: #1f55c9;
 
   --trb-badge-bg: #172028;
   --trb-badge-border: rgba(0, 153, 128, 0.48);

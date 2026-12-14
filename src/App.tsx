@@ -3,6 +3,9 @@ import { CityStage } from "./components/CityStage";
 import { Header, type CryptoViewTab } from "./components/Header";
 import { TelemetrySidebar } from "./components/TelemetrySidebar";
 import type { ThemeMode } from "./data/types";
+import { SupportFooter } from "./components/SupportFooter";
+import { SUPPORT_CONFIG } from "./config/support";
+import { useBitcoinWatch } from "./hooks/useBitcoinWatch";
 import { useMempoolLive } from "./hooks/useMempoolLive";
 
 /**
@@ -28,6 +31,7 @@ export function App() {
 
   const live = useMempoolLive();
   const tipHeight = live.blocks[0]?.height ?? null;
+  const btcWatch = useBitcoinWatch(tipHeight);
 
   function toggleTheme() {
     setTheme((curr) => (curr === "night" ? "day" : "night"));
@@ -66,6 +70,8 @@ export function App() {
           error={live.error}
           onSelectBlock={setSelectedHeight}
           onRetry={live.refresh}
+          watchedTx={btcWatch.cityTx}
+          onDismissWatch={btcWatch.stop}
         />
 
         <TelemetrySidebar
@@ -79,6 +85,13 @@ export function App() {
           onSelectBlock={setSelectedHeight}
         />
       </main>
+
+      <SupportFooter
+        support={SUPPORT_CONFIG.bitcoin}
+        watch={btcWatch}
+        watchPlaceholder="Paste a Bitcoin txid or address"
+        watchBlurb="Paste a transaction id or address and watch a real transaction move through the city as a copper truck, from the mempool queue to a confirmed block. Read-only, no accounts."
+      />
     </div>
   );
 }

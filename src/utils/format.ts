@@ -76,3 +76,29 @@ export function truncateHash(hash: string, head = 8, tail = 8): string {
   if (hash.length <= head + tail + 3) return hash;
   return `${hash.slice(0, head)}…${hash.slice(-tail)}`;
 }
+
+export function formatBtcExact(sats: number | null | undefined, signed = false): string {
+  if (sats == null || !Number.isFinite(sats)) return "—";
+  const sign = sats < 0 ? "-" : signed && sats > 0 ? "+" : "";
+  const abs = Math.abs(sats) / 1e8;
+  const trimmed = abs.toFixed(8).replace(/(\.\d{4}\d*?)0+$/, "$1");
+  return `${sign}${trimmed} BTC`;
+}
+
+export function formatAdaFromLovelace(lovelace: number | null | undefined, signed = false): string {
+  if (lovelace == null || !Number.isFinite(lovelace)) return "—";
+  const sign = lovelace < 0 ? "-" : signed && lovelace > 0 ? "+" : "";
+  const abs = Math.abs(lovelace) / 1e6;
+  const digits = abs >= 1000 ? 0 : abs >= 1 ? 2 : 6;
+  return `${sign}${abs.toLocaleString("en-US", {
+    minimumFractionDigits: Math.min(2, digits),
+    maximumFractionDigits: digits,
+  })} ₳`;
+}
+
+export function formatBytes(bytes: number | null | undefined): string {
+  if (bytes == null || !Number.isFinite(bytes)) return "—";
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(2)} MB`;
+  if (bytes >= 1_000) return `${(bytes / 1_000).toFixed(1)} kB`;
+  return `${Math.round(bytes)} B`;
+}

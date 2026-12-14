@@ -20,6 +20,18 @@ export interface CargoTruck {
   clearing: boolean;
   /** Opacity [0..1] for smooth spawn-in and gate-inclusion fade-out. */
   alpha: number;
+  /** True for the single user-watched transaction truck (Bright Copper, priority lane). */
+  watched?: boolean;
+}
+
+const WATCHED_CRUISE_SPEED = 0.62;
+const WATCHED_TRUCK_LENGTH = 0.46;
+/** Hold clear of the gate pylons so the priority truck stays fully visible. */
+const WATCHED_HOLD_OFFSET = 1.05;
+
+/** World-space lateral offset of a truck from the road centre line. */
+export function truckLaneOffset(truck: Pick<CargoTruck, "lane" | "watched">): number {
+  return truck.watched ? 0 : ROAD_WORLD.laneOffsets[truck.lane];
 }
 
 export class TruckTrafficSim {
@@ -28,6 +40,9 @@ export class TruckTrafficSim {
   private nextId = 1;
   private ambientReleaseTimer = 0;
   private lastPulseSeq = 0;
+  private watchedTruck: CargoTruck | null = null;
+  private watchedId: string | null = null;
+  private watchedReleaseRequested = false;
 
   constructor() {
     this.seedInitialFleet(12, {
@@ -69,6 +84,90 @@ export class TruckTrafficSim {
     };
   }
 
+  /** Ambient fleet plus the optional watched truck, for rendering and hit-testing. */
+  get renderTrucks(): CargoTruck[] {
+    return this.watchedTruck ? [...this.trucks, this.watchedTruck] : this.trucks;
+  }
+
+  get watchedTruckState(): CargoTruck | null {
+    return this.watchedTruck;
+  }
+
+  /**
+   * Sync the watched truck with the current watch session. A pending transaction drives up to
+   * the gate and holds on the priority centre line; a confirmed one is released through the gate.
+   */
+  setWatched(txid: string | null, status: "pending" | "confirmed" = "pending"): void {
+    if (txid === null) {
+      this.watchedId = null;
+      this.watchedReleaseRequested = false;
+      if (this.watchedTruck) {
+        this.watchedTruck.clearing = true;
+        this.watchedTruck.queued = false;
+      }
+      return;
+    }
+
+    if (txid !== this.watchedId) {
+      this.watchedId = txid;
+      this.watchedReleaseRequested = false;
+      this.watchedTruck = {
+        id: -1,
+        lane: 0,
+        x: ROAD_WORLD.startX + 0.05,
+        speed: WATCHED_CRUISE_SPEED * 0.6,
+        maxSpeed: WATCHED_CRUISE_SPEED,
+        length: WATCHED_TRUCK_LENGTH,
+        feeClass: "express",
+        queued: false,
+        clearing: false,
+        alpha: 0,
+        watched: true,
+      };
+    }
+
+    if (status === "confirmed") this.watchedReleaseRequested = true;
+  }
+
+  private stepWatchedTruck(dt: number): void {
+    const truck = this.watchedTruck;
+    if (!truck) return;
+
+    if (truck.clearing) {
+      const targetSpeed = truck.maxSpeed * 1.1;
+      truck.speed += (targetSpeed - truck.speed) * Math.min(1, dt * 3);
+      truck.x += truck.speed * dt;
+      if (truck.x > ROAD_WORLD.gateX + 0.08) {
+        const fadeDist = Math.max(0.01, ROAD_WORLD.endX - (ROAD_WORLD.gateX + 0.08));
+        truck.alpha = Math.max(0, 1 - ((truck.x - (ROAD_WORLD.gateX + 0.08)) / fadeDist) * 1.25);
+      }
+      if (truck.x >= ROAD_WORLD.endX || truck.alpha <= 0.02) this.watchedTruck = null;
+      return;
+    }
+
+    const stopX = ROAD_WORLD.gateX - WATCHED_HOLD_OFFSET - truck.length * 0.5;
+    const gap = stopX - truck.x;
+    if (gap <= 0.02) {
+      truck.x = stopX;
+      truck.speed = Math.max(0, truck.speed - dt * 1.6);
+      truck.queued = true;
+      if (this.watchedReleaseRequested) {
+        truck.clearing = true;
+        truck.queued = false;
+        this.gateFlash = Math.max(this.gateFlash, 0.7);
+      }
+    } else {
+      const desired = gap < 0.6 ? truck.maxSpeed * Math.max(0.2, gap / 0.6) : truck.maxSpeed;
+      truck.speed += (desired - truck.speed) * Math.min(1, dt * 2.6);
+      truck.x = Math.min(stopX, truck.x + truck.speed * dt);
+      truck.queued = false;
+    }
+    truck.alpha =
+      truck.x < ROAD_WORLD.startX + 0.65
+        ? Math.max(0, Math.min(1, (truck.x - ROAD_WORLD.startX) / 0.65))
+        : Math.min(1, truck.alpha + dt * 2.5);
+  }
+
   private seedInitialFleet(count: number, profile: MempoolVisualProfile): void {
     this.trucks = [];
     const usableSpan = ROAD_WORLD.gateX - 0.35 - ROAD_WORLD.startX;
@@ -106,6 +205,7 @@ export class TruckTrafficSim {
     settlementPulseSeq: number,
   ): void {
     const dt = Math.min(0.05, Math.max(0.001, dtSec));
+    this.stepWatchedTruck(dt);
 
     if (settlementPulseSeq > this.lastPulseSeq) {
       this.lastPulseSeq = settlementPulseSeq;

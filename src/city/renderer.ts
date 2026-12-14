@@ -7,7 +7,7 @@ import {
   WORLD_BOUNDS,
   type IsoCamera,
 } from "./projection";
-import type { CargoTruck } from "./truckSim";
+import { truckLaneOffset, type CargoTruck } from "./truckSim";
 import type {
   MempoolVisualProfile,
   ScreenPoint,
@@ -125,6 +125,8 @@ const TRUCK_ACCENT_HEX: Record<TruckFeeClass, string> = {
   standard: "#00C9A7",
   economy: "#76B900",
 };
+
+const WATCHED_ACCENT_HEX = "#E07A3A";
 
 const RISE_DURATION_MS = 1850;
 
@@ -435,21 +437,75 @@ function drawSettlementRoad(
   ctx.restore();
 }
 
+function drawWatchedHalo(
+  ctx: CanvasRenderingContext2D,
+  cam: IsoCamera,
+  truck: CargoTruck,
+  gy: number,
+  nowMs: number,
+  isNight: boolean,
+): void {
+  const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.0045);
+  const center = projectIso(cam, truck.x, gy, 0.02);
+  const rx = cam.tileW * (0.62 + pulse * 0.08);
+  const ry = rx * 0.5;
+
+  ctx.save();
+  const glow = ctx.createRadialGradient(center.x, center.y, 2, center.x, center.y, rx);
+  glow.addColorStop(0, `rgba(224, 122, 58, ${(isNight ? 0.42 : 0.3) + pulse * 0.12})`);
+  glow.addColorStop(1, "rgba(224, 122, 58, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(center.x, center.y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = `rgba(224, 122, 58, ${0.55 + pulse * 0.3})`;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(center.x, center.y, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const markerBase = projectIso(cam, truck.x, gy, 0.4);
+  const bob = Math.sin(nowMs * 0.004) * cam.tileW * 0.035;
+  const size = Math.max(4.5, cam.tileW * 0.07);
+  const my = markerBase.y - cam.tileW * 0.2 + bob;
+  ctx.strokeStyle = "rgba(224, 122, 58, 0.55)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(markerBase.x, markerBase.y);
+  ctx.lineTo(markerBase.x, my + size);
+  ctx.stroke();
+  ctx.fillStyle = WATCHED_ACCENT_HEX;
+  ctx.beginPath();
+  ctx.moveTo(markerBase.x, my + size);
+  ctx.lineTo(markerBase.x + size, my);
+  ctx.lineTo(markerBase.x, my - size);
+  ctx.lineTo(markerBase.x - size, my);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawTruck(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
   truck: CargoTruck,
   pal: ScenePalette,
+  nowMs: number,
 ): void {
   if (truck.alpha <= 0.02) return;
-  const gy = ROAD_WORLD.yCenter + ROAD_WORLD.laneOffsets[truck.lane];
+  const gy = ROAD_WORLD.yCenter + truckLaneOffset(truck);
   const halfLen = truck.length * 0.5;
   const halfWid = 0.125;
   const bodyH = 0.19;
-  const accent = TRUCK_ACCENT_HEX[truck.feeClass];
+  const accent = truck.watched ? WATCHED_ACCENT_HEX : TRUCK_ACCENT_HEX[truck.feeClass];
 
   ctx.save();
   ctx.globalAlpha = truck.alpha;
+
+  if (truck.watched) {
+    drawWatchedHalo(ctx, cam, truck, gy, nowMs, pal.isNight);
+  }
 
   // Soft isometric ground shadow under truck
   drawPolygon(
@@ -494,9 +550,9 @@ function drawTruck(
     halfWid,
     0.04,
     0.04 + bodyH,
-    pal.truckRoof,
-    pal.truckBodyLeft,
-    pal.truckBodyRight,
+    truck.watched ? "#F0904F" : pal.truckRoof,
+    truck.watched ? "#C2652B" : pal.truckBodyLeft,
+    truck.watched ? "#93491F" : pal.truckBodyRight,
     pal.isNight ? "rgba(255,255,255,0.08)" : "rgba(18,28,38,0.18)",
   );
 
@@ -1083,12 +1139,15 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
 
   // 6. Mempool Cargo Trucks (sorted back-to-front by lane then x)
   const sortedTrucks = [...trucks].sort((a, b) => {
-    const da = a.x + ROAD_WORLD.yCenter + ROAD_WORLD.laneOffsets[a.lane];
-    const db = b.x + ROAD_WORLD.yCenter + ROAD_WORLD.laneOffsets[b.lane];
+    const da = a.x + ROAD_WORLD.yCenter + truckLaneOffset(a);
+    const db = b.x + ROAD_WORLD.yCenter + truckLaneOffset(b);
     return da - db;
   });
   for (const truck of sortedTrucks) {
-    drawTruck(ctx, cam, truck, pal);
+    if (!truck.watched) drawTruck(ctx, cam, truck, pal, nowMs);
+  }
+  for (const truck of sortedTrucks) {
+    if (truck.watched) drawTruck(ctx, cam, truck, pal, nowMs);
   }
 
   // 7. Settlement Gate scan curtain, front pylon, overhead gantry & Bitcoin crest

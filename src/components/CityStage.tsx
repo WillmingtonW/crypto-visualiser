@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { computeMempoolVisuals, mapBlocksToTowers } from "../city/mapping";
-import { pointInPolygon } from "../city/projection";
+import { createIsoCamera, pointInPolygon, projectIso, ROAD_WORLD } from "../city/projection";
 import { renderSettlementCity } from "../city/renderer";
 import { TruckTrafficSim } from "../city/truckSim";
 import type { ScreenPoint, TowerHitRegion } from "../city/types";
@@ -11,7 +11,9 @@ import type {
   RecommendedFees,
   ThemeMode,
 } from "../data/types";
+import type { WatchedTx } from "../watch/types";
 import { HoverCard } from "./HoverCard";
+import { WatchedTxCard } from "./WatchedTxCard";
 
 interface CityStageProps {
   blocks: ConfirmedBlock[];
@@ -26,7 +28,12 @@ interface CityStageProps {
   error: string | null;
   onSelectBlock: (height: number) => void;
   onRetry: () => void;
+  watchedTx?: WatchedTx | null;
+  onDismissWatch?: () => void;
 }
+
+const WATCH_CARD_WIDTH = 252;
+const WATCH_CARD_HEIGHT = 156;
 
 interface HoverSnapshot {
   height: number;
@@ -46,6 +53,8 @@ export function CityStage({
   error,
   onSelectBlock,
   onRetry,
+  watchedTx = null,
+  onDismissWatch,
 }: CityStageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -53,6 +62,7 @@ export function CityStage({
   const hitRegionsRef = useRef<TowerHitRegion[]>([]);
   const hoverLiftsRef = useRef<Map<number, number>>(new Map());
   const hoveredHeightRef = useRef<number | null>(null);
+  const watchCardRef = useRef<HTMLDivElement | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 960, height: 540 });
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
@@ -83,6 +93,12 @@ export function CityStage({
       settlementPulseSeq,
     };
   }, [theme, towers, mempoolProfile, selectedHeight, risingBlocks, settlementPulseSeq]);
+
+  const watchedId = watchedTx?.txid ?? null;
+  const watchedStatus = watchedTx?.status ?? "pending";
+  useEffect(() => {
+    truckSimRef.current.setWatched(watchedId, watchedStatus);
+  }, [watchedId, watchedStatus]);
 
   // Observe container dimensions for crisp DPR-scaled Canvas rendering.
   useEffect(() => {
@@ -154,7 +170,7 @@ export function CityStage({
         nowMs: now,
         theme: state.theme,
         towers: state.towers,
-        trucks: truckSimRef.current.trucks,
+        trucks: truckSimRef.current.renderTrucks,
         mempoolProfile: state.mempoolProfile,
         hoveredHeight: activeHovered,
         selectedHeight: state.selectedHeight,
@@ -165,6 +181,23 @@ export function CityStage({
       ctx.restore();
 
       hitRegionsRef.current = regions;
+
+      const watchCard = watchCardRef.current;
+      if (watchCard) {
+        const cam = createIsoCamera(stageSize.width, stageSize.height);
+        const truck = truckSimRef.current.watchedTruckState;
+        const anchorX = truck ? truck.x : ROAD_WORLD.gateX - 1.2;
+        const anchor = projectIso(cam, anchorX, ROAD_WORLD.yCenter, 0.5);
+        const left = Math.max(
+          12,
+          Math.min(stageSize.width - WATCH_CARD_WIDTH - 12, anchor.x - WATCH_CARD_WIDTH * 0.5),
+        );
+        const top = Math.max(
+          12,
+          Math.min(stageSize.height - WATCH_CARD_HEIGHT - 62, anchor.y - WATCH_CARD_HEIGHT - 58),
+        );
+        watchCard.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+      }
 
       // Keep floating hover card anchored smoothly as the building lifts.
       if (activeHovered !== null) {
@@ -253,6 +286,15 @@ export function CityStage({
           anchor={hoverSnap.anchor}
           stageWidth={stageSize.width}
           stageHeight={stageSize.height}
+        />
+      ) : null}
+
+      {watchedTx ? (
+        <WatchedTxCard
+          key={watchedTx.txid}
+          tx={watchedTx}
+          cardRef={watchCardRef}
+          onDismiss={() => onDismissWatch?.()}
         />
       ) : null}
 
