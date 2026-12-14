@@ -17,7 +17,7 @@ import type {
   TruckFeeClass,
 } from "./types";
 
-interface ScenePalette {
+export interface ScenePalette {
   skyTop: string;
   skyMid: string;
   skyHorizon: string;
@@ -49,7 +49,7 @@ interface ScenePalette {
   isNight: boolean;
 }
 
-const NIGHT_PALETTE: ScenePalette = {
+export const NIGHT_PALETTE: ScenePalette = {
   skyTop: "#090B0D",
   skyMid: "#0D1014",
   skyHorizon: "#10191E",
@@ -81,7 +81,7 @@ const NIGHT_PALETTE: ScenePalette = {
   isNight: true,
 };
 
-const DAY_PALETTE: ScenePalette = {
+export const DAY_PALETTE: ScenePalette = {
   skyTop: "#B7C8D8",
   skyMid: "#D1DEE9",
   skyHorizon: "#E5EEF5",
@@ -146,12 +146,12 @@ export interface RenderSceneInput {
   gateFlash: number;
 }
 
-function easeOutCubic(t: number): number {
+export function easeOutCubic(t: number): number {
   const inv = 1 - Math.max(0, Math.min(1, t));
   return 1 - inv * inv * inv;
 }
 
-function drawPolygon(
+export function drawPolygon(
   ctx: CanvasRenderingContext2D,
   pts: ScreenPoint[],
   fill: string | CanvasGradient,
@@ -174,7 +174,7 @@ function drawPolygon(
   }
 }
 
-function drawIsoPrism(
+export function drawIsoPrism(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
   cx: number,

@@ -198,6 +198,10 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+.bsc-tip-chip.is-teal .bsc-tip-chip-value {
+  color: var(--accent-green);
+}
+
 .bsc-status-pill {
   display: inline-flex;
   align-items: center;
@@ -1294,6 +1298,105 @@ body,
   }
 }
 
+/* ============================================================================
+ * Ouroboros City (Cardano) additions
+ * ============================================================================ */
+
+.swatch-ada {
+  background: var(--accent-ada);
+  box-shadow: 0 0 0 1px var(--accent-ada-soft);
+}
+
+.bsc-kpi-value.is-green {
+  color: var(--accent-green);
+}
+
+.bsc-hover-height.is-ada-tip {
+  color: var(--accent-green);
+}
+
+.bsc-hover-card.is-ada {
+  border-color: rgba(0, 201, 167, 0.3);
+}
+
+.bsc-tip-tag.is-ada {
+  color: var(--accent-green);
+  background: rgba(118, 185, 0, 0.14);
+}
+
+.bsc-meter-fill.is-ada {
+  background: linear-gradient(90deg, var(--accent-teal), var(--accent-green));
+}
+
+.bsc-pulse-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 11.5px;
+}
+
+.bsc-pulse-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bsc-pulse-rows span {
+  color: var(--text-muted);
+}
+
+.bsc-pulse-rows strong {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bsc-main.is-ada {
+  grid-template-columns: 262px minmax(0, 1fr) 318px;
+}
+
+.bsc-main.is-ada > .bsc-stage {
+  min-width: 0;
+}
+
+@media (max-width: 1240px) {
+  .bsc-main.is-ada {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px 14px 18px;
+  }
+
+  .bsc-main.is-ada > .bsc-stage {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    height: min(64vh, 600px);
+    min-height: 400px;
+  }
+
+  .bsc-main.is-ada > .bsc-sidebar {
+    display: flex;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .bsc-main.is-ada {
+    grid-template-columns: 1fr;
+  }
+
+  .bsc-main.is-ada > .bsc-stage {
+    height: 380px;
+    min-height: 340px;
+  }
+
+  .bsc-main.is-ada > .bsc-sidebar {
+    grid-row: auto;
+  }
+}
+
 @media (max-width: 1100px) {
   .bsc-main {
     grid-template-columns: 1fr;
@@ -1333,6 +1436,31 @@ body,
 
   .bsc-stage-caption {
     display: none;
+  }
+
+  .bsc-view-tabs {
+    display: flex;
+    max-width: 100%;
+  }
+
+  .bsc-view-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 6px 6px;
+    font-size: 12px;
+  }
+
+  .bsc-view-tab .bsc-mainnet-pill,
+  .bsc-view-tab .bsc-network-pill {
+    display: none;
+  }
+
+  .bsc-legend-pill {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 10px;
+    border-radius: 14px;
   }
 
   .bsc-footer {

@@ -1,12 +1,27 @@
 # Crypto Visualiser
 
-Live network visualiser shell built for **The Real Business (TRB)**, designed to host multiple crypto visualisers under top-level tabs—launching with **Bitcoin Settlement City** as the active mainnet view.
+Live network visualiser shell built for **The Real Business (TRB)**, designed to host multiple crypto visualisers under top-level tabs—with **Bitcoin Settlement City** as the first tab and **Ouroboros City** (Cardano) as the second.
 
 ## Bitcoin Settlement City (Active Tab)
 
 Confirmed Bitcoin blocks rise as industrial towers along an axonometric city district—with the newest blocks closest to the camera—while unconfirmed mempool transactions roll along a dual-lane highway as cargo trucks queuing at the Settlement Gate.
 
 All live network telemetry streams directly from the public [mempool.space](https://mempool.space) REST and WebSocket APIs with zero API keys, wallets, or secrets.
+
+## Ouroboros City (Cardano Tab)
+
+A ring of geometric, circuit-faced buildings around an open plaza. The ten most recent Cardano blocks fill the ring (`height mod 10`); each new block replaces the oldest, a self-sustaining loop. The ring turns slowly, and an epoch-progress arc and marker show how far the current 5-day epoch has run. Cardano blue (`#0033AD`) is used only for verification seals and selected-building edges.
+
+Data sources (public, no API keys):
+
+- **Koios** (`https://api.koios.rest/api/v1`): `tip`, `epoch_info`, `blocks`, `totals`, pool list. Koios sends no CORS headers on GET responses, so the Vite dev and preview servers proxy it at `/koios` (`vite.config.ts`).
+- **Blockchair** (`https://api.blockchair.com/cardano`): keyless and CORS-enabled. Used automatically when the `/koios` proxy is unavailable (static hosting) and for transaction and address lookups. Keyless quota is roughly 30 requests per minute, so responses are cached.
+
+Cardano has no public mempool feed, so a watched transaction appears once a block includes it, then a copper marker orbits the ring and lands on that block's building.
+
+## Watch a real transaction and support (both tabs)
+
+The footer holds a discreet **Watch & support** control. Paste a txid or address to watch it (Bitcoin: mempool.space REST and WebSocket; Cardano: see above). The watched transaction is a Bright Copper (`#E07A3A`) truck or ring marker with a floating data card, and settles back into the city after confirmation. Voluntary support addresses (placeholders) live in `src/config/support.ts`.
 
 ## Data-to-Visual Mapping
 

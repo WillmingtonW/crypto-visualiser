@@ -52,9 +52,13 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
   const statusText =
     watch.message ??
     (watch.phase === "tracking"
-      ? "Transaction found. It is waiting for confirmation."
+      ? watch.network === "bitcoin"
+        ? "Transaction found. It is waiting for confirmation."
+        : "Transaction found. Waiting for it to be included in a block."
       : watch.phase === "settled"
-        ? "Confirmed. The truck has settled through the gate."
+        ? watch.network === "bitcoin"
+          ? "Confirmed. The truck has settled through the gate."
+          : "Included in a block. The copper marker has reached its building."
         : null);
 
   return (

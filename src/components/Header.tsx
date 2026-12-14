@@ -20,6 +20,10 @@ interface HeaderProps {
   refreshing: boolean;
   onToggleTheme: () => void;
   onRefresh: () => void;
+  /** Per-network wording; defaults describe Bitcoin / mempool.space. */
+  tipTitle?: string;
+  refreshLabel?: string;
+  restLabel?: string;
 }
 
 const CONNECTION_LABELS: Record<ConnectionState, string> = {
@@ -39,6 +43,9 @@ export function Header({
   refreshing,
   onToggleTheme,
   onRefresh,
+  tipTitle = "Latest confirmed Bitcoin block height",
+  refreshLabel = "Refresh live mempool.space data",
+  restLabel,
 }: HeaderProps) {
   return (
     <header className="bsc-header">
@@ -95,7 +102,10 @@ export function Header({
 
       <div className="bsc-header-actions">
         {tipHeight !== null ? (
-          <div className="bsc-tip-chip" title="Latest confirmed Bitcoin block height">
+          <div
+            className={`bsc-tip-chip${views.find((view) => view.id === activeViewId)?.accent === "teal" ? " is-teal" : ""}`}
+            title={tipTitle}
+          >
             <span className="bsc-tip-chip-label">TIP</span>
             <span className="bsc-tip-chip-value">{formatHeight(tipHeight)}</span>
           </div>
@@ -103,7 +113,7 @@ export function Header({
 
         <div className={`bsc-status-pill bsc-status-${connection}`} role="status">
           <span className="bsc-status-dot" aria-hidden="true" />
-          <span>{CONNECTION_LABELS[connection]}</span>
+          <span>{connection === "rest" && restLabel ? restLabel : CONNECTION_LABELS[connection]}</span>
         </div>
 
         <button
@@ -122,7 +132,7 @@ export function Header({
           className="bsc-btn bsc-btn-accent"
           onClick={onRefresh}
           disabled={refreshing}
-          aria-label="Refresh live mempool.space data"
+          aria-label={refreshLabel}
         >
           <RefreshIcon spinning={refreshing} />
           <span>{refreshing ? "Syncing" : "Refresh"}</span>

@@ -17,6 +17,14 @@ export interface IsoCamera {
   originY: number;
 }
 
+export interface WorldBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  maxZ: number;
+}
+
 /** World extents of the entire Settlement City platform (district + foreground settlement road + gate). */
 export const WORLD_BOUNDS = {
   minX: -0.78,
@@ -24,7 +32,7 @@ export const WORLD_BOUNDS = {
   minY: -0.76,
   maxY: 4.38,
   maxZ: 4.55,
-} as const;
+} as const satisfies WorldBounds;
 
 /** Road geometry in world coordinates (runs along the foreground side of Row 2 toward the Settlement Gate). */
 export const ROAD_WORLD = {
@@ -39,17 +47,21 @@ export const ROAD_WORLD = {
 const ISO_SLOPE = 0.45; // Sleek ~25°–27° cinematic widescreen isometric pitch
 const Z_RATIO = 0.78;
 
-export function createIsoCamera(width: number, height: number): IsoCamera {
+export function createIsoCamera(
+  width: number,
+  height: number,
+  bounds: WorldBounds = WORLD_BOUNDS,
+): IsoCamera {
   const safeW = Math.max(320, width);
   const safeH = Math.max(220, height);
 
   // Tight world bounds across the platform and tallest realistic back-row tower.
-  const minIsoX = WORLD_BOUNDS.minX - WORLD_BOUNDS.maxY;
-  const maxIsoX = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minY;
+  const minIsoX = bounds.minX - bounds.maxY;
+  const maxIsoX = bounds.maxX - bounds.minY;
   const isoSpanX = maxIsoX - minIsoX;
 
-  const minIsoY = -WORLD_BOUNDS.maxZ * Z_RATIO;
-  const maxIsoY = (WORLD_BOUNDS.maxX + WORLD_BOUNDS.maxY) * ISO_SLOPE + 0.28;
+  const minIsoY = -bounds.maxZ * Z_RATIO;
+  const maxIsoY = (bounds.maxX + bounds.maxY) * ISO_SLOPE + 0.28;
   const isoSpanY = maxIsoY - minIsoY;
 
   // Tight cinematic padding: maximize hero skyline presence while keeping HUD clearance below.
