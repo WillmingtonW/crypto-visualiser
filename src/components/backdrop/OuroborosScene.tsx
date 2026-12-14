@@ -54,93 +54,84 @@ function SerpentRing() {
   );
 }
 
-const SERPENT = {
-  x0: -240,
-  x1: 1840,
-  baseY: 262,
-  amplitude: 36,
-  halfWave: 215,
-  /** Fraction of the looping track the body occupies; the rest is the gap between tail and next head. */
-  bodyShare: 0.76,
-  layers: 12,
-  cycleSeconds: 52,
-  /** Where the head sits on the track at t=0 (0-1). */
-  headStart: 0.42,
+/**
+ * The serpent rides the portal arc: it climbs the left side, crosses the top and slips behind the structures
+ * on the right; the body and tail follow, and after a pause the head climbs out of the left side again.
+ * Layers are tapered stroke-dash segments over one arc path, all driven by the same linear `bd-arc-run`
+ * keyframes (the pattern period is longer than the arc, so the seam sits off the visible track and nothing
+ * pops). Timings here must match the `bd-arc-head` keyframe percentages in backdrop.css.
+ */
+const ARC = {
+  start: 156,
+  end: 384,
+  /** Body length, pause and cycle in path units (the arc is 1000 units long). */
+  body: 380,
+  pause: 260,
+  layers: 14,
+  cycleSeconds: 58,
+  /** Head position used when motion is reduced (static, parked on the arc). */
+  parked: 560,
 };
 
-function serpentTrack(): string {
-  const { x0, x1, baseY, amplitude, halfWave } = SERPENT;
-  let d = `M${x0} ${baseY}`;
-  let x = x0;
-  let dir = -1;
-  let y = baseY;
-  while (x < x1) {
-    const nx = Math.min(x + halfWave, x1);
-    const ny = baseY + dir * amplitude;
-    const k = (nx - x) * 0.38;
-    d += `C${(x + k).toFixed(1)} ${y.toFixed(1)} ${(nx - k).toFixed(1)} ${ny.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}`;
-    x = nx;
-    y = ny;
-    dir *= -1;
-  }
-  return d;
+function arcTrack(): string {
+  const { cx, cy, r } = PORTAL;
+  const pt = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+  };
+  const mid = (ARC.start + ARC.end) / 2;
+  return `M${pt(ARC.start)}A${r} ${r} 0 0 1 ${pt(mid)}A${r} ${r} 0 0 1 ${pt(ARC.end)}`;
 }
 
-/**
- * One long segmented serpent travelling left to right on a looping track. The track is longer than the
- * stage, so the head leaves on the right, the tail follows it off, and after a short gap the head returns
- * from the left: the body is a set of tapered stroke-dash layers sharing one wrapping dash pattern, so the
- * seam is always off-screen and nothing pops. Only stroke-dashoffset and offset-distance animate.
- */
-function Serpent() {
-  const track = useMemo(serpentTrack, []);
-  const { layers, bodyShare, cycleSeconds, headStart } = SERPENT;
-  const body = bodyShare * 1000;
+function ArcSerpent() {
+  const track = useMemo(arcTrack, []);
+  const { body, pause, layers, cycleSeconds, parked } = ARC;
+  const period = 1000 + body + pause;
   const seg = body / layers;
-  const tailStart = headStart * 1000 - body;
+  const dash = (len: number) => `${len.toFixed(1)} ${(period - len).toFixed(1)}`;
   const parts = Array.from({ length: layers }, (_, j) => {
     const t = (j + 0.5) / layers;
-    const start = ((tailStart + j * seg) % 1000 + 1000) % 1000;
-    return { start, width: 2.2 + 15.5 * Math.pow(t, 1.25), delay: -(start / 1000) * cycleSeconds };
+    const c = j * seg - body;
+    return { c, width: 3 + 23 * Math.pow(t, 1.2), offset: -(parked + c) };
   });
-  const headPos = headStart * 1000;
-  const headDelay = -(headPos / 1000) * cycleSeconds;
-  const dash = (len: number) => `${len.toFixed(1)} ${(1000 - len).toFixed(1)}`;
+  const coreC = seg * 1.5 - body;
+  const vars = (c: number) => ({ "--c": c }) as CSSProperties;
 
   return (
-    <svg className="bd-svg bd-serpent-svg" viewBox={`0 0 ${W} 900`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g className="bd-serpent" style={{ "--bd-serpent-d": `${cycleSeconds}s` } as CSSProperties}>
-        <g className="bd-serpent-glow" opacity="0.16">
-          {parts.map((p, j) => (
-            <path key={j} d={track} pathLength={1000} className="bd-serpent-run" strokeWidth={p.width * 2.6} strokeDasharray={dash(seg + 3)} strokeDashoffset={-p.start} style={{ animationDelay: `${p.delay}s` }} />
-          ))}
-        </g>
-        <g className="bd-serpent-bodyset">
-          {parts.map((p, j) => (
-            <path key={j} d={track} pathLength={1000} className="bd-serpent-run bd-serpent-body" strokeWidth={p.width} strokeDasharray={dash(seg + 3)} strokeDashoffset={-p.start} style={{ animationDelay: `${p.delay}s` }} />
-          ))}
-        </g>
-        <path
-          d={track}
-          pathLength={1000}
-          className="bd-serpent-run bd-serpent-core"
-          strokeWidth="1.3"
-          strokeDasharray={dash(body - seg)}
-          strokeDashoffset={-((tailStart + seg * 1.5 + 1000) % 1000)}
-          style={{ animationDelay: `${-(((tailStart + seg * 1.5 + 1000) % 1000) / 1000) * cycleSeconds}s` }}
-        />
-        <g
-          className="bd-serpent-head"
-          style={{ offsetPath: `path("${track}")`, offsetDistance: `${headStart * 100}%`, animationDelay: `${headDelay}s` }}
-        >
-          <path d="M-6 -9.5Q12 -14 32 -6L45 0L32 6Q12 14 -6 9.5Z" className="bd-serpent-skull" />
-          <path d="M-2 -9L-14 -17L-5 -6M-2 9L-14 17L-5 6" className="bd-serpent-skull" strokeWidth="1.2" />
-          <path d="M45 0L57 -3M45 0L57 3" className="bd-copper-line" fill="none" strokeWidth="1.1" strokeLinecap="round" />
-          <circle cx="24" cy="-3.6" r="2.7" className="bd-neon-fill" />
-          <circle cx="24" cy="-3.6" r="1.2" className="bd-ada-fill" />
+    <g className="bd-arc-serpent" style={{ "--bd-arc-d": `${cycleSeconds}s`, "--bd-arc-phase": `${-0.34 * cycleSeconds}s` } as CSSProperties}>
+      <g opacity="0.15">
+        {parts.map((p, j) => (
+          <path key={j} d={track} pathLength={1000} className="bd-arc-run bd-arc-body" strokeWidth={p.width * 2.5} strokeDasharray={dash(seg)} strokeDashoffset={p.offset} style={vars(p.c)} />
+        ))}
+      </g>
+      <g>
+        {parts.map((p, j) => (
+          <path key={j} d={track} pathLength={1000} className="bd-arc-run bd-arc-body" strokeWidth={p.width} strokeDasharray={dash(seg * 0.94)} strokeDashoffset={p.offset} style={vars(p.c)} />
+        ))}
+      </g>
+      <path
+        d={track}
+        pathLength={1000}
+        className="bd-arc-run bd-arc-core"
+        strokeWidth="1.3"
+        strokeDasharray={dash(body - seg * 1.5)}
+        strokeDashoffset={-(parked + coreC)}
+        style={vars(coreC)}
+      />
+      <g className="bd-arc-head" style={{ offsetPath: `path("${track}")`, offsetDistance: `${parked / 10}%` }}>
+        <g transform="translate(-4 0) scale(1.4)">
+          <path d="M-4 -9L0 -15L4.5 -10.5M6 -11L10 -16L14 -11.5" className="bd-arc-skull" fill="none" strokeWidth="1.1" />
+          <path d="M-6 -8.5C2 -12 14 -12.5 24 -7C30 -4 34 -1.5 34 1C34 3.5 30 5.5 24 7.5C14 12.5 2 12 -6 8.5Z" className="bd-arc-skull" />
+          <path d="M14 -6Q19 -8.6 25 -6.2" className="bd-arc-skull" fill="none" strokeWidth="1" />
+          <path d="M14 4Q25 6.2 33 2.6" className="bd-arc-skull" fill="none" strokeWidth="1" />
+          <path d="M26 5.4L27.8 10.6L29.4 4.9Z" className="bd-neon-fill" />
+          <path d="M34 1L42 1M42 1L46.5 -2M42 1L46.5 4" className="bd-copper-line" fill="none" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="31.4" cy="-1.1" r="0.9" className="bd-neon-fill" />
+          <circle cx="20" cy="-2.4" r="2.8" className="bd-neon-fill" />
+          <circle cx="20.4" cy="-2.4" r="1.1" className="bd-ada-fill" />
         </g>
       </g>
-    </svg>
+    </g>
   );
 }
 
@@ -190,7 +181,6 @@ export function OuroborosScene() {
   }, []);
 
   return (
-    <>
     <svg className="bd-svg" viewBox={`0 0 ${W} 900`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="bd-oc-haze" x1="0" y1="0" x2="0" y2="1">
@@ -233,6 +223,7 @@ export function OuroborosScene() {
       </g>
 
       <SerpentRing />
+      <ArcSerpent />
 
       <g>
         <path d={shapes.farZig} className="bd-fill-far" />
@@ -279,8 +270,6 @@ export function OuroborosScene() {
         ))}
       </g>
     </svg>
-    <Serpent />
-    </>
   );
 }
 

@@ -110,12 +110,9 @@
 /* ---- Ouroboros ---- */
 .bd-portal { opacity: 0.9; }
 .bd-ring-halo { stroke: var(--bd-ring-glow); }
-.bd-ring-body { stroke: var(--bd-ring); }
-.bd-ring-scales { stroke: var(--bd-neon); opacity: 0.5; }
 .bd-ring-ticks { stroke: var(--bd-neon); opacity: 0.32; }
 .bd-ring-line { stroke: var(--bd-neon); opacity: 0.5; }
 .bd-ring-faint { stroke: var(--bd-neon); opacity: 0.2; }
-.bd-ring-head { fill: var(--bd-mid); stroke: var(--bd-neon); stroke-width: 1.6; }
 .bd-neon-fill { fill: var(--bd-neon); }
 .bd-ada-fill { fill: var(--bd-ada); }
 .bd-green-fill { fill: var(--bd-green); }
@@ -127,16 +124,20 @@
 .bd-glyph .bd-glyph-glow { stroke: var(--bd-ring-glow); }
 
 .bd-copper-line { stroke: var(--bd-copper); opacity: 0.8; }
-.bd-serpent-run {
+.bd-arc-run {
   fill: none;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   stroke: var(--bd-serpent-glow-color);
-  animation: bd-slither var(--bd-serpent-d, 52s) linear infinite;
+  animation: bd-arc-run var(--bd-arc-d, 58s) linear infinite;
+  animation-delay: var(--bd-arc-phase, 0s);
 }
-.bd-serpent-body { stroke: var(--bd-serpent); }
-.bd-serpent-core { stroke: var(--bd-neon); opacity: 0.55; stroke-linecap: butt; }
-.bd-serpent-skull { fill: var(--bd-serpent); stroke: var(--bd-neon); stroke-width: 1.4; stroke-linejoin: round; }
-.bd-serpent-head { animation: bd-slither-head var(--bd-serpent-d, 52s) linear infinite; }
+.bd-arc-body { stroke: var(--bd-serpent); }
+.bd-arc-core { stroke: var(--bd-neon); opacity: 0.55; }
+.bd-arc-skull { fill: var(--bd-serpent); stroke: var(--bd-neon); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.bd-arc-head {
+  animation: bd-arc-head var(--bd-arc-d, 58s) linear infinite;
+  animation-delay: var(--bd-arc-phase, 0s);
+}
 
 .bd-spin { animation: bd-spin 260s linear infinite; }
 .bd-spin-rev { animation-direction: reverse; animation-duration: 190s; }
@@ -256,14 +257,17 @@
   .bd-cloud-drift { animation: none; }
 }
 
-@keyframes bd-slither {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -1000; }
+@keyframes bd-arc-run {
+  from { stroke-dashoffset: calc(var(--c) * -1px); }
+  to { stroke-dashoffset: calc((var(--c) + 1640) * -1px); }
 }
 
-@keyframes bd-slither-head {
-  from { offset-distance: 0%; }
-  to { offset-distance: 100%; }
+@keyframes bd-arc-head {
+  0% { offset-distance: 0%; opacity: 0; }
+  1.5% { opacity: 1; }
+  60% { opacity: 1; }
+  61% { offset-distance: 100%; opacity: 0; }
+  100% { offset-distance: 100%; opacity: 0; }
 }
 
 @keyframes bd-walk {
