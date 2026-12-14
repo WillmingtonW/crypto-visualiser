@@ -55,22 +55,25 @@ function SerpentRing() {
 }
 
 /**
- * The serpent rides the portal arc: it climbs the left side, crosses the top and slips behind the structures
- * on the right; the body and tail follow, and after a pause the head climbs out of the left side again.
- * Layers are tapered stroke-dash segments over one arc path, all driven by the same linear `bd-arc-run`
- * keyframes (the pattern period is longer than the arc, so the seam sits off the visible track and nothing
- * pops). Timings here must match the `bd-arc-head` keyframe percentages in backdrop.css.
+ * One long serpent travels a closed loop: the visible portal arc plus a hidden stretch behind the towers.
+ * Its body fills the loop except for a small constant gap, so the head always trails just behind the tail
+ * it is about to bite. Layers are tapered stroke-dash segments over the arc path, all driven by the same
+ * linear `bd-arc-run` keyframes with a pattern period equal to the loop, so the wrap never pops. The tail
+ * taper and the open-jawed head are drawn once; the head rides the arc via `offset-path` and is hidden while
+ * it is on the hidden stretch. Numbers here must match the `bd-arc-*` keyframes in backdrop.css.
  */
 const ARC = {
   start: 156,
   end: 384,
-  /** Body length, pause and cycle in path units (the arc is 1000 units long). */
-  body: 380,
-  pause: 260,
-  layers: 14,
-  cycleSeconds: 58,
-  /** Head position used when motion is reduced (static, parked on the arc). */
-  parked: 560,
+  /** Loop length in path units (the visible arc is 1000), the head-to-tail gap, and the cycle. */
+  loop: 1300,
+  gap: 120,
+  layers: 24,
+  /** Fraction of the body over which the tail tapers up to full width. */
+  taper: 0.55,
+  cycleSeconds: 72,
+  /** Head position used when motion is reduced (static, head just behind the tail, on the arc). */
+  parked: 330,
 };
 
 function arcTrack(): string {
@@ -85,23 +88,30 @@ function arcTrack(): string {
 
 function ArcSerpent() {
   const track = useMemo(arcTrack, []);
-  const { body, pause, layers, cycleSeconds, parked } = ARC;
-  const period = 1000 + body + pause;
+  const { loop, gap, layers, taper, cycleSeconds, parked } = ARC;
+  const body = loop - gap;
   const seg = body / layers;
-  const dash = (len: number) => `${len.toFixed(1)} ${(period - len).toFixed(1)}`;
+  const dash = (len: number) => `${len.toFixed(1)} ${(loop - len).toFixed(1)}`;
   const parts = Array.from({ length: layers }, (_, j) => {
     const t = (j + 0.5) / layers;
     const c = j * seg - body;
-    return { c, width: 3 + 23 * Math.pow(t, 1.2), offset: -(parked + c) };
+    return { c, width: 3 + 18 * Math.pow(Math.min(1, t / taper), 1.5), offset: -(parked + c) };
+  });
+  const glowGroups = 6;
+  const per = layers / glowGroups;
+  const glow = Array.from({ length: glowGroups }, (_, g) => {
+    const first = parts[g * per];
+    const widest = parts[(g + 1) * per - 1].width;
+    return { c: first.c, width: widest * 2.5, offset: first.offset, len: seg * per };
   });
   const coreC = seg * 1.5 - body;
   const vars = (c: number) => ({ "--c": c }) as CSSProperties;
 
   return (
-    <g className="bd-arc-serpent" style={{ "--bd-arc-d": `${cycleSeconds}s`, "--bd-arc-phase": `${-0.34 * cycleSeconds}s` } as CSSProperties}>
+    <g className="bd-arc-serpent" style={{ "--bd-arc-d": `${cycleSeconds}s`, "--bd-arc-phase": `${-0.3 * cycleSeconds}s` } as CSSProperties}>
       <g opacity="0.15">
-        {parts.map((p, j) => (
-          <path key={j} d={track} pathLength={1000} className="bd-arc-run bd-arc-body" strokeWidth={p.width * 2.5} strokeDasharray={dash(seg)} strokeDashoffset={p.offset} style={vars(p.c)} />
+        {glow.map((p, j) => (
+          <path key={j} d={track} pathLength={1000} className="bd-arc-run bd-arc-body" strokeWidth={p.width} strokeDasharray={dash(p.len)} strokeDashoffset={p.offset} style={vars(p.c)} />
         ))}
       </g>
       <g>
@@ -121,14 +131,17 @@ function ArcSerpent() {
       <g className="bd-arc-head" style={{ offsetPath: `path("${track}")`, offsetDistance: `${parked / 10}%` }}>
         <g transform="translate(-4 0) scale(1.4)">
           <path d="M-4 -9L0 -15L4.5 -10.5M6 -11L10 -16L14 -11.5" className="bd-arc-skull" fill="none" strokeWidth="1.1" />
-          <path d="M-6 -8.5C2 -12 14 -12.5 24 -7C30 -4 34 -1.5 34 1C34 3.5 30 5.5 24 7.5C14 12.5 2 12 -6 8.5Z" className="bd-arc-skull" />
+          <path d="M-6 -8.5C2 -12 14 -12.5 24 -7C30 -4.5 34 -2.5 35 -0.6L18 1.2L-6 3Z" className="bd-arc-skull" />
+          <g transform="rotate(17 2 3)">
+            <path d="M-6 3L18 2.4C26 2.4 31 3 33 4.6C30 7.4 24 8.8 16 9.8C8 10.8 0 9.6 -6 8Z" className="bd-arc-skull" />
+            <path d="M25 3L26.6 -2.6L28.4 3.2Z" className="bd-neon-fill" />
+          </g>
+          <path d="M24.5 -0.6L26.4 5.4L28.2 -0.8Z" className="bd-neon-fill" />
           <path d="M14 -6Q19 -8.6 25 -6.2" className="bd-arc-skull" fill="none" strokeWidth="1" />
-          <path d="M14 4Q25 6.2 33 2.6" className="bd-arc-skull" fill="none" strokeWidth="1" />
-          <path d="M26 5.4L27.8 10.6L29.4 4.9Z" className="bd-neon-fill" />
-          <path d="M34 1L42 1M42 1L46.5 -2M42 1L46.5 4" className="bd-copper-line" fill="none" strokeWidth="1" strokeLinecap="round" />
-          <circle cx="31.4" cy="-1.1" r="0.9" className="bd-neon-fill" />
-          <circle cx="20" cy="-2.4" r="2.8" className="bd-neon-fill" />
-          <circle cx="20.4" cy="-2.4" r="1.1" className="bd-ada-fill" />
+          <path d="M30 5.5L38.5 10M38.5 10L43 8.4M38.5 10L42 13.4" className="bd-copper-line" fill="none" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="31.4" cy="-1.6" r="0.9" className="bd-neon-fill" />
+          <circle cx="19" cy="-3.6" r="2.8" className="bd-neon-fill" />
+          <circle cx="19.4" cy="-3.6" r="1.1" className="bd-ada-fill" />
         </g>
       </g>
     </g>

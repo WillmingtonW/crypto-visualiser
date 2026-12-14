@@ -259,14 +259,14 @@
 
 @keyframes bd-arc-run {
   from { stroke-dashoffset: calc(var(--c) * -1px); }
-  to { stroke-dashoffset: calc((var(--c) + 1640) * -1px); }
+  to { stroke-dashoffset: calc((var(--c) + 1300) * -1px); }
 }
 
 @keyframes bd-arc-head {
   0% { offset-distance: 0%; opacity: 0; }
   1.5% { opacity: 1; }
-  60% { opacity: 1; }
-  61% { offset-distance: 100%; opacity: 0; }
+  75% { opacity: 1; }
+  76.9% { offset-distance: 100%; opacity: 0; }
   100% { offset-distance: 100%; opacity: 0; }
 }
 
