@@ -1,5 +1,4 @@
-import { useMemo } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { createRng, obeliskPath, zigguratPath } from "./geometry";
 
 /**
@@ -55,80 +54,145 @@ function SerpentRing() {
 }
 
 /**
- * One long serpent travels a closed loop: the visible portal arc plus a hidden stretch behind the towers.
- * Its body fills the loop except for a small constant gap, so the head always trails just behind the tail
- * it is about to bite. Layers are tapered stroke-dash segments over the arc path, all driven by the same
- * linear `bd-arc-run` keyframes with a pattern period equal to the loop, so the wrap never pops. The tail
- * taper and the open-jawed head are drawn once; the head rides the arc via `offset-path` and is hidden while
- * it is on the hidden stretch. Numbers here must match the `bd-arc-*` keyframes in backdrop.css.
+ * One long serpent travels a closed loop: the visible portal arc (1000 units, the first `ARC.visible`
+ * of the loop) plus a hidden stretch behind the towers. Its body fills the loop except for a small
+ * constant gap, so the head always trails just behind the tail it is about to bite.
+ *
+ * Everything is derived from a single value, the head's position on the loop. A Web Animation on the
+ * group is the clock (so it can be paused/seeked like any CSS animation); each frame the body ribbon,
+ * glow, core line and head transform are all recomputed from that one position, so they cannot drift
+ * apart. The geometry is plain circle maths in SVG user units, with no `pathLength`, dash or
+ * `offset-path` units involved.
  */
 const ARC = {
   start: 156,
   end: 384,
-  /** Loop length in path units (the visible arc is 1000), the head-to-tail gap, and the cycle. */
+  visible: 1000,
   loop: 1300,
   gap: 120,
-  layers: 24,
   /** Fraction of the body over which the tail tapers up to full width. */
   taper: 0.55,
+  maxWidth: 21,
+  tailWidth: 3,
   cycleSeconds: 72,
-  /** Head position used when motion is reduced (static, head just behind the tail, on the arc). */
+  /** Fraction of the cycle at the phase the page starts on. */
+  phase: 0.3,
+  /** Head position used when motion is reduced (head just behind the tail, both on the arc). */
   parked: 330,
+  step: 10,
 };
 
-function arcTrack(): string {
+interface SerpentPose {
+  glow: string;
+  body: string;
+  core: string;
+  head: string;
+  headVisible: boolean;
+}
+
+function widthAt(d: number, bodyLen: number): number {
+  const t = Math.min(1, d / bodyLen / ARC.taper);
+  const eased = t * t * (3 - 2 * t);
+  return ARC.tailWidth + (ARC.maxWidth - ARC.tailWidth) * Math.pow(eased, 1.25);
+}
+
+function serpentPose(headPos: number): SerpentPose {
   const { cx, cy, r } = PORTAL;
-  const pt = (deg: number) => {
-    const a = (deg * Math.PI) / 180;
-    return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+  const { start, end, visible, loop, gap, step } = ARC;
+  const bodyLen = loop - gap;
+  const tail = headPos - bodyLen;
+  const angle = (s: number) => ((start + (s / visible) * (end - start)) * Math.PI) / 180;
+  const at = (s: number, off: number) => {
+    const a = angle(s);
+    const rr = r + off;
+    return `${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`;
   };
-  const mid = (ARC.start + ARC.end) / 2;
-  return `M${pt(ARC.start)}A${r} ${r} 0 0 1 ${pt(mid)}A${r} ${r} 0 0 1 ${pt(ARC.end)}`;
+
+  const spans: { lo: number; hi: number; from: number }[] = [];
+  for (const k of [-1, 0, 1]) {
+    const lo = Math.max(0, tail + k * loop);
+    const hi = Math.min(visible, headPos + k * loop);
+    if (hi > lo) spans.push({ lo, hi, from: tail + k * loop });
+  }
+
+  const ribbon = (scale: number, extra: number) =>
+    spans
+      .map(({ lo, hi, from }) => {
+        const n = Math.max(2, Math.ceil((hi - lo) / step));
+        const samples = Array.from({ length: n + 1 }, (_, i) => {
+          const s = lo + ((hi - lo) * i) / n;
+          return { s, half: (widthAt(s - from, bodyLen) * scale + extra) / 2 };
+        });
+        const left = samples.map(({ s, half }) => at(s, -half));
+        const right = samples.map(({ s, half }) => at(s, half)).reverse();
+        return `M${left.join("L")}L${right.join("L")}Z`;
+      })
+      .join("");
+
+  const core = spans
+    .map(({ lo, hi, from }) => {
+      const a = Math.max(lo, from + 70);
+      if (hi - a < 2) return "";
+      const n = Math.max(2, Math.ceil((hi - a) / (step * 2)));
+      return `M${Array.from({ length: n + 1 }, (_, i) => at(a + ((hi - a) * i) / n, 0)).join("L")}`;
+    })
+    .join("");
+
+  const wrapped = ((headPos % loop) + loop) % loop;
+  const headVisible = wrapped <= visible;
+  const ha = angle(Math.min(wrapped, visible));
+  const head = `translate(${(cx + r * Math.cos(ha)).toFixed(1)} ${(cy + r * Math.sin(ha)).toFixed(1)}) rotate(${((ha * 180) / Math.PI + 90).toFixed(2)})`;
+  return { glow: ribbon(2.2, 4), body: ribbon(1, 0), core, head, headVisible };
 }
 
 function ArcSerpent() {
-  const track = useMemo(arcTrack, []);
-  const { loop, gap, layers, taper, cycleSeconds, parked } = ARC;
-  const body = loop - gap;
-  const seg = body / layers;
-  const dash = (len: number) => `${len.toFixed(1)} ${(loop - len).toFixed(1)}`;
-  const parts = Array.from({ length: layers }, (_, j) => {
-    const t = (j + 0.5) / layers;
-    const c = j * seg - body;
-    return { c, width: 3 + 18 * Math.pow(Math.min(1, t / taper), 1.5), offset: -(parked + c) };
-  });
-  const glowGroups = 6;
-  const per = layers / glowGroups;
-  const glow = Array.from({ length: glowGroups }, (_, g) => {
-    const first = parts[g * per];
-    const widest = parts[(g + 1) * per - 1].width;
-    return { c: first.c, width: widest * 2.5, offset: first.offset, len: seg * per };
-  });
-  const coreC = seg * 1.5 - body;
-  const vars = (c: number) => ({ "--c": c }) as CSSProperties;
+  const groupRef = useRef<SVGGElement>(null);
+  const glowRef = useRef<SVGPathElement>(null);
+  const bodyRef = useRef<SVGPathElement>(null);
+  const coreRef = useRef<SVGPathElement>(null);
+  const headRef = useRef<SVGGElement>(null);
+  const parkedPose = useMemo(() => serpentPose(ARC.parked), []);
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group || typeof group.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ms = ARC.cycleSeconds * 1000;
+    const clock = group.animate([{ opacity: 1 }, { opacity: 1 }], {
+      duration: ms,
+      iterations: Infinity,
+      delay: -ARC.phase * ms,
+    });
+    let frame = 0;
+    let last = -1;
+    const draw = () => {
+      const progress = clock.effect?.getComputedTiming().progress ?? 0;
+      const pos = Number(progress) * ARC.loop;
+      if (pos !== last) {
+        last = pos;
+        const pose = serpentPose(pos);
+        glowRef.current?.setAttribute("d", pose.glow);
+        bodyRef.current?.setAttribute("d", pose.body);
+        coreRef.current?.setAttribute("d", pose.core);
+        headRef.current?.setAttribute("transform", pose.head);
+        headRef.current?.setAttribute("opacity", pose.headVisible ? "1" : "0");
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      clock.cancel();
+    };
+  }, []);
 
   return (
-    <g className="bd-arc-serpent" style={{ "--bd-arc-d": `${cycleSeconds}s`, "--bd-arc-phase": `${-0.3 * cycleSeconds}s` } as CSSProperties}>
-      <g opacity="0.15">
-        {glow.map((p, j) => (
-          <path key={j} d={track} pathLength={1000} className="bd-arc-run bd-arc-body" strokeWidth={p.width} strokeDasharray={dash(p.len)} strokeDashoffset={p.offset} style={vars(p.c)} />
-        ))}
-      </g>
-      <g>
-        {parts.map((p, j) => (
-          <path key={j} d={track} pathLength={1000} className="bd-arc-run bd-arc-body" strokeWidth={p.width} strokeDasharray={dash(seg * 0.94)} strokeDashoffset={p.offset} style={vars(p.c)} />
-        ))}
-      </g>
-      <path
-        d={track}
-        pathLength={1000}
-        className="bd-arc-run bd-arc-core"
-        strokeWidth="1.3"
-        strokeDasharray={dash(body - seg * 1.5)}
-        strokeDashoffset={-(parked + coreC)}
-        style={vars(coreC)}
-      />
-      <g className="bd-arc-head" style={{ offsetPath: `path("${track}")`, offsetDistance: `${parked / 10}%` }}>
+    <g ref={groupRef} className="bd-arc-serpent">
+      <path ref={glowRef} d={parkedPose.glow} className="bd-arc-glow" />
+      <path ref={bodyRef} d={parkedPose.body} className="bd-arc-body" />
+      <path ref={coreRef} d={parkedPose.core} className="bd-arc-core" />
+      <g ref={headRef} className="bd-arc-head" transform={parkedPose.head} opacity={parkedPose.headVisible ? 1 : 0}>
         <g transform="translate(-4 0) scale(1.4)">
           <path d="M-4 -9L0 -15L4.5 -10.5M6 -11L10 -16L14 -11.5" className="bd-arc-skull" fill="none" strokeWidth="1.1" />
           <path d="M-6 -8.5C2 -12 14 -12.5 24 -7C30 -4.5 34 -2.5 35 -0.6L18 1.2L-6 3Z" className="bd-arc-skull" />

@@ -124,20 +124,10 @@
 .bd-glyph .bd-glyph-glow { stroke: var(--bd-ring-glow); }
 
 .bd-copper-line { stroke: var(--bd-copper); opacity: 0.8; }
-.bd-arc-run {
-  fill: none;
-  stroke-linecap: butt;
-  stroke: var(--bd-serpent-glow-color);
-  animation: bd-arc-run var(--bd-arc-d, 58s) linear infinite;
-  animation-delay: var(--bd-arc-phase, 0s);
-}
-.bd-arc-body { stroke: var(--bd-serpent); }
-.bd-arc-core { stroke: var(--bd-neon); opacity: 0.55; }
+.bd-arc-glow { fill: var(--bd-serpent-glow-color); opacity: 0.14; stroke: none; }
+.bd-arc-body { fill: var(--bd-serpent); stroke: var(--bd-serpent); stroke-width: 1; stroke-linejoin: round; }
+.bd-arc-core { fill: none; stroke: var(--bd-neon); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
 .bd-arc-skull { fill: var(--bd-serpent); stroke: var(--bd-neon); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
-.bd-arc-head {
-  animation: bd-arc-head var(--bd-arc-d, 58s) linear infinite;
-  animation-delay: var(--bd-arc-phase, 0s);
-}
 
 .bd-spin { animation: bd-spin 260s linear infinite; }
 .bd-spin-rev { animation-direction: reverse; animation-duration: 190s; }
@@ -255,19 +245,6 @@
   .bd-fore-right { width: clamp(84px, 24%, 130px); }
   .bd-ripples,
   .bd-cloud-drift { animation: none; }
-}
-
-@keyframes bd-arc-run {
-  from { stroke-dashoffset: calc(var(--c) * -1px); }
-  to { stroke-dashoffset: calc((var(--c) + 1300) * -1px); }
-}
-
-@keyframes bd-arc-head {
-  0% { offset-distance: 0%; opacity: 0; }
-  1.5% { opacity: 1; }
-  75% { opacity: 1; }
-  76.9% { offset-distance: 100%; opacity: 0; }
-  100% { offset-distance: 100%; opacity: 0; }
 }
 
 @keyframes bd-walk {
