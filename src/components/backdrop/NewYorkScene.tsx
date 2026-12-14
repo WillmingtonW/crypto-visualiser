@@ -4,6 +4,9 @@ import { createRng, skylinePath, windowDots } from "./geometry";
 /** SVG scene for the Bitcoin tab: a hazy New York skyline with the Brooklyn Bridge across the river. */
 const W = 1600;
 const H = 414;
+/** The river line is lifted to 30% of the stage and the skyline scaled to fit, leaving room for the street district below. */
+const HORIZON_Y = 270;
+const SCENE_SCALE = 0.76;
 const BRIDGE_TOWERS = [520, 1080] as const;
 const TOWER_TOP = 238;
 const DECK_Y = 396;
@@ -45,13 +48,13 @@ function Bridge() {
     <g className="bd-bridge">
       <g className="bd-cable-lines" fill="none">
         <path d={`M${a} ${TOWER_TOP + 14}Q${mid} ${TOWER_TOP + 14 + 238} ${b} ${TOWER_TOP + 14}`} strokeWidth="2" />
-        <path d={`M${a} ${TOWER_TOP + 14}Q${a - 230} ${TOWER_TOP + 80} ${-40} 388`} strokeWidth="2" />
-        <path d={`M${b} ${TOWER_TOP + 14}Q${b + 230} ${TOWER_TOP + 80} ${W + 40} 388`} strokeWidth="2" />
+        <path d={`M${a} ${TOWER_TOP + 14}Q${a - 230} ${TOWER_TOP + 80} ${-300} 388`} strokeWidth="2" />
+        <path d={`M${b} ${TOWER_TOP + 14}Q${b + 230} ${TOWER_TOP + 80} ${W + 300} 388`} strokeWidth="2" />
         <path d={hangers.join("")} strokeWidth="0.8" />
         <path d={stays.join("")} strokeWidth="0.7" opacity="0.8" />
       </g>
-      <rect x={-40} y={DECK_Y} width={W + 80} height="6" className="bd-fill-mid" />
-      <rect x={-40} y={DECK_Y + 6} width={W + 80} height="2" className="bd-fill-mid" opacity="0.5" />
+      <rect x={-400} y={DECK_Y} width={W + 800} height="6" className="bd-fill-mid" />
+      <rect x={-400} y={DECK_Y + 6} width={W + 800} height="2" className="bd-fill-mid" opacity="0.5" />
       {BRIDGE_TOWERS.map((cx) => (
         <path key={cx} d={towerD(cx)} fillRule="evenodd" className="bd-fill-mid" />
       ))}
@@ -211,12 +214,12 @@ const SITES: SiteProps[] = [
 ];
 
 const MID_TREES: ReadonlyArray<Omit<TreeProps, "fill">> = [
-  { x: 262, y: H + 22, scale: 0.9, delay: 0, kind: "round" },
-  { x: 318, y: H + 22, scale: 1.15, delay: -2.2, kind: "tall" },
-  { x: 392, y: H + 22, scale: 0.8, delay: -4.1, kind: "round" },
-  { x: 1272, y: H + 22, scale: 1, delay: -1.3, kind: "round" },
-  { x: 1346, y: H + 22, scale: 1.2, delay: -3.4, kind: "tall" },
-  { x: 1452, y: H + 22, scale: 0.85, delay: -5.2, kind: "round" },
+  { x: 262, y: H + 3, scale: 0.9, delay: 0, kind: "round" },
+  { x: 318, y: H + 3, scale: 1.15, delay: -2.2, kind: "tall" },
+  { x: 392, y: H + 3, scale: 0.8, delay: -4.1, kind: "round" },
+  { x: 1272, y: H + 3, scale: 1, delay: -1.3, kind: "round" },
+  { x: 1346, y: H + 3, scale: 1.2, delay: -3.4, kind: "tall" },
+  { x: 1452, y: H + 3, scale: 0.85, delay: -5.2, kind: "round" },
 ];
 
 function Ship() {
@@ -235,22 +238,22 @@ function Ship() {
 export function NewYorkScene() {
   const shapes = useMemo(() => {
     const far = skylinePath({
-      seed: 11, x0: -20, x1: W + 20, baseY: H, minH: 30, maxH: 110, minW: 20, maxW: 46, tiers: 2, spireChance: 0.1,
+      seed: 11, x0: -170, x1: W + 170, baseY: H, minH: 30, maxH: 110, minW: 20, maxW: 46, tiers: 2, spireChance: 0.1,
       heightBias: (x) => (x < 480 ? 1.55 : x > 1100 ? 0.75 : 0.5),
     });
     const manhattan = skylinePath({
-      seed: 4, x0: -30, x1: 470, baseY: H, minH: 80, maxH: 230, minW: 24, maxW: 48, tiers: 3, spireChance: 0.35, gap: 3,
+      seed: 4, x0: -170, x1: 470, baseY: H, minH: 80, maxH: 230, minW: 24, maxW: 48, tiers: 3, spireChance: 0.35, gap: 3,
       heightBias: (x) => 1 + Math.max(0, (360 - x) / 650),
     });
     const brooklyn = skylinePath({
-      seed: 9, x0: 1110, x1: W + 30, baseY: H, minH: 24, maxH: 120, minW: 26, maxW: 50, tiers: 2, spireChance: 0.12, gap: 5,
+      seed: 9, x0: 1110, x1: W + 170, baseY: H, minH: 24, maxH: 120, minW: 26, maxW: 50, tiers: 2, spireChance: 0.12, gap: 5,
       heightBias: (x) => (x > 1250 && x < 1450 ? 1.2 : 0.9),
     });
     const near = skylinePath({
-      seed: 21, x0: -30, x1: 330, baseY: H + 18, minH: 14, maxH: 34, minW: 30, maxW: 64, gap: 6,
+      seed: 21, x0: -170, x1: 330, baseY: H + 18, minH: 8, maxH: 20, minW: 30, maxW: 64, gap: 6,
     });
     const nearRight = skylinePath({
-      seed: 33, x0: 1260, x1: W + 30, baseY: H + 18, minH: 12, maxH: 30, minW: 34, maxW: 70, gap: 8,
+      seed: 33, x0: 1260, x1: W + 170, baseY: H + 18, minH: 8, maxH: 18, minW: 34, maxW: 70, gap: 8,
     });
     const rand = createRng(77);
     const stars = Array.from({ length: 70 }, () => ({
@@ -303,8 +306,6 @@ export function NewYorkScene() {
         ))}
       </g>
 
-      <ellipse cx={800} cy={H - 10} rx={900} ry={190} fill="url(#bd-ny-glow)" />
-
       <g className="bd-clouds">
         <g className="bd-cloud-drift bd-cloud-a">
           <rect x="140" y="120" width="360" height="9" rx="4.5" />
@@ -316,10 +317,14 @@ export function NewYorkScene() {
         </g>
       </g>
 
+
+      <g transform={`translate(800 ${HORIZON_Y}) scale(${SCENE_SCALE}) translate(-800 ${-H})`}>
+      <ellipse cx={800} cy={H - 10} rx={900} ry={190} fill="url(#bd-ny-glow)" />
+
       <path d={shapes.far} className="bd-fill-far" />
       <Crane x={812} baseY={H} height={104} jib={56} swing={130} delay={-50} fill="bd-fill-far" stroke="bd-stroke-far" />
       <Crane x={1528} baseY={H} height={150} jib={64} swing={142} delay={-96} fill="bd-fill-far" stroke="bd-stroke-far" />
-      <rect x="0" y={H - 150} width={W} height="150" fill="url(#bd-ny-haze)" />
+      <rect x={-1200} y={H - 150} width={W + 2400} height="150" fill="url(#bd-ny-haze)" />
 
       <g>
         <path d={shapes.manhattan} className="bd-fill-mid" />
@@ -333,11 +338,11 @@ export function NewYorkScene() {
           <path d={shapes.windows} />
         </g>
       </g>
-      <rect x="0" y={H - 90} width={W} height="90" fill="url(#bd-ny-haze)" opacity="0.7" />
+      <rect x={-1200} y={H - 90} width={W + 2400} height="90" fill="url(#bd-ny-haze)" opacity="0.7" />
 
       <Bridge />
 
-      <rect x="0" y={H} width={W} height={900 - H} fill="url(#bd-ny-water)" />
+      <rect x={-1200} y={H} width={W + 2400} height={2000} fill="url(#bd-ny-water)" />
       <g className="bd-ripples">
         {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <rect key={i} x={120 + i * 210 + (i % 2) * 60} y={H + 26 + i * 36} width={110 + i * 18} height="1.6" rx="0.8" />
@@ -355,71 +360,7 @@ export function NewYorkScene() {
       <g transform={`translate(0 ${H + 22})`}>
         <Ship />
       </g>
+      </g>
     </svg>
-  );
-}
-
-/** Sparse foreground silhouettes for the lower corners: rooftop water tower + fire escape, and a pier. */
-export function NewYorkForeground() {
-  return (
-    <>
-      <svg className="bd-fore bd-fore-left" viewBox="0 0 300 250" aria-hidden="true" focusable="false">
-        <Tree x={20} y={206} scale={2.3} delay={-1.5} fill="bd-fill-fore" />
-        <path d="M0 250V204H300V250Z" className="bd-fill-fore" />
-        <rect x="0" y="198" width="300" height="8" className="bd-fill-fore" />
-        <g className="bd-fill-fore">
-          <path d="M44 100H100V138H44Z" />
-          <path d="M40 100L72 78L104 100Z" />
-          <rect x="68" y="66" width="3" height="14" />
-          <rect x="46" y="114" width="52" height="2" className="bd-fill-near" />
-          <rect x="46" y="126" width="52" height="2" className="bd-fill-near" />
-          <path d="M48 138L44 198H50L54 138ZM90 138L94 198H100L96 138Z" />
-          <path d="M50 150L96 190M96 150L50 190" className="bd-stroke-fore" fill="none" strokeWidth="2" />
-          <rect x="44" y="136" width="56" height="4" />
-        </g>
-        <g className="bd-fill-fore">
-          <path d="M150 250V120H300V250Z" />
-          <rect x="146" y="116" width="154" height="6" />
-        </g>
-        <g className="bd-lit-fill">
-          <rect x="266" y="140" width="10" height="14" />
-          <rect x="238" y="188" width="10" height="14" opacity="0.6" />
-        </g>
-        <g className="bd-stroke-near" fill="none" strokeWidth="1.8">
-          <path d="M150 140H220M150 176H220M150 212H220" />
-          <path d="M150 140L220 176L150 212M220 140L150 176" strokeWidth="1.2" />
-          <path d="M150 128V222M220 140V212" strokeWidth="1" />
-        </g>
-      </svg>
-
-      <svg className="bd-fore bd-fore-right" viewBox="0 0 300 190" aria-hidden="true" focusable="false">
-        <Tree x={272} y={152} scale={1.9} delay={-3.2} fill="bd-fill-near" kind="tall" />
-        <path d="M0 190V150H300V190Z" className="bd-fill-fore" />
-        <g className="bd-stroke-near" strokeWidth="1">
-          <path d="M40 150V190M90 150V190M140 150V190M190 150V190M240 150V190" />
-        </g>
-        <g className="bd-fill-fore">
-          <rect x="226" y="30" width="4" height="122" />
-          <path d="M228 36Q228 22 208 22L190 22V25L208 25Q224 25 224 36Z" />
-          <rect x="180" y="22" width="16" height="6" rx="2" />
-          <rect x="222" y="146" width="12" height="6" />
-          <rect x="52" y="132" width="9" height="20" rx="3" />
-          <rect x="49" y="130" width="15" height="4" rx="2" />
-          <rect x="102" y="136" width="8" height="16" rx="3" />
-          <rect x="99" y="134" width="14" height="4" rx="2" />
-          <rect x="138" y="118" width="38" height="34" />
-          <rect x="144" y="92" width="30" height="26" />
-          <rect x="176" y="130" width="26" height="22" />
-        </g>
-        <g className="bd-stroke-near" fill="none" strokeWidth="1.4">
-          <path d="M138 118L176 152M176 118L138 152M144 92L174 118M174 92L144 118" />
-        </g>
-        <g className="bd-fill-fore">
-          <path d="M55 118Q56 112 61 114L66 112Q64 118 61 120Z" />
-        </g>
-        <circle cx="189" cy="25" r="16" className="bd-lamp-glow" />
-        <circle cx="189" cy="25" r="3.2" className="bd-lamp-fill" />
-      </svg>
-    </>
   );
 }

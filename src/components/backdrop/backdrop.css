@@ -126,6 +126,18 @@
 .bd-glyph { stroke: var(--bd-neon); opacity: 0.85; animation: bd-glyph-pulse 7s ease-in-out infinite; }
 .bd-glyph .bd-glyph-glow { stroke: var(--bd-ring-glow); }
 
+.bd-copper-line { stroke: var(--bd-copper); opacity: 0.8; }
+.bd-serpent-run {
+  fill: none;
+  stroke-linecap: round;
+  stroke: var(--bd-serpent-glow-color);
+  animation: bd-slither var(--bd-serpent-d, 52s) linear infinite;
+}
+.bd-serpent-body { stroke: var(--bd-serpent); }
+.bd-serpent-core { stroke: var(--bd-neon); opacity: 0.55; stroke-linecap: butt; }
+.bd-serpent-skull { fill: var(--bd-serpent); stroke: var(--bd-neon); stroke-width: 1.4; stroke-linejoin: round; }
+.bd-serpent-head { animation: bd-slither-head var(--bd-serpent-d, 52s) linear infinite; }
+
 .bd-spin { animation: bd-spin 260s linear infinite; }
 .bd-spin-rev { animation-direction: reverse; animation-duration: 190s; }
 .bd-float { animation: bd-float 11s ease-in-out infinite; }
@@ -196,6 +208,34 @@
   stroke-width: 1.5;
 }
 
+/* ---- New York street district (Bitcoin) ---- */
+.bd-district { position: absolute; inset: 0; overflow: hidden; }
+.bd-district-svg { overflow: hidden; }
+.bd-d-lawn { fill: var(--bd-d-lawn); }
+.bd-d-walk { fill: var(--bd-d-walk); }
+.bd-d-street { fill: var(--bd-d-street); }
+.bd-d-curb { stroke: var(--bd-d-curb); }
+.bd-d-lane { stroke: var(--bd-d-lane); }
+.bd-d-cross { fill: var(--bd-d-cross); }
+.bd-d-path { stroke: var(--bd-d-path); }
+.bd-d-pond { fill: var(--bd-d-pond); }
+.bd-d-bank { fill: var(--bd-d-path); }
+.bd-d-wall { fill: var(--bd-d-wall); }
+.bd-d-rail { stroke: var(--bd-d-rail); }
+.bd-d-tree { fill: var(--bd-d-tree); }
+.bd-d-tree-hi { fill: var(--bd-d-tree-hi); }
+.bd-d-trunk { fill: var(--bd-d-trunk); }
+.bd-d-pole { fill: var(--bd-d-bin); stroke: var(--bd-d-bin); }
+.bd-d-hydrant { fill: var(--bd-d-hydrant); }
+.bd-d-bin { fill: var(--bd-d-bin); }
+.bd-d-ped { fill: var(--bd-d-ped); stroke: var(--bd-d-ped); }
+.bd-d-case { fill: var(--bd-d-case); }
+.bd-d-lamp { fill: var(--bd-lamp); }
+.bd-d-lamp-glow { fill: var(--bd-lamp); opacity: var(--bd-d-lamp-opacity); }
+.bd-d-pool { fill: var(--bd-lamp); opacity: var(--bd-d-pool-opacity); }
+.bd-walker { animation: bd-walk 70s linear infinite; }
+.bd-step { animation: bd-step 0.9s ease-in-out infinite alternate; }
+
 /* ---- foreground silhouettes ---- */
 .bd-fore {
   position: absolute;
@@ -214,6 +254,28 @@
   .bd-fore-right { width: clamp(84px, 24%, 130px); }
   .bd-ripples,
   .bd-cloud-drift { animation: none; }
+}
+
+@keyframes bd-slither {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1000; }
+}
+
+@keyframes bd-slither-head {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@keyframes bd-walk {
+  0% { opacity: 0; transform: translate(0, 0); }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+@keyframes bd-step {
+  from { transform: translateY(0); }
+  to { transform: translateY(-0.8px); }
 }
 
 @keyframes bd-swing {

@@ -11,7 +11,7 @@ export type SceneId = "bitcoin" | "cardano";
 export type BackdropTokens = Record<`--bd-${string}`, string>;
 
 /** Horizon line as a percentage of stage height; the SVG scenes are drawn to match. */
-export const HORIZON_PCT = 46;
+export const HORIZON_PCT: Record<SceneId, number> = { bitcoin: 30, cardano: 46 };
 
 const BITCOIN_NIGHT: BackdropTokens = {
   "--bd-sky-top": "#06080a",
@@ -40,6 +40,26 @@ const BITCOIN_NIGHT: BackdropTokens = {
   "--bd-bird-opacity": "0.55",
   "--bd-cloud": "rgba(110, 130, 140, 0.06)",
   "--bd-scrim": "rgba(13, 13, 13, 0.38)",
+  "--bd-d-lawn": "#0f1b16",
+  "--bd-d-lawn-hi": "#15261c",
+  "--bd-d-walk": "#1c2429",
+  "--bd-d-street": "#0b0f12",
+  "--bd-d-curb": "#2b363d",
+  "--bd-d-lane": "rgba(224, 190, 130, 0.34)",
+  "--bd-d-cross": "rgba(214, 214, 200, 0.26)",
+  "--bd-d-path": "#243028",
+  "--bd-d-pond": "#102530",
+  "--bd-d-tree": "#0a1812",
+  "--bd-d-tree-hi": "#10241a",
+  "--bd-d-trunk": "#17120f",
+  "--bd-d-ped": "#8e9ba2",
+  "--bd-d-case": "#e07a3a",
+  "--bd-d-hydrant": "#9a4a33",
+  "--bd-d-bin": "#38434a",
+  "--bd-d-wall": "#050708",
+  "--bd-d-rail": "#2d3940",
+  "--bd-d-lamp-opacity": "0.13",
+  "--bd-d-pool-opacity": "0.06",
 };
 
 const BITCOIN_DAY: BackdropTokens = {
@@ -50,7 +70,7 @@ const BITCOIN_DAY: BackdropTokens = {
   "--bd-sun-core": "#fff0c4",
   "--bd-sun-halo": "rgba(255, 190, 100, 0.8)",
   "--bd-sun-x": "26%",
-  "--bd-sun-y": "27%",
+  "--bd-sun-y": "21%",
   "--bd-sun-size": "8%",
   "--bd-far": "#a65a4b",
   "--bd-mid": "#5c3040",
@@ -69,6 +89,26 @@ const BITCOIN_DAY: BackdropTokens = {
   "--bd-bird-opacity": "0.7",
   "--bd-cloud": "rgba(255, 168, 108, 0.26)",
   "--bd-scrim": "rgba(45, 22, 22, 0.28)",
+  "--bd-d-lawn": "#4a4a2c",
+  "--bd-d-lawn-hi": "#5a5a35",
+  "--bd-d-walk": "#8d6a60",
+  "--bd-d-street": "#4a3540",
+  "--bd-d-curb": "#b48b7a",
+  "--bd-d-lane": "rgba(255, 214, 150, 0.6)",
+  "--bd-d-cross": "rgba(255, 232, 206, 0.5)",
+  "--bd-d-path": "#a2825f",
+  "--bd-d-pond": "#c0704c",
+  "--bd-d-tree": "#363a20",
+  "--bd-d-tree-hi": "#4f5629",
+  "--bd-d-trunk": "#2a1a1d",
+  "--bd-d-ped": "#23121a",
+  "--bd-d-case": "#7a3a22",
+  "--bd-d-hydrant": "#c24f2c",
+  "--bd-d-bin": "#3b2a30",
+  "--bd-d-wall": "#2a1824",
+  "--bd-d-rail": "#6a4a50",
+  "--bd-d-lamp-opacity": "0.03",
+  "--bd-d-pool-opacity": "0.04",
 };
 
 const CARDANO_NIGHT: BackdropTokens = {
@@ -94,6 +134,8 @@ const CARDANO_NIGHT: BackdropTokens = {
   "--bd-copper": "#e07a3a",
   "--bd-grid": "rgba(0, 201, 167, 0.16)",
   "--bd-ring": "rgba(0, 201, 167, 0.55)",
+  "--bd-serpent": "#0a6f60",
+  "--bd-serpent-glow-color": "#00c9a7",
   "--bd-ring-glow": "rgba(0, 201, 167, 0.12)",
   "--bd-star-opacity": "0.9",
   "--bd-bird": "#1fd9b8",
@@ -125,6 +167,8 @@ const CARDANO_DAY: BackdropTokens = {
   "--bd-copper": "#e07a3a",
   "--bd-grid": "rgba(0, 240, 200, 0.26)",
   "--bd-ring": "rgba(0, 224, 185, 0.7)",
+  "--bd-serpent": "#0b8a75",
+  "--bd-serpent-glow-color": "#00e0b9",
   "--bd-ring-glow": "rgba(0, 224, 185, 0.18)",
   "--bd-star-opacity": "0",
   "--bd-bird": "#052229",
@@ -139,5 +183,5 @@ export const BACKDROP_THEMES: Record<SceneId, Record<ThemeMode, BackdropTokens>>
 };
 
 export function backdropStyle(scene: SceneId, theme: ThemeMode): CSSProperties {
-  return { ...BACKDROP_THEMES[scene][theme], "--bd-horizon": `${HORIZON_PCT}%` } as CSSProperties;
+  return { ...BACKDROP_THEMES[scene][theme], "--bd-horizon": `${HORIZON_PCT[scene]}%` } as CSSProperties;
 }
