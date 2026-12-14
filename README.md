@@ -1,15 +1,42 @@
-# crypto-visualiser
+# Crypto Visualiser
 
-Public crypto visualiser. It is a front-end only app: market data comes from the [CoinGecko](https://www.coingecko.com) keyless API, and Bitcoin mempool and block data come from the [mempool.space](https://mempool.space) public API. There are no wallets, private keys, or API secrets.
+Live network visualiser shell built for **The Real Business (TRB)**, designed to host multiple crypto visualisers under top-level tabs—with **Bitcoin Settlement City** as the first tab and **Ouroboros City** (Cardano) as the second.
 
-## Tabs
+## Bitcoin Settlement City (Active Tab)
 
-- **Markets** — top coins by market cap, with a filter. Choosing a coin opens its chart.
-- **Chart** — USD price history for 1, 7, or 30 days.
-- **Mempool** — recommended fees, queued transactions, and projected blocks.
-- **Blocks** — recently mined Bitcoin blocks.
+Confirmed Bitcoin blocks rise as industrial towers along an axonometric city district—with the newest blocks closest to the camera—while unconfirmed mempool transactions roll along a dual-lane highway as cargo trucks queuing at the Settlement Gate.
 
-CoinGecko's keyless API only allows a handful of calls per minute. Responses are cached for a minute, and each tab loads when you open it.
+All live network telemetry streams directly from the public [mempool.space](https://mempool.space) REST and WebSocket APIs with zero API keys, wallets, or secrets.
+
+## Ouroboros City (Cardano Tab)
+
+A ring of geometric, circuit-faced buildings around an open plaza. The ten most recent Cardano blocks fill the ring (`height mod 10`); each new block replaces the oldest, a self-sustaining loop. The ring turns slowly, and an epoch-progress arc and marker show how far the current 5-day epoch has run. Cardano blue (`#0033AD`) is used only for verification seals and selected-building edges.
+
+Data sources (public, no API keys):
+
+- **Koios** (`https://api.koios.rest/api/v1`): `tip`, `epoch_info`, `blocks`, `totals`, pool list. Koios sends no CORS headers on GET responses, so the Vite dev and preview servers proxy it at `/koios` (`vite.config.ts`).
+- **Blockchair** (`https://api.blockchair.com/cardano`): keyless and CORS-enabled. Used automatically when the `/koios` proxy is unavailable (static hosting) and for transaction and address lookups. Keyless quota is roughly 30 requests per minute, so responses are cached.
+
+Cardano has no public mempool feed, so a watched transaction appears once a block includes it, then a copper marker orbits the ring and lands on that block's building.
+
+## Watch a real transaction and support (both tabs)
+
+The footer holds a discreet **Watch & support** control. Paste a txid or address to watch it (Bitcoin: mempool.space REST and WebSocket; Cardano: see above). The watched transaction is a Bright Copper (`#E07A3A`) truck or ring marker with a floating data card, and settles back into the city after confirmation. Voluntary support addresses (placeholders) live in `src/config/support.ts`.
+
+## Data-to-Visual Mapping
+
+- **Industrial Block Towers (`src/city/mapping.ts`)**:
+  - **Height & Setbacks**: scale with block size (`size`) and total fee revenue (`extras.totalFees`).
+  - **Window Density**: scales with transaction count (`txCount`).
+  - **Accent Lighting**: Bitcoin orange (`#F7931A`) is reserved strictly for the Chain Tip crown & Settlement Gate; copper (`#E07A3A`) marks high-fee blocks; NVIDIA green (`#76B900`) highlights high-throughput blocks; TRB teal (`#00C9A7`) lights standard confirmed blocks.
+  - **Construction Rise**: newly mined blocks rise smoothly over ~1.8s with an illuminated scan ring and sequential floor illumination.
+- **Mempool Highway & Settlement Gate (`src/city/truckSim.ts`)**:
+  - Truck fleet volume, queue density, and fee-tier stripes (`express`, `standard`, `economy`) reflect live mempool virtual size (`vsize`), queued transaction count, and recommended fee tiers.
+  - Front trucks accelerate through the Settlement Gate and clear when new blocks confirm.
+- **Interactive Controls**:
+  - Hover any tower to lift it and open a floating block data card.
+  - Click any tower to pin it in the right-hand **Block Inspector**.
+  - Toggle **Day / Night** lighting or trigger a live **Refresh** from the header.
 
 ## Develop
 
@@ -20,7 +47,9 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173
+Open `http://127.0.0.1:5173`.
+
+## Checks
 
 ```bash
 npm test

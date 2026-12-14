@@ -1,0 +1,77 @@
+/* ============================================================================
+ * Bitcoin Settlement City — Design Tokens (The Real Business)
+ * Edit these CSS custom properties to customize palette, accents, and surfaces.
+ * ============================================================================ */
+
+:root,
+[data-theme="night"] {
+  /* Core Surfaces (Dark Cyber-Minimal) */
+  --bg-app: #0d0d0d;
+  --bg-header: rgba(13, 15, 18, 0.92);
+  --bg-surface: #12161b;
+  --bg-surface-elevated: #171c22;
+  --bg-recessed: #0b0e12;
+  --bg-glass: rgba(13, 17, 22, 0.86);
+
+  /* Borders */
+  --border-subtle: rgba(148, 178, 194, 0.12);
+  --border-strong: rgba(148, 178, 194, 0.22);
+  --border-accent: rgba(0, 201, 167, 0.35);
+
+  /* Typography */
+  --text-primary: #eef4f7;
+  --text-secondary: #a2b4c0;
+  --text-muted: #6f8290;
+
+  /* Brand & Network Accents */
+  --accent-teal: #00c9a7;
+  --accent-green: #76b900;
+  --accent-copper: #e07a3a;
+  --accent-btc: #f7931a;
+  --accent-ada: #0033ad;
+  --accent-ada-soft: #3a6fe0;
+
+  /* Badge & Logo Surfaces */
+  --trb-badge-bg: #121920;
+  --trb-badge-border: rgba(0, 201, 167, 0.36);
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-hover-card: 0 16px 40px rgba(0, 0, 0, 0.65);
+
+  /* Font Stacks */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+[data-theme="day"] {
+  --bg-app: #eadfd3;
+  --bg-header: rgba(240, 229, 217, 0.92);
+  --bg-surface: #f3eadf;
+  --bg-surface-elevated: #faf4ec;
+  --bg-recessed: #e3d5c6;
+  --bg-glass: rgba(247, 240, 231, 0.9);
+
+  --border-subtle: rgba(60, 36, 28, 0.14);
+  --border-strong: rgba(60, 36, 28, 0.26);
+  --border-accent: rgba(0, 148, 124, 0.42);
+
+  --text-primary: #24171a;
+  --text-secondary: #54403f;
+  --text-muted: #7b6560;
+
+  --accent-teal: #009980;
+  --accent-green: #5b9300;
+  --accent-copper: #c86426;
+  --accent-btc: #de7d09;
+  --accent-ada: #0033ad;
+  --accent-ada-soft: #1f55c9;
+
+  --trb-badge-bg: #172028;
+  --trb-badge-border: rgba(0, 153, 128, 0.48);
+  --shadow-card: 0 8px 24px rgba(60, 30, 24, 0.12);
+  --shadow-hover-card: 0 14px 34px rgba(50, 26, 20, 0.22);
+}

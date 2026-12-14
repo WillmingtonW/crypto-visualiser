@@ -1,0 +1,356 @@
+/* Scenery layers. Colours come from CSS custom properties set per tab and mode (see themes.ts). */
+
+.bd-root,
+.bd-fore-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bd-root {
+  z-index: 0;
+  background: var(--bd-sky-top);
+}
+
+.bd-fore-root {
+  z-index: 2;
+}
+
+.bd-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--bd-sky-top) 0%,
+    var(--bd-sky-mid) 26%,
+    var(--bd-sky-low) var(--bd-horizon),
+    var(--bd-sky-low) 100%
+  );
+}
+
+.bd-sun {
+  position: absolute;
+  left: var(--bd-sun-x);
+  top: var(--bd-sun-y);
+  width: var(--bd-sun-size);
+  min-width: 16px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--bd-sun-core);
+}
+
+.bd-sun::before {
+  content: "";
+  position: absolute;
+  inset: -190%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bd-sun-halo) 0%, transparent 62%);
+  animation: bd-sun-pulse 11s ease-in-out infinite;
+}
+
+.bd-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- shared fills and strokes ---- */
+.bd-fill-far { fill: var(--bd-far); }
+.bd-fill-mid { fill: var(--bd-mid); }
+.bd-fill-near { fill: var(--bd-near); }
+.bd-fill-fore { fill: var(--bd-fore); }
+.bd-stroke-fore { stroke: var(--bd-fore); }
+.bd-stroke-near { stroke: var(--bd-near); }
+.bd-stroke-mid { stroke: var(--bd-mid); }
+.bd-stroke-far { stroke: var(--bd-far); }
+.bd-lit-fill { fill: var(--bd-lit); opacity: var(--bd-lit-opacity); }
+.bd-lamp-fill { fill: var(--bd-lamp); }
+.bd-lamp-glow { fill: var(--bd-lamp); opacity: 0.2; }
+.bd-cable-lines { stroke: var(--bd-cable); }
+.bd-stars { fill: #dfeef2; opacity: var(--bd-star-opacity); }
+.bd-clouds { fill: var(--bd-cloud); }
+
+.bd-stop-clear { stop-color: var(--bd-haze); stop-opacity: 0; }
+.bd-stop-haze { stop-color: var(--bd-haze); }
+.bd-stop-glow { stop-color: var(--bd-glow); }
+.bd-stop-glow-clear { stop-color: var(--bd-glow); stop-opacity: 0; }
+.bd-stop-water-top { stop-color: var(--bd-water-top); }
+.bd-stop-water-bottom { stop-color: var(--bd-water-bottom); }
+.bd-stop-ground-top { stop-color: var(--bd-ground-top); }
+.bd-stop-ground-bottom { stop-color: var(--bd-ground-bottom); }
+
+.bd-ripples { fill: var(--bd-reflect); opacity: 0.45; animation: bd-shimmer 7s ease-in-out infinite; }
+
+.bd-glimmer {
+  position: absolute;
+  left: var(--bd-sun-x);
+  top: var(--bd-horizon);
+  width: 10%;
+  height: 24%;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(to bottom, var(--bd-reflect) 0 2px, transparent 2px 9px);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+  animation: bd-shimmer 5s ease-in-out infinite;
+}
+
+.bd-root[data-scene="cardano"] .bd-glimmer {
+  display: none;
+}
+
+.bd-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 64% 56% at 50% 60%, var(--bd-scrim), transparent 78%);
+}
+
+/* ---- Ouroboros ---- */
+.bd-portal { opacity: 0.9; }
+.bd-ring-halo { stroke: var(--bd-ring-glow); }
+.bd-ring-ticks { stroke: var(--bd-neon); opacity: 0.32; }
+.bd-ring-line { stroke: var(--bd-neon); opacity: 0.5; }
+.bd-ring-faint { stroke: var(--bd-neon); opacity: 0.2; }
+.bd-neon-fill { fill: var(--bd-neon); }
+.bd-ada-fill { fill: var(--bd-ada); }
+.bd-green-fill { fill: var(--bd-green); }
+.bd-slits { opacity: 0.5; }
+.bd-grid { stroke: var(--bd-grid); }
+.bd-traces { stroke: var(--bd-neon); opacity: 0.2; }
+.bd-traces .bd-neon-fill { opacity: 0.8; }
+.bd-glyph { stroke: var(--bd-neon); opacity: 0.85; animation: bd-glyph-pulse 7s ease-in-out infinite; }
+.bd-glyph .bd-glyph-glow { stroke: var(--bd-ring-glow); }
+
+.bd-copper-line { stroke: var(--bd-copper); opacity: 0.8; }
+.bd-arc-glow { fill: var(--bd-serpent-glow-color); opacity: 0.14; stroke: none; }
+.bd-arc-body { fill: var(--bd-serpent); stroke: var(--bd-serpent); stroke-width: 1; stroke-linejoin: round; }
+.bd-arc-core { fill: none; stroke: var(--bd-neon); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+.bd-arc-skull { fill: var(--bd-serpent); stroke: var(--bd-neon); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+
+.bd-spin { animation: bd-spin 260s linear infinite; }
+.bd-spin-rev { animation-direction: reverse; animation-duration: 190s; }
+.bd-float { animation: bd-float 11s ease-in-out infinite; }
+.bd-beacon { animation: bd-beacon 3.4s ease-in-out infinite; }
+
+/* ---- shared motion ---- */
+.bd-twinkle-0 { animation: bd-twinkle 5s ease-in-out infinite; }
+.bd-twinkle-1 { animation: bd-twinkle 7.5s ease-in-out infinite -3s; }
+.bd-cloud-drift { animation: bd-drift 110s ease-in-out infinite alternate; }
+.bd-cloud-b { animation-duration: 150s; animation-delay: -60s; }
+.bd-ship { animation: bd-sail 210s linear infinite -80s; }
+
+/* ---- cranes and trees (Bitcoin) ---- */
+.bd-swing { animation: bd-swing 100s ease-in-out infinite; }
+.bd-trolley { animation: bd-trolley 70s ease-in-out infinite alternate; }
+.bd-hook {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: bd-hoist 45s ease-in-out infinite alternate;
+}
+.bd-blink { animation: bd-beacon 2.8s ease-in-out infinite; }
+.bd-sway,
+.bd-sway-crown {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bd-sway 8s ease-in-out infinite alternate;
+}
+.bd-sway-crown {
+  transform-origin: 50% 85%;
+  animation-name: bd-sway-crown;
+  animation-duration: 5.5s;
+}
+
+/* ---- birds ---- */
+.bd-birds {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.bd-flock {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  animation: bd-fly linear infinite;
+}
+
+.bd-flock-bob {
+  position: relative;
+  animation: bd-bob 6s ease-in-out infinite alternate;
+}
+
+.bd-bird {
+  position: absolute;
+  fill: none;
+  stroke: var(--bd-bird);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: var(--bd-bird-opacity);
+  transform-origin: 50% 70%;
+  animation: bd-flap 1.5s ease-in-out infinite;
+}
+
+.bd-birds.is-cardano .bd-bird {
+  animation-duration: 2.6s;
+  stroke-width: 1.5;
+}
+
+/* ---- New York street district (Bitcoin) ---- */
+.bd-district { position: absolute; inset: 0; overflow: hidden; }
+.bd-district-svg { overflow: hidden; }
+.bd-d-lawn { fill: var(--bd-d-lawn); }
+.bd-d-walk { fill: var(--bd-d-walk); }
+.bd-d-street { fill: var(--bd-d-street); }
+.bd-d-curb { stroke: var(--bd-d-curb); }
+.bd-d-lane { stroke: var(--bd-d-lane); }
+.bd-d-cross { fill: var(--bd-d-cross); }
+.bd-d-path { stroke: var(--bd-d-path); }
+.bd-d-pond { fill: var(--bd-d-pond); }
+.bd-d-bank { fill: var(--bd-d-path); }
+.bd-d-wall { fill: var(--bd-d-wall); }
+.bd-d-rail { stroke: var(--bd-d-rail); }
+.bd-d-tree { fill: var(--bd-d-tree); }
+.bd-d-tree-hi { fill: var(--bd-d-tree-hi); }
+.bd-d-trunk { fill: var(--bd-d-trunk); }
+.bd-d-pole { fill: var(--bd-d-bin); stroke: var(--bd-d-bin); }
+.bd-d-hydrant { fill: var(--bd-d-hydrant); }
+.bd-d-bin { fill: var(--bd-d-bin); }
+.bd-d-ped { fill: var(--bd-d-ped); stroke: var(--bd-d-ped); }
+.bd-d-case { fill: var(--bd-d-case); }
+.bd-d-lamp { fill: var(--bd-lamp); }
+.bd-d-lamp-glow { fill: var(--bd-lamp); opacity: var(--bd-d-lamp-opacity); }
+.bd-d-pool { fill: var(--bd-lamp); opacity: var(--bd-d-pool-opacity); }
+.bd-walker { animation: bd-walk 70s linear infinite; }
+.bd-step { animation: bd-step 0.9s ease-in-out infinite alternate; }
+
+/* ---- foreground silhouettes ---- */
+.bd-fore {
+  position: absolute;
+  bottom: 0;
+  height: auto;
+  opacity: 0.88;
+}
+
+.bd-fore-left { left: 0; width: clamp(110px, 25%, 230px); }
+.bd-fore-right { right: 0; width: clamp(110px, 23%, 220px); }
+.bd-fore.bd-mono.bd-fore-left { width: clamp(52px, 11%, 108px); }
+.bd-fore.bd-mono.bd-fore-right { width: clamp(52px, 10%, 100px); }
+
+@media (max-width: 720px) {
+  .bd-fore-left { width: clamp(84px, 24%, 130px); }
+  .bd-fore-right { width: clamp(84px, 24%, 130px); }
+  .bd-ripples,
+  .bd-cloud-drift { animation: none; }
+}
+
+@keyframes bd-walk {
+  0% { opacity: 0; transform: translate(0, 0); }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+@keyframes bd-step {
+  from { transform: translateY(0); }
+  to { transform: translateY(-0.8px); }
+}
+
+@keyframes bd-swing {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(-0.55); }
+}
+
+@keyframes bd-trolley {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--travel, 20px)); }
+}
+
+@keyframes bd-hoist {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1.1); }
+}
+
+@keyframes bd-sway {
+  from { transform: rotate(-1.4deg); }
+  to { transform: rotate(1.6deg); }
+}
+
+@keyframes bd-sway-crown {
+  from { transform: rotate(-2.4deg); }
+  to { transform: rotate(2.2deg); }
+}
+
+@keyframes bd-sun-pulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes bd-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes bd-drift {
+  from { transform: translateX(-50px); }
+  to { transform: translateX(50px); }
+}
+
+@keyframes bd-shimmer {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+}
+
+@keyframes bd-sail {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(1740px); }
+}
+
+@keyframes bd-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bd-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-13px); }
+}
+
+@keyframes bd-beacon {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes bd-glyph-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes bd-fly {
+  from { transform: translate3d(-118%, 0, 0); }
+  to { transform: translate3d(118%, 0, 0); }
+}
+
+@keyframes bd-bob {
+  from { transform: translateY(-5px); }
+  to { transform: translateY(5px); }
+}
+
+@keyframes bd-flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-root *,
+  .bd-root *::before,
+  .bd-fore-root * {
+    animation: none !important;
+  }
+
+  .bd-birds {
+    display: none;
+  }
+}

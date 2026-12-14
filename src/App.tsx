@@ -1,92 +1,175 @@
-import { useState, type KeyboardEvent } from "react";
-import { clearCache } from "./api";
-import { BlocksPanel, ChartPanel, MarketsPanel, MempoolPanel } from "./panels";
+import { useState } from "react";
+import { CityStage } from "./components/CityStage";
+import { Header, type CryptoViewTab } from "./components/Header";
+import { TelemetrySidebar } from "./components/TelemetrySidebar";
+import type { ThemeMode } from "./data/types";
+import { SupportFooter } from "./components/SupportFooter";
+import { SUPPORT_CONFIG } from "./config/support";
+import { CardanoBlockPanel } from "./components/CardanoBlockPanel";
+import { CardanoCityStage } from "./components/CardanoCityStage";
+import { CardanoPulsePanel } from "./components/CardanoPulsePanel";
+import { useBitcoinWatch } from "./hooks/useBitcoinWatch";
+import { useCardanoLive } from "./hooks/useCardanoLive";
+import { useCardanoWatch } from "./hooks/useCardanoWatch";
+import { useMempoolLive } from "./hooks/useMempoolLive";
 
-const TABS = [
-  { id: "markets", label: "Markets" },
-  { id: "chart", label: "Chart" },
-  { id: "mempool", label: "Mempool" },
-  { id: "blocks", label: "Blocks" },
-] as const;
+/**
+ * Multi-crypto tab registry for Crypto Visualiser.
+ * Additional networks can be added here as sibling views alongside Bitcoin Settlement City.
+ */
+const CRYPTO_VIEWS = [
+  {
+    id: "bitcoin-settlement-city",
+    symbol: "₿",
+    label: "Bitcoin Settlement City",
+    network: "MAINNET",
+    accent: "btc",
+  },
+  {
+    id: "ouroboros-city",
+    symbol: "₳",
+    label: "Ouroboros City",
+    network: "MAINNET",
+    accent: "teal",
+  },
+] as const satisfies readonly CryptoViewTab[];
 
-type TabId = (typeof TABS)[number]["id"];
+type ViewId = (typeof CRYPTO_VIEWS)[number]["id"];
+
+const BITCOIN_WATCH_BLURB =
+  "Paste a transaction id or address and watch a real transaction move through the city as a copper truck, from the mempool queue to a confirmed block. Read-only, no accounts.";
+const CARDANO_WATCH_BLURB =
+  "Paste a transaction id or address and watch a real transaction travel the ring as a copper marker until its block is built. Cardano has no public mempool feed, so it appears once a block includes it. Read-only, no accounts.";
 
 export function App() {
-  const [tab, setTab] = useState<TabId>("markets");
-  const [coinId, setCoinId] = useState("bitcoin");
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [activeView, setActiveView] = useState<ViewId>("bitcoin-settlement-city");
+  const [theme, setTheme] = useState<ThemeMode>("night");
+  const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
+  const [selectedAdaHeight, setSelectedAdaHeight] = useState<number | null>(null);
 
-  function refresh() {
-    clearCache();
-    setRefreshKey((value) => value + 1);
-  }
+  const isCardano = activeView === "ouroboros-city";
 
-  function openCoin(nextCoinId: string) {
-    setCoinId(nextCoinId);
-    setTab("chart");
-  }
+  const live = useMempoolLive();
+  const tipHeight = live.blocks[0]?.height ?? null;
+  const btcWatch = useBitcoinWatch(tipHeight);
 
-  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const index = TABS.findIndex((item) => item.id === tab);
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const next = TABS[(index + direction + TABS.length) % TABS.length];
-    setTab(next.id);
-    document.getElementById(`tab-${next.id}`)?.focus();
+  const ada = useCardanoLive(isCardano);
+  const adaTipHeight = ada.tip?.height ?? null;
+  const adaWatch = useCardanoWatch(adaTipHeight);
+
+  function toggleTheme() {
+    setTheme((curr) => (curr === "night" ? "day" : "night"));
   }
 
   return (
-    <div className="shell">
-      <header className="top">
-        <div className="brand">
-          <p>Public data</p>
-          <h1>Crypto Visualiser</h1>
-        </div>
-        <div className="tablist" role="tablist" aria-label="Views" onKeyDown={onTabKeyDown}>
-          {TABS.map((item) => {
-            const selected = item.id === tab;
-            return (
-              <button
-                key={item.id}
-                id={`tab-${item.id}`}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls={`panel-${item.id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <button type="button" className="refresh" onClick={refresh}>
-          Refresh
-        </button>
-      </header>
+    <div className="bsc-shell" data-theme={theme}>
+      <Header
+        views={CRYPTO_VIEWS}
+        activeViewId={activeView}
+        onSelectView={(id) => setActiveView(id as ViewId)}
+        tipHeight={isCardano ? adaTipHeight : tipHeight}
+        connection={isCardano ? ada.connection : live.connection}
+        theme={theme}
+        refreshing={isCardano ? ada.refreshing : live.refreshing}
+        onToggleTheme={toggleTheme}
+        onRefresh={isCardano ? ada.refresh : live.refresh}
+        tipTitle={isCardano ? "Latest confirmed Cardano block height" : undefined}
+        refreshLabel={isCardano ? "Refresh live Cardano data" : undefined}
+        restLabel={isCardano ? "LIVE API" : undefined}
+      />
 
-      <main id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === "markets" ? (
-          <MarketsPanel refreshKey={refreshKey} onRetry={refresh} onOpenCoin={openCoin} />
-        ) : null}
-        {tab === "chart" ? (
-          <ChartPanel
-            refreshKey={refreshKey}
-            onRetry={refresh}
-            coinId={coinId}
-            onCoinId={setCoinId}
+      {isCardano ? (
+        <main
+          id="view-panel-ouroboros-city"
+          role="tabpanel"
+          aria-labelledby="view-tab-ouroboros-city"
+          className="bsc-main is-ada"
+        >
+          <CardanoPulsePanel
+            tip={ada.tip}
+            extras={ada.extras}
+            sourceLabel={ada.sourceLabel}
+            error={ada.error}
+            hasBlocks={ada.blocks.length > 0}
           />
-        ) : null}
-        {tab === "mempool" ? <MempoolPanel refreshKey={refreshKey} onRetry={refresh} /> : null}
-        {tab === "blocks" ? <BlocksPanel refreshKey={refreshKey} onRetry={refresh} /> : null}
-      </main>
 
-      <footer>
-        <p>Market data by CoinGecko. Bitcoin data by mempool.space.</p>
-        <p>Front-end only. No wallets, private keys, or API secrets.</p>
-      </footer>
+          <CardanoCityStage
+            blocks={ada.blocks}
+            tip={ada.tip}
+            theme={theme}
+            selectedHeight={selectedAdaHeight ?? adaTipHeight}
+            risingBlocks={ada.risingBlocks}
+            loading={ada.loading}
+            error={ada.error}
+            onSelectBlock={setSelectedAdaHeight}
+            onRetry={ada.refresh}
+            watchedTx={adaWatch.cityTx}
+            onDismissWatch={adaWatch.stop}
+          />
+
+          <CardanoBlockPanel
+            tip={ada.tip}
+            blocks={ada.blocks}
+            selectedHeight={selectedAdaHeight}
+            lastUpdatedMs={ada.lastUpdatedMs}
+            sourceLabel={ada.sourceLabel}
+            onSelectBlock={setSelectedAdaHeight}
+          />
+        </main>
+      ) : (
+        <main
+          id="view-panel-bitcoin-settlement-city"
+          role="tabpanel"
+          aria-labelledby="view-tab-bitcoin-settlement-city"
+          className="bsc-main"
+        >
+          <CityStage
+            blocks={live.blocks}
+            mempool={live.mempool}
+            fees={live.fees}
+            projectedBlocks={live.projectedBlocks}
+            theme={theme}
+            selectedHeight={selectedHeight ?? tipHeight}
+            risingBlocks={live.risingBlocks}
+            settlementPulseSeq={live.settlementPulseSeq}
+            loading={live.loading}
+            error={live.error}
+            onSelectBlock={setSelectedHeight}
+            onRetry={live.refresh}
+            watchedTx={btcWatch.cityTx}
+            onDismissWatch={btcWatch.stop}
+          />
+
+          <TelemetrySidebar
+            blocks={live.blocks}
+            mempool={live.mempool}
+            fees={live.fees}
+            projectedBlocks={live.projectedBlocks}
+            selectedHeight={selectedHeight}
+            lastUpdatedMs={live.lastUpdatedMs}
+            error={live.error}
+            onSelectBlock={setSelectedHeight}
+          />
+        </main>
+      )}
+
+      {isCardano ? (
+        <SupportFooter
+          key="cardano"
+          support={SUPPORT_CONFIG.cardano}
+          watch={adaWatch}
+          watchPlaceholder="Paste a Cardano txid or address"
+          watchBlurb={CARDANO_WATCH_BLURB}
+        />
+      ) : (
+        <SupportFooter
+          key="bitcoin"
+          support={SUPPORT_CONFIG.bitcoin}
+          watch={btcWatch}
+          watchPlaceholder="Paste a Bitcoin txid or address"
+          watchBlurb={BITCOIN_WATCH_BLURB}
+        />
+      )}
     </div>
   );
 }
