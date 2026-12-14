@@ -39,12 +39,6 @@ const ACCENT_HEX: Record<RingAccent, string> = {
 
 interface RingPalette {
   isNight: boolean;
-  skyTop: string;
-  skyMid: string;
-  skyHorizon: string;
-  glow: string;
-  hillFar: string;
-  hillNear: string;
   slabTop: string;
   slabSideLeft: string;
   slabSideRight: string;
@@ -64,12 +58,6 @@ interface RingPalette {
 
 const NIGHT: RingPalette = {
   isNight: true,
-  skyTop: "#07090B",
-  skyMid: "#0B0F12",
-  skyHorizon: "#0F1B1C",
-  glow: "rgba(0, 201, 167, 0.10)",
-  hillFar: "#0E1518",
-  hillNear: "#0A1013",
   slabTop: "#11161A",
   slabSideLeft: "#0B0E11",
   slabSideRight: "#080A0D",
@@ -89,27 +77,21 @@ const NIGHT: RingPalette = {
 
 const DAY: RingPalette = {
   isNight: false,
-  skyTop: "#B3C7D8",
-  skyMid: "#D0DFEA",
-  skyHorizon: "#E8F0F5",
-  glow: "rgba(255, 244, 214, 0.45)",
-  hillFar: "rgba(139, 166, 178, 0.55)",
-  hillNear: "rgba(112, 143, 150, 0.6)",
-  slabTop: "#D2DBE3",
-  slabSideLeft: "#98A7B4",
-  slabSideRight: "#7E8E9C",
-  rim: "rgba(40, 62, 80, 0.32)",
-  gridLine: "rgba(38, 54, 70, 0.1)",
-  laneFill: "#BCC8D3",
-  padFill: "#C3CED8",
-  padBorder: "rgba(32, 52, 68, 0.2)",
-  roof: "#E2E9EF",
-  left: "#AEBBC8",
-  right: "#7F8E9D",
-  edge: "rgba(255, 255, 255, 0.45)",
-  windowOff: "rgba(31, 45, 58, 0.4)",
-  shadow: "rgba(27, 40, 56, 0.22)",
-  line: "#0E5E57",
+  slabTop: "#BCC9C0",
+  slabSideLeft: "#5F7F78",
+  slabSideRight: "#3C5A5B",
+  rim: "rgba(0, 70, 62, 0.4)",
+  gridLine: "rgba(0, 60, 55, 0.13)",
+  laneFill: "#9DB0A8",
+  padFill: "#A9BBB2",
+  padBorder: "rgba(0, 70, 60, 0.26)",
+  roof: "#E8DFCB",
+  left: "#CDB594",
+  right: "#4F7B79",
+  edge: "rgba(255, 236, 200, 0.5)",
+  windowOff: "rgba(8, 50, 52, 0.45)",
+  shadow: "rgba(4, 34, 38, 0.32)",
+  line: "#0B5F57",
 };
 
 export interface RingHitRegion {
@@ -247,92 +229,6 @@ function convexHull(points: ScreenPoint[]): ScreenPoint[] {
   lower.pop();
   upper.pop();
   return lower.concat(upper);
-}
-
-/* -------------------------------- backdrop -------------------------------- */
-
-function drawBackdrop(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  pal: RingPalette,
-  nowMs: number,
-): void {
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, pal.skyTop);
-  sky.addColorStop(0.55, pal.skyMid);
-  sky.addColorStop(1, pal.skyHorizon);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, width, height);
-
-  const horizonY = height * 0.5;
-  const glow = ctx.createRadialGradient(width * 0.5, horizonY, width * 0.02, width * 0.5, horizonY, width * 0.7);
-  glow.addColorStop(0, pal.glow);
-  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
-
-  if (pal.isNight) {
-    for (let i = 0; i < 54; i++) {
-      const x = hash01(11, i, 1) * width;
-      const y = hash01(11, i, 2) * height * 0.46;
-      const twinkle = 0.45 + 0.4 * Math.sin(nowMs * 0.0006 + i * 1.7);
-      ctx.fillStyle = `rgba(200, 225, 235, ${(0.12 + 0.28 * hash01(11, i, 3)) * twinkle})`;
-      ctx.fillRect(x, y, 1.4, 1.4);
-    }
-    const mx = width * 0.82;
-    const my = height * 0.17;
-    const halo = ctx.createRadialGradient(mx, my, 2, mx, my, 70);
-    halo.addColorStop(0, "rgba(190, 222, 230, 0.2)");
-    halo.addColorStop(1, "rgba(190, 222, 230, 0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(mx - 80, my - 80, 160, 160);
-    ctx.fillStyle = "rgba(214, 232, 238, 0.82)";
-    ctx.beginPath();
-    ctx.arc(mx, my, 11, 0, TAU);
-    ctx.fill();
-  } else {
-    const sx = width * 0.2;
-    const sy = height * 0.2;
-    const halo = ctx.createRadialGradient(sx, sy, 4, sx, sy, 120);
-    halo.addColorStop(0, "rgba(255, 246, 220, 0.85)");
-    halo.addColorStop(1, "rgba(255, 246, 220, 0)");
-    ctx.fillStyle = halo;
-    ctx.fillRect(sx - 130, sy - 130, 260, 260);
-    ctx.fillStyle = "rgba(255, 252, 240, 0.95)";
-    ctx.beginPath();
-    ctx.arc(sx, sy, 15, 0, TAU);
-    ctx.fill();
-  }
-
-  for (let i = 0; i < 3; i++) {
-    const span = width + 320;
-    const x = ((nowMs * (0.004 + i * 0.0016) + i * span * 0.37) % span) - 160;
-    const y = height * (0.16 + i * 0.075);
-    ctx.fillStyle = pal.isNight ? "rgba(120, 160, 170, 0.035)" : "rgba(255, 255, 255, 0.55)";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 90 + i * 30, 12 + i * 3, 0, 0, TAU);
-    ctx.ellipse(x + 46, y - 7, 56 + i * 16, 10 + i * 2, 0, 0, TAU);
-    ctx.fill();
-  }
-
-  const hills = (base: number, amp: number, phase: number, fill: string) => {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(0, height);
-    for (let x = 0; x <= width; x += 12) {
-      const t = x / width;
-      const y =
-        base -
-        amp * (0.55 * Math.sin(t * 5.2 + phase) + 0.3 * Math.sin(t * 11.3 + phase * 2.1) + 0.15 * Math.sin(t * 2.3));
-      ctx.lineTo(x, y);
-    }
-    ctx.lineTo(width, height);
-    ctx.closePath();
-    ctx.fill();
-  };
-  hills(height * 0.56, height * 0.045, 0.6, pal.hillFar);
-  hills(height * 0.62, height * 0.035, 2.4, pal.hillNear);
 }
 
 /* ----------------------------------- slab --------------------------------- */
@@ -963,7 +859,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
   const pal = theme === "night" ? NIGHT : DAY;
   const cam = createRingCamera(width, height);
 
-  drawBackdrop(ctx, width, height, pal, nowMs);
+  ctx.clearRect(0, 0, width, height);
   drawSlab(ctx, cam, pal, nowMs, rotation, epochProgress);
   drawPlazaAndLane(ctx, cam, pal, nowMs, rotation);
   for (let slot = 0; slot < RING_SLOTS; slot++) drawPad(ctx, cam, pal, slot, rotation);

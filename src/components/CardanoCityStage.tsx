@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { SceneBackdrop, SceneForeground } from "./backdrop/SceneBackdrop";
 import { createComet, stepComet, type CometState } from "../cardano/cometSim";
 import { mapBlocksToRing, RING_SLOTS, RING_START_ANGLE, slotAngle } from "../cardano/ringMapping";
 import { createRingCamera, renderOuroborosCity, type RingHitRegion } from "../cardano/ringRenderer";
@@ -252,6 +253,7 @@ export function CardanoCityStage({
 
   return (
     <section className="bsc-stage is-ada" ref={containerRef} aria-label="Ouroboros City isometric view">
+      <SceneBackdrop scene="cardano" theme={theme} />
       <canvas
         ref={canvasRef}
         className={hoverSnap ? "bsc-canvas is-interactive" : "bsc-canvas"}
@@ -259,6 +261,7 @@ export function CardanoCityStage({
         onPointerLeave={handlePointerLeave}
         onClick={handleClick}
       />
+      <SceneForeground scene="cardano" theme={theme} />
 
       {hoverSnap && hoveredBlock ? (
         <CardanoHoverCard

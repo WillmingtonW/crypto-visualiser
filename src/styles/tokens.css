@@ -48,20 +48,20 @@
 }
 
 [data-theme="day"] {
-  --bg-app: #dce5ee;
-  --bg-header: rgba(235, 241, 246, 0.92);
-  --bg-surface: #edf2f6;
-  --bg-surface-elevated: #f6f9fb;
-  --bg-recessed: #dfe7ef;
-  --bg-glass: rgba(244, 248, 251, 0.9);
+  --bg-app: #eadfd3;
+  --bg-header: rgba(240, 229, 217, 0.92);
+  --bg-surface: #f3eadf;
+  --bg-surface-elevated: #faf4ec;
+  --bg-recessed: #e3d5c6;
+  --bg-glass: rgba(247, 240, 231, 0.9);
 
-  --border-subtle: rgba(34, 52, 68, 0.13);
-  --border-strong: rgba(34, 52, 68, 0.24);
+  --border-subtle: rgba(60, 36, 28, 0.14);
+  --border-strong: rgba(60, 36, 28, 0.26);
   --border-accent: rgba(0, 148, 124, 0.42);
 
-  --text-primary: #141f2a;
-  --text-secondary: #3b5063;
-  --text-muted: #607588;
+  --text-primary: #24171a;
+  --text-secondary: #54403f;
+  --text-muted: #7b6560;
 
   --accent-teal: #009980;
   --accent-green: #5b9300;
@@ -72,6 +72,6 @@
 
   --trb-badge-bg: #172028;
   --trb-badge-border: rgba(0, 153, 128, 0.48);
-  --shadow-card: 0 8px 24px rgba(24, 38, 54, 0.08);
-  --shadow-hover-card: 0 14px 34px rgba(20, 34, 50, 0.18);
+  --shadow-card: 0 8px 24px rgba(60, 30, 24, 0.12);
+  --shadow-hover-card: 0 14px 34px rgba(50, 26, 20, 0.22);
 }

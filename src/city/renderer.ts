@@ -18,11 +18,6 @@ import type {
 } from "./types";
 
 export interface ScenePalette {
-  skyTop: string;
-  skyMid: string;
-  skyHorizon: string;
-  horizonGlow: string;
-  skylineFar: string;
   slabTop: string;
   slabEdgeLeft: string;
   slabEdgeRight: string;
@@ -50,11 +45,6 @@ export interface ScenePalette {
 }
 
 export const NIGHT_PALETTE: ScenePalette = {
-  skyTop: "#090B0D",
-  skyMid: "#0D1014",
-  skyHorizon: "#10191E",
-  horizonGlow: "rgba(0, 201, 167, 0.11)",
-  skylineFar: "#10161B",
   slabTop: "#12161B",
   slabEdgeLeft: "#0B0E12",
   slabEdgeRight: "#080A0D",
@@ -82,34 +72,29 @@ export const NIGHT_PALETTE: ScenePalette = {
 };
 
 export const DAY_PALETTE: ScenePalette = {
-  skyTop: "#B7C8D8",
-  skyMid: "#D1DEE9",
-  skyHorizon: "#E5EEF5",
-  horizonGlow: "rgba(0, 201, 167, 0.08)",
-  skylineFar: "rgba(128, 148, 166, 0.35)",
-  slabTop: "#CED7E0",
-  slabEdgeLeft: "#97A5B3",
-  slabEdgeRight: "#7F8E9D",
-  gridLine: "rgba(38, 54, 70, 0.11)",
-  plotBase: "#C1CCD6",
-  plotBorder: "rgba(32, 52, 68, 0.2)",
-  roadSurface: "#36404A",
-  roadCurb: "#7A8896",
-  roadMarking: "rgba(235, 243, 248, 0.55)",
-  towerRoof: "#DDE5EC",
-  towerLeft: "#A8B6C4",
-  towerRight: "#7B8A99",
-  towerEdge: "rgba(255, 255, 255, 0.42)",
-  towerWindowOff: "rgba(31, 45, 58, 0.48)",
-  shadowColor: "rgba(27, 40, 56, 0.24)",
-  gateSteel: "#475563",
-  gateSteelLight: "#697989",
-  truckBodyLeft: "#E2E8EE",
-  truckBodyRight: "#B2BECA",
-  truckRoof: "#F3F6F9",
-  truckCab: "#2F3A45",
-  labelText: "#16212C",
-  labelMuted: "rgba(28, 42, 56, 0.68)",
+  slabTop: "#D8BFB0",
+  slabEdgeLeft: "#9A6B62",
+  slabEdgeRight: "#76494F",
+  gridLine: "rgba(70, 34, 30, 0.12)",
+  plotBase: "#C9AB9E",
+  plotBorder: "rgba(80, 40, 30, 0.22)",
+  roadSurface: "#3A2F36",
+  roadCurb: "#8A6A66",
+  roadMarking: "rgba(255, 236, 214, 0.55)",
+  towerRoof: "#F1D9C4",
+  towerLeft: "#D2A58F",
+  towerRight: "#8C5C66",
+  towerEdge: "rgba(255, 236, 210, 0.5)",
+  towerWindowOff: "rgba(50, 25, 35, 0.5)",
+  shadowColor: "rgba(50, 20, 30, 0.3)",
+  gateSteel: "#5A4350",
+  gateSteelLight: "#84646E",
+  truckBodyLeft: "#EFD9C8",
+  truckBodyRight: "#C4A090",
+  truckRoof: "#FAEBDD",
+  truckCab: "#3A2A33",
+  labelText: "#2A1820",
+  labelMuted: "rgba(50, 26, 32, 0.72)",
   isNight: false,
 };
 
@@ -218,59 +203,6 @@ export function drawIsoPrism(
   drawPolygon(ctx, topFace, roofColor, edgeColor, 0.85);
 
   return { top: topFace, left: leftFace, right: rightFace };
-}
-
-function drawBackdrop(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  cam: IsoCamera,
-  pal: ScenePalette,
-): void {
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-  skyGrad.addColorStop(0, pal.skyTop);
-  skyGrad.addColorStop(0.55, pal.skyMid);
-  skyGrad.addColorStop(1, pal.skyHorizon);
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle atmospheric horizon glow behind the city silhouette.
-  const glowY = height * 0.46;
-  const glow = ctx.createRadialGradient(
-    width * 0.52,
-    glowY,
-    width * 0.04,
-    width * 0.52,
-    glowY,
-    width * 0.62,
-  );
-  glow.addColorStop(0, pal.horizonGlow);
-  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle architectural horizon band & distant industrial silhouette.
-  const horizonBaseY = projectIso(cam, 0, 0, 0).y - cam.tileH * 0.6;
-  ctx.save();
-  ctx.fillStyle = pal.skylineFar;
-  const bars = [
-    [0.04, 0.05, 34],
-    [0.11, 0.03, 52],
-    [0.16, 0.045, 28],
-    [0.24, 0.032, 46],
-    [0.32, 0.055, 62],
-    [0.42, 0.036, 40],
-    [0.56, 0.04, 58],
-    [0.64, 0.05, 34],
-    [0.73, 0.035, 66],
-    [0.81, 0.045, 44],
-    [0.89, 0.05, 30],
-  ] as const;
-
-  for (const [fx, fw, h] of bars) {
-    ctx.fillRect(width * fx, horizonBaseY - h, width * fw, h + 160);
-  }
-  ctx.restore();
 }
 
 function drawPlatformSlab(
@@ -1096,8 +1028,8 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
   const pal = theme === "night" ? NIGHT_PALETTE : DAY_PALETTE;
   const cam = createIsoCamera(width, height);
 
-  // 1. Atmospheric sky + distant horizon silhouette
-  drawBackdrop(ctx, width, height, cam, pal);
+  // 1. Scenery (sky, skyline, water) is an SVG layer behind this transparent canvas.
+  ctx.clearRect(0, 0, width, height);
 
   // 2. Isometric platform slab, street grid, district plinths & settlement conduit
   drawPlatformSlab(ctx, cam, pal, nowMs);

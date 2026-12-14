@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { SceneBackdrop, SceneForeground } from "./backdrop/SceneBackdrop";
 import { computeMempoolVisuals, mapBlocksToTowers } from "../city/mapping";
 import { createIsoCamera, pointInPolygon, projectIso, ROAD_WORLD } from "../city/projection";
 import { renderSettlementCity } from "../city/renderer";
@@ -271,6 +272,7 @@ export function CityStage({
 
   return (
     <section className="bsc-stage" ref={containerRef} aria-label="Bitcoin Settlement City isometric view">
+      <SceneBackdrop scene="bitcoin" theme={theme} />
       <canvas
         ref={canvasRef}
         className={hoverSnap ? "bsc-canvas is-interactive" : "bsc-canvas"}
@@ -278,6 +280,7 @@ export function CityStage({
         onPointerLeave={handlePointerLeave}
         onClick={handleClick}
       />
+      <SceneForeground scene="bitcoin" theme={theme} />
 
       {hoverSnap && hoveredBlock ? (
         <HoverCard
