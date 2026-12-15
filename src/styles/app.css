@@ -307,6 +307,37 @@ body,
   min-height: 0;
 }
 
+.bsc-main.is-perf-disabled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: none;
+}
+
+.bsc-perf-disabled-card {
+  max-width: 28rem;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-recessed);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.bsc-perf-disabled-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.bsc-perf-disabled-copy {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
 /* ============================================================================
  * Isometric City Stage
  * ============================================================================ */

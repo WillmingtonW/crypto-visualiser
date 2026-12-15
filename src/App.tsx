@@ -4,6 +4,7 @@ import { Header, type CryptoViewTab } from "./components/Header";
 import { TelemetrySidebar } from "./components/TelemetrySidebar";
 import type { ThemeMode } from "./data/types";
 import { SupportFooter } from "./components/SupportFooter";
+import { PERF_TEST_ONLY_BITCOIN } from "./config/perf";
 import { SUPPORT_CONFIG } from "./config/support";
 import { CardanoBlockPanel } from "./components/CardanoBlockPanel";
 import { CardanoCityStage } from "./components/CardanoCityStage";
@@ -47,7 +48,10 @@ export function App() {
   const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
   const [selectedAdaHeight, setSelectedAdaHeight] = useState<number | null>(null);
 
-  const isCardano = activeView === "ouroboros-city";
+  const isBitcoin = activeView === "bitcoin-settlement-city";
+  // Cardano only mounts when the tab is selected and performance testing is off.
+  const isCardano = !PERF_TEST_ONLY_BITCOIN && activeView === "ouroboros-city";
+  const tabDisabledForPerf = PERF_TEST_ONLY_BITCOIN && !isBitcoin;
 
   const live = useMempoolLive();
   const tipHeight = live.blocks[0]?.height ?? null;
@@ -55,7 +59,7 @@ export function App() {
 
   const ada = useCardanoLive(isCardano);
   const adaTipHeight = ada.tip?.height ?? null;
-  const adaWatch = useCardanoWatch(adaTipHeight);
+  const adaWatch = useCardanoWatch(isCardano ? adaTipHeight : null);
 
   function toggleTheme() {
     setTheme((curr) => (curr === "night" ? "day" : "night"));
@@ -78,7 +82,22 @@ export function App() {
         restLabel={isCardano ? "LIVE API" : undefined}
       />
 
-      {isCardano ? (
+      {tabDisabledForPerf ? (
+        <main
+          id={`view-panel-${activeView}`}
+          role="tabpanel"
+          aria-labelledby={`view-tab-${activeView}`}
+          className="bsc-main is-perf-disabled"
+        >
+          <div className="bsc-perf-disabled-card" role="status">
+            <p className="bsc-perf-disabled-title">Tab disabled for performance testing</p>
+            <p className="bsc-perf-disabled-copy">
+              Only Bitcoin Settlement City is loaded. This tab will not mount its scene or fetch live
+              data until performance testing is turned off.
+            </p>
+          </div>
+        </main>
+      ) : isCardano ? (
         <main
           id="view-panel-ouroboros-city"
           role="tabpanel"
@@ -161,7 +180,7 @@ export function App() {
           watchPlaceholder="Paste a Cardano txid or address"
           watchBlurb={CARDANO_WATCH_BLURB}
         />
-      ) : (
+      ) : isBitcoin ? (
         <SupportFooter
           key="bitcoin"
           support={SUPPORT_CONFIG.bitcoin}
@@ -169,7 +188,7 @@ export function App() {
           watchPlaceholder="Paste a Bitcoin txid or address"
           watchBlurb={BITCOIN_WATCH_BLURB}
         />
-      )}
+      ) : null}
     </div>
   );
 }
