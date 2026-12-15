@@ -1,18 +1,14 @@
-import { useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { CityStage } from "./components/CityStage";
 import { Header, type CryptoViewTab } from "./components/Header";
-import { TelemetrySidebar } from "./components/TelemetrySidebar";
-import type { ThemeMode } from "./data/types";
 import { SupportFooter } from "./components/SupportFooter";
+import { TelemetrySidebar } from "./components/TelemetrySidebar";
 import { PERF_TEST_ONLY_BITCOIN } from "./config/perf";
 import { SUPPORT_CONFIG } from "./config/support";
-import { CardanoBlockPanel } from "./components/CardanoBlockPanel";
-import { CardanoCityStage } from "./components/CardanoCityStage";
-import { CardanoPulsePanel } from "./components/CardanoPulsePanel";
+import type { ThemeMode } from "./data/types";
 import { useBitcoinWatch } from "./hooks/useBitcoinWatch";
-import { useCardanoLive } from "./hooks/useCardanoLive";
-import { useCardanoWatch } from "./hooks/useCardanoWatch";
 import { useMempoolLive } from "./hooks/useMempoolLive";
+import type { CardanoLiveMeta } from "./views/CardanoView";
 
 /**
  * Multi-crypto tab registry for Crypto Visualiser.
@@ -39,17 +35,19 @@ type ViewId = (typeof CRYPTO_VIEWS)[number]["id"];
 
 const BITCOIN_WATCH_BLURB =
   "Paste a transaction id or address and watch a real transaction move through the city as a copper truck, from the mempool queue to a confirmed block. Read-only, no accounts.";
-const CARDANO_WATCH_BLURB =
-  "Paste a transaction id or address and watch a real transaction travel the ring as a copper marker until its block is built. Cardano has no public mempool feed, so it appears once a block includes it. Read-only, no accounts.";
+
+// Const-folded when PERF_TEST_ONLY_BITCOIN is true, so the Cardano chunk is never requested.
+const CardanoView = PERF_TEST_ONLY_BITCOIN
+  ? null
+  : lazy(() => import("./views/CardanoView"));
 
 export function App() {
   const [activeView, setActiveView] = useState<ViewId>("bitcoin-settlement-city");
   const [theme, setTheme] = useState<ThemeMode>("night");
   const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
-  const [selectedAdaHeight, setSelectedAdaHeight] = useState<number | null>(null);
+  const [adaMeta, setAdaMeta] = useState<CardanoLiveMeta | null>(null);
 
   const isBitcoin = activeView === "bitcoin-settlement-city";
-  // Cardano only mounts when the tab is selected and performance testing is off.
   const isCardano = !PERF_TEST_ONLY_BITCOIN && activeView === "ouroboros-city";
   const tabDisabledForPerf = PERF_TEST_ONLY_BITCOIN && !isBitcoin;
 
@@ -57,9 +55,9 @@ export function App() {
   const tipHeight = live.blocks[0]?.height ?? null;
   const btcWatch = useBitcoinWatch(tipHeight);
 
-  const ada = useCardanoLive(isCardano);
-  const adaTipHeight = ada.tip?.height ?? null;
-  const adaWatch = useCardanoWatch(isCardano ? adaTipHeight : null);
+  const onAdaLiveMeta = useCallback((meta: CardanoLiveMeta) => {
+    setAdaMeta(meta);
+  }, []);
 
   function toggleTheme() {
     setTheme((curr) => (curr === "night" ? "day" : "night"));
@@ -71,12 +69,12 @@ export function App() {
         views={CRYPTO_VIEWS}
         activeViewId={activeView}
         onSelectView={(id) => setActiveView(id as ViewId)}
-        tipHeight={isCardano ? adaTipHeight : tipHeight}
-        connection={isCardano ? ada.connection : live.connection}
+        tipHeight={isCardano ? (adaMeta?.tipHeight ?? null) : tipHeight}
+        connection={isCardano ? (adaMeta?.connection ?? "connecting") : live.connection}
         theme={theme}
-        refreshing={isCardano ? ada.refreshing : live.refreshing}
+        refreshing={isCardano ? (adaMeta?.refreshing ?? false) : live.refreshing}
         onToggleTheme={toggleTheme}
-        onRefresh={isCardano ? ada.refresh : live.refresh}
+        onRefresh={isCardano ? (adaMeta?.refresh ?? (() => {})) : live.refresh}
         tipTitle={isCardano ? "Latest confirmed Cardano block height" : undefined}
         refreshLabel={isCardano ? "Refresh live Cardano data" : undefined}
         restLabel={isCardano ? "LIVE API" : undefined}
@@ -97,44 +95,10 @@ export function App() {
             </p>
           </div>
         </main>
-      ) : isCardano ? (
-        <main
-          id="view-panel-ouroboros-city"
-          role="tabpanel"
-          aria-labelledby="view-tab-ouroboros-city"
-          className="bsc-main is-ada"
-        >
-          <CardanoPulsePanel
-            tip={ada.tip}
-            extras={ada.extras}
-            sourceLabel={ada.sourceLabel}
-            error={ada.error}
-            hasBlocks={ada.blocks.length > 0}
-          />
-
-          <CardanoCityStage
-            blocks={ada.blocks}
-            tip={ada.tip}
-            theme={theme}
-            selectedHeight={selectedAdaHeight ?? adaTipHeight}
-            risingBlocks={ada.risingBlocks}
-            loading={ada.loading}
-            error={ada.error}
-            onSelectBlock={setSelectedAdaHeight}
-            onRetry={ada.refresh}
-            watchedTx={adaWatch.cityTx}
-            onDismissWatch={adaWatch.stop}
-          />
-
-          <CardanoBlockPanel
-            tip={ada.tip}
-            blocks={ada.blocks}
-            selectedHeight={selectedAdaHeight}
-            lastUpdatedMs={ada.lastUpdatedMs}
-            sourceLabel={ada.sourceLabel}
-            onSelectBlock={setSelectedAdaHeight}
-          />
-        </main>
+      ) : isCardano && CardanoView ? (
+        <Suspense fallback={<main className="bsc-main is-ada" aria-busy="true" />}>
+          <CardanoView theme={theme} onLiveMeta={onAdaLiveMeta} />
+        </Suspense>
       ) : (
         <main
           id="view-panel-bitcoin-settlement-city"
@@ -172,15 +136,7 @@ export function App() {
         </main>
       )}
 
-      {isCardano ? (
-        <SupportFooter
-          key="cardano"
-          support={SUPPORT_CONFIG.cardano}
-          watch={adaWatch}
-          watchPlaceholder="Paste a Cardano txid or address"
-          watchBlurb={CARDANO_WATCH_BLURB}
-        />
-      ) : isBitcoin ? (
+      {isBitcoin ? (
         <SupportFooter
           key="bitcoin"
           support={SUPPORT_CONFIG.bitcoin}
