@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { CityStage } from "../components/CityStage";
+import { SupportFooter } from "../components/SupportFooter";
+import { TelemetrySidebar } from "../components/TelemetrySidebar";
+import { SUPPORT_CONFIG } from "../config/support";
+import type { ThemeMode } from "../data/types";
+import { useBitcoinWatch } from "../hooks/useBitcoinWatch";
+import { useMempoolLive } from "../hooks/useMempoolLive";
+
+const BITCOIN_WATCH_BLURB =
+  "Paste a transaction id or address and watch a real transaction move through the city as a copper truck, from the mempool queue to a confirmed block. Read-only, no accounts.";
+
+/**
+ * Full Bitcoin Settlement City tab. Const-folded out when PERF_TEST_ONLY_MIDNIGHT is true.
+ */
+export function BitcoinView({ theme }: { theme: ThemeMode }) {
+  const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
+  const live = useMempoolLive();
+  const tipHeight = live.blocks[0]?.height ?? null;
+  const btcWatch = useBitcoinWatch(tipHeight);
+
+  return (
+    <>
+      <main
+        id="view-panel-bitcoin-settlement-city"
+        role="tabpanel"
+        aria-labelledby="view-tab-bitcoin-settlement-city"
+        className="bsc-main"
+      >
+        <CityStage
+          blocks={live.blocks}
+          mempool={live.mempool}
+          fees={live.fees}
+          projectedBlocks={live.projectedBlocks}
+          theme={theme}
+          selectedHeight={selectedHeight ?? tipHeight}
+          risingBlocks={live.risingBlocks}
+          settlementPulseSeq={live.settlementPulseSeq}
+          loading={live.loading}
+          error={live.error}
+          onSelectBlock={setSelectedHeight}
+          onRetry={live.refresh}
+          watchedTx={btcWatch.cityTx}
+          onDismissWatch={btcWatch.stop}
+        />
+
+        <TelemetrySidebar
+          blocks={live.blocks}
+          mempool={live.mempool}
+          fees={live.fees}
+          projectedBlocks={live.projectedBlocks}
+          selectedHeight={selectedHeight}
+          lastUpdatedMs={live.lastUpdatedMs}
+          error={live.error}
+          onSelectBlock={setSelectedHeight}
+        />
+      </main>
+
+      <SupportFooter
+        key="bitcoin"
+        support={SUPPORT_CONFIG.bitcoin}
+        watch={btcWatch}
+        watchPlaceholder="Paste a Bitcoin txid or address"
+        watchBlurb={BITCOIN_WATCH_BLURB}
+      />
+    </>
+  );
+}
+
+export default BitcoinView;

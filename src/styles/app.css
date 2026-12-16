@@ -307,6 +307,37 @@ body,
   min-height: 0;
 }
 
+.bsc-main.is-perf-disabled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: none;
+}
+
+.bsc-perf-disabled-card {
+  max-width: 28rem;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-recessed);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.bsc-perf-disabled-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.bsc-perf-disabled-copy {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
 /* ============================================================================
  * Isometric City Stage
  * ============================================================================ */
@@ -1300,6 +1331,42 @@ body,
   to {
     transform: rotate(360deg);
   }
+}
+
+/* ============================================================================
+ * Midnight — Night District
+ * ============================================================================ */
+
+.bsc-main.is-midnight {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.bsc-stage.is-midnight {
+  background: #0d0d0d;
+}
+
+.bsc-hover-card.is-midnight {
+  border-color: rgba(0, 201, 167, 0.28);
+}
+
+.bsc-hover-height.is-midnight-tip {
+  color: var(--accent-teal);
+}
+
+.bsc-midnight-map-list {
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.bsc-midnight-map-list strong {
+  color: var(--text-primary);
+  font-weight: 650;
 }
 
 /* ============================================================================
