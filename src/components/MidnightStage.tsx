@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { pointInPolygon } from "../city/projection";
 import type { ScreenPoint } from "../city/types";
 import { seedDustField, stepDustField } from "../midnight/dustSim";
-import { MIDNIGHT_LOGO_SRC, MIDNIGHT_LOGO_TODO } from "../midnight/logo";
+import { MIDNIGHT_LOGO_SRC, prepareNightLogoForDarkUi } from "../midnight/logo";
 import { renderNightDistrict } from "../midnight/renderer";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "../midnight/types";
 import { isUncovered, rainClearedFor, toggleUncover } from "../midnight/uncover";
@@ -44,7 +44,7 @@ export function MidnightStage({
   const hitRegionsRef = useRef<NightBuildingHitRegion[]>([]);
   const dustRef = useRef(seedDustField(buildings));
   const hoveredIdRef = useRef<string | null>(null);
-  const logoImageRef = useRef<HTMLImageElement | null>(null);
+  const logoImageRef = useRef<CanvasImageSource | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 960, height: 540 });
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
@@ -61,12 +61,12 @@ export function MidnightStage({
     dustRef.current = seedDustField(buildings);
   }, [buildings, uncoveredIds, selectedId]);
 
-  // Load the placeholder / official logo once; path is centralized in midnight/logo.ts.
+  // Load the official Night logo once; remapped to teal-on-transparent for dark UI.
   useEffect(() => {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => {
-      logoImageRef.current = img;
+      logoImageRef.current = prepareNightLogoForDarkUi(img) ?? img;
       setLogoReady(true);
     };
     img.onerror = () => {
@@ -198,7 +198,7 @@ export function MidnightStage({
       className="bsc-stage is-midnight"
       ref={containerRef}
       aria-label="Midnight Night District isometric view"
-      data-logo-todo={MIDNIGHT_LOGO_TODO}
+      data-logo-src={MIDNIGHT_LOGO_SRC}
     >
       <canvas
         ref={canvasRef}

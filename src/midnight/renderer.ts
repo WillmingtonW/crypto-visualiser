@@ -11,7 +11,6 @@ import {
 } from "../city/projection";
 import { drawIsoPrism, drawPolygon } from "../city/renderer";
 import type { ScreenPoint } from "../city/types";
-import { MIDNIGHT_LOGO_PLACEHOLDER_LABEL } from "./logo";
 import type {
   DustParticle,
   NightBuildingHitRegion,
@@ -21,8 +20,6 @@ import { isLogoRevealed, rainClearedFor } from "./uncover";
 
 const BG = "#0D0D0D";
 const TEAL = "#00C9A7";
-const NVIDIA = "#76B900";
-const COPPER = "#E07A3A";
 
 export const NIGHT_WORLD_BOUNDS: WorldBounds = {
   minX: -0.85,
@@ -290,6 +287,35 @@ function drawRain(
   ctx.restore();
 }
 
+/**
+ * Draw the official Night mark (ring + three stacked squares).
+ * Fallback only if the PNG has not loaded yet — same geometry, teal stroke.
+ */
+function drawNightLogoGeometry(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+): void {
+  const r = size * 0.46;
+  const stroke = Math.max(2, size * 0.085);
+  ctx.strokeStyle = TEAL;
+  ctx.lineWidth = stroke;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Three squares stacked toward 12 o'clock (exact official layout proportions).
+  const sq = size * 0.085;
+  const gap = size * 0.035;
+  const stackTop = cy - r * 0.62;
+  ctx.fillStyle = TEAL;
+  for (let i = 0; i < 3; i++) {
+    const y = stackTop + i * (sq + gap);
+    ctx.fillRect(cx - sq * 0.5, y, sq, sq);
+  }
+}
+
 function drawLogoMark(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
@@ -297,49 +323,39 @@ function drawLogoMark(
   logoImage: CanvasImageSource | null,
   revealed: boolean,
 ): void {
-  const roof = projectIso(cam, building.gx, building.gy, building.heightUnits + 0.35);
-  const w = cam.tileW * 1.55;
-  const h = w * 0.34;
+  const roof = projectIso(cam, building.gx, building.gy, building.heightUnits + 0.42);
+  const size = cam.tileW * 1.05;
 
   ctx.save();
   if (!revealed) {
-    // Heavily obscured until selective disclosure.
-    ctx.globalAlpha = 0.06;
-    ctx.fillStyle = "rgba(0, 201, 167, 0.35)";
-    ctx.fillRect(roof.x - w * 0.5, roof.y - h * 0.5, w, h);
+    // Heavily obscured until selective disclosure — geometry present but drowned in rain/shadow.
+    ctx.globalAlpha = 0.05;
+    if (logoImage) {
+      ctx.drawImage(logoImage, roof.x - size * 0.5, roof.y - size * 0.5, size, size);
+    } else {
+      drawNightLogoGeometry(ctx, roof.x, roof.y, size);
+    }
     ctx.restore();
     return;
   }
 
   ctx.globalAlpha = 1;
-  if (logoImage) {
-    ctx.drawImage(logoImage, roof.x - w * 0.5, roof.y - h * 0.55, w, h);
-  } else {
-    // Fallback vector wordmark if the SVG has not loaded yet.
-    ctx.font = `700 ${Math.max(12, w * 0.22)}px ui-sans-serif, system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = TEAL;
-    ctx.fillText("NIGHT", roof.x, roof.y - 4);
-    ctx.font = `500 ${Math.max(8, w * 0.1)}px ui-sans-serif, system-ui, sans-serif`;
-    ctx.fillStyle = NVIDIA;
-    ctx.fillText("MIDNIGHT", roof.x, roof.y + h * 0.28);
-    ctx.fillStyle = COPPER;
-    ctx.fillRect(roof.x - w * 0.22, roof.y + h * 0.42, w * 0.44, 2);
-  }
 
   // Soft halo so the mark reads clearly in the lit pool.
-  const halo = ctx.createRadialGradient(roof.x, roof.y, 4, roof.x, roof.y, w * 0.7);
-  halo.addColorStop(0, "rgba(0, 201, 167, 0.12)");
+  const halo = ctx.createRadialGradient(roof.x, roof.y, 4, roof.x, roof.y, size * 0.72);
+  halo.addColorStop(0, "rgba(0, 201, 167, 0.16)");
   halo.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.globalCompositeOperation = "lighter";
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(roof.x, roof.y, w * 0.7, 0, Math.PI * 2);
+  ctx.arc(roof.x, roof.y, size * 0.72, 0, Math.PI * 2);
   ctx.fill();
-  ctx.restore();
 
-  void MIDNIGHT_LOGO_PLACEHOLDER_LABEL;
+  if (logoImage) {
+    ctx.drawImage(logoImage, roof.x - size * 0.5, roof.y - size * 0.5, size, size);
+  } else {
+    drawNightLogoGeometry(ctx, roof.x, roof.y, size);
+  }
+  ctx.restore();
 }
 
 /**
