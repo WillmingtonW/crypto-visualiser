@@ -618,16 +618,24 @@ function drawWalkers(
     if (!path) continue;
     const pos = samplePath(path, w.t, w.lane);
     const feet = projectIso(cam, pos.x, pos.y, 0.02);
-    const head = projectIso(cam, pos.x, pos.y, 0.42);
-    ctx.strokeStyle = "rgba(175, 190, 200, 0.72)";
-    ctx.fillStyle = "rgba(155, 170, 180, 0.8)";
-    ctx.lineWidth = 2.2;
+    const mid = projectIso(cam, pos.x, pos.y, 0.22);
+    const head = projectIso(cam, pos.x, pos.y, 0.48);
+    // Soft contact shadow so silhouettes read on dark asphalt.
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(feet.x, feet.y + 1, 4, 1.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(190, 205, 215, 0.85)";
+    ctx.fillStyle = "rgba(175, 190, 200, 0.9)";
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(feet.x, feet.y);
+    ctx.lineTo(mid.x, mid.y);
     ctx.lineTo(head.x, head.y);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(head.x, head.y, 2.4, 0, Math.PI * 2);
+    ctx.arc(head.x, head.y, 2.8, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
