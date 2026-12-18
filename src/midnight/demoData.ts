@@ -5,19 +5,25 @@
  * plausible block height + NIGHT / DUST fields so the district can render
  * without API keys. Swap `fetchNightDistrictSnapshot` for a real explorer
  * client later — keep `NightDemoSnapshot` / `NightBlockSnapshot` as the seam.
- *
- * Optional future: if a documented public Night/Midnight explorer is keyless
- * and CORS-friendly, wire a thin read behind the same function signature.
  */
 
 import type { NightBlockSnapshot, NightDemoSnapshot, NightDistrictBuilding } from "./types";
 
-export const DISTRICT_COLS = 5;
-export const DISTRICT_ROWS = 3;
-export const PLOT_PITCH = 1.18;
+/** Wider district so the camera can pull back without a tight cluster. */
+export const DISTRICT_COLS = 7;
+export const DISTRICT_ROWS = 5;
+/** Extra pitch leaves street corridors between plots. */
+export const PLOT_PITCH = 1.42;
 
-/** Building id that mounts the Night / Midnight logo (selective disclosure target). */
-export const LOGO_BUILDING_ID = "night-bldg-2-1";
+/** Central plaza cell — open square; Night logo reveals here only. */
+export const PLAZA_COL = 3;
+export const PLAZA_ROW = 2;
+
+/** Selective-disclosure id for the central plaza (not a tower). */
+export const LOGO_PLAZA_ID = "night-plaza-center";
+
+/** @deprecated use LOGO_PLAZA_ID — kept as alias for older tests/imports. */
+export const LOGO_BUILDING_ID = LOGO_PLAZA_ID;
 
 const BASE_HEIGHT = 1_842_190;
 
@@ -41,7 +47,6 @@ function makeBlock(col: number, row: number, tipHeight: number, nowMs: number): 
   const height = tipHeight - (DISTRICT_COLS * DISTRICT_ROWS - 1 - recency);
   const isPublic = rand() > 0.42;
   const nightActivity = Math.round(40 + rand() * 420 + (isPublic ? 80 : 0));
-  // DUST regenerates slowly; seeded so plots look distinct but stable per tip.
   const dustLevel = Math.min(1, Math.max(0.08, 0.25 + rand() * 0.7));
 
   return {
@@ -54,17 +59,49 @@ function makeBlock(col: number, row: number, tipHeight: number, nowMs: number): 
   };
 }
 
+function makePlaza(tipHeight: number, nowMs: number): NightDistrictBuilding {
+  const seed = hashSeed(PLAZA_COL, PLAZA_ROW) ^ 0x504c5a41;
+  return {
+    id: LOGO_PLAZA_ID,
+    col: PLAZA_COL,
+    row: PLAZA_ROW,
+    gx: PLAZA_COL * PLOT_PITCH,
+    gy: PLAZA_ROW * PLOT_PITCH,
+    footprint: 1.55,
+    heightUnits: 0,
+    hasNightCore: true,
+    holdsLogo: true,
+    isPlaza: true,
+    neonEdge: false,
+    block: {
+      height: tipHeight,
+      timestamp: nowMs,
+      nightActivity: 420,
+      dustLevel: 0.72,
+      disclosure: "public",
+      label: "Night mark plaza",
+    },
+    seed,
+  };
+}
+
 export function buildNightDistrict(tipHeight: number, nowMs: number): NightDistrictBuilding[] {
-  const buildings: NightDistrictBuilding[] = [];
+  const buildings: NightDistrictBuilding[] = [makePlaza(tipHeight, nowMs)];
 
   for (let row = 0; row < DISTRICT_ROWS; row++) {
     for (let col = 0; col < DISTRICT_COLS; col++) {
+      if (col === PLAZA_COL && row === PLAZA_ROW) continue;
+
       const id = `night-bldg-${col}-${row}`;
       const seed = hashSeed(col, row);
       const rand = mulberry32(seed);
       const block = makeBlock(col, row, tipHeight, nowMs);
-      const isLogo = id === LOGO_BUILDING_ID;
-      const hasNightCore = isLogo || block.disclosure === "public" || rand() > 0.55;
+      const distFromPlaza = Math.hypot(col - PLAZA_COL, row - PLAZA_ROW);
+
+      // Varied heights: taller toward the back (low row), mid-rises near plaza, low street edge.
+      const backBias = (DISTRICT_ROWS - 1 - row) * 0.55;
+      const plazaDip = Math.max(0, 1.1 - distFromPlaza * 0.35);
+      const heightUnits = 0.95 + rand() * 2.8 + backBias - plazaDip * 0.45;
 
       buildings.push({
         id,
@@ -72,18 +109,13 @@ export function buildNightDistrict(tipHeight: number, nowMs: number): NightDistr
         row,
         gx: col * PLOT_PITCH,
         gy: row * PLOT_PITCH,
-        footprint: 0.72 + rand() * 0.1,
-        heightUnits: 1.35 + rand() * 2.4 + (isLogo ? 0.55 : 0),
-        hasNightCore,
-        holdsLogo: isLogo,
-        block: isLogo
-          ? {
-              ...block,
-              disclosure: "public",
-              label: "Night mark plaza",
-              nightActivity: Math.max(block.nightActivity, 320),
-            }
-          : block,
+        footprint: 0.58 + rand() * 0.22,
+        heightUnits: Math.max(0.75, heightUnits),
+        hasNightCore: block.disclosure === "public" || rand() > 0.5,
+        holdsLogo: false,
+        isPlaza: false,
+        neonEdge: rand() > 0.62,
+        block,
         seed,
       });
     }
@@ -97,10 +129,8 @@ export function buildNightDistrict(tipHeight: number, nowMs: number): NightDistr
  * Pure-ish: callers pass `nowMs` for determinism in tests.
  */
 export function simulateNightSnapshot(nowMs: number = Date.now()): NightDemoSnapshot {
-  // Advance ~1 block every ~45s of wall time so the tip feels alive without network.
   const tipHeight = BASE_HEIGHT + Math.floor(nowMs / 45_000) % 900;
   const buildings = buildNightDistrict(tipHeight, nowMs).map((b) => {
-    // Slow DUST refill oscillation (non-transferable local field).
     const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.00015 + (b.seed % 97) * 0.1);
     const dustLevel = Math.min(1, Math.max(0.05, b.block.dustLevel * 0.72 + pulse * 0.28));
     return {
@@ -127,7 +157,6 @@ export async function fetchNightDistrictSnapshot(
   if (signal?.aborted) {
     throw new DOMException("Aborted", "AbortError");
   }
-  // Tiny delay so the UI can show a syncing state without a real network.
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => resolve(), 120);
     signal?.addEventListener(

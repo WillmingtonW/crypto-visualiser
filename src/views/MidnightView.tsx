@@ -63,8 +63,9 @@ export default function MidnightView({ onLiveMeta }: MidnightViewProps) {
             <h2 className="bsc-card-title">Night District</h2>
           </div>
           <p className="bsc-empty-note">
-            Selective disclosure under rain. Uncover a plot to clear precipitation and light a
-            controlled pool. The Night mark stays hidden until its plaza is revealed.
+            Quiet night district under fine rain. Click a building or the central plaza to clear
+            precipitation and light a controlled pool. The official Night mark appears only when the
+            plaza is uncovered.
           </p>
         </section>
 

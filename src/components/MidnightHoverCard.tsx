@@ -77,10 +77,10 @@ export function MidnightHoverCard({
       </dl>
 
       <div className="bsc-hover-foot">
-        {building.holdsLogo
+        {building.isPlaza || building.holdsLogo
           ? uncovered
-            ? "Night mark revealed"
-            : "Click to uncover Night mark"
+            ? "Night mark revealed on plaza"
+            : "Click plaza to uncover Night mark"
           : "Click building to uncover / re-cover"}
       </div>
     </div>

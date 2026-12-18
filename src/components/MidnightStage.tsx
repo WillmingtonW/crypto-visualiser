@@ -2,6 +2,12 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { pointInPolygon } from "../city/projection";
 import type { ScreenPoint } from "../city/types";
 import { seedDustField, stepDustField } from "../midnight/dustSim";
+import {
+  seedVehicles,
+  seedWalkers,
+  stepVehicles,
+  stepWalkers,
+} from "../midnight/lifeSim";
 import { MIDNIGHT_LOGO_SRC, prepareNightLogoForDarkUi } from "../midnight/logo";
 import { renderNightDistrict } from "../midnight/renderer";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "../midnight/types";
@@ -43,6 +49,8 @@ export function MidnightStage({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitRegionsRef = useRef<NightBuildingHitRegion[]>([]);
   const dustRef = useRef(seedDustField(buildings));
+  const walkersRef = useRef(seedWalkers());
+  const vehiclesRef = useRef(seedVehicles());
   const hoveredIdRef = useRef<string | null>(null);
   const logoImageRef = useRef<CanvasImageSource | null>(null);
 
@@ -125,6 +133,8 @@ export function MidnightStage({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       dustRef.current = stepDustField(dustRef.current, sceneRef.current.buildings, dt);
+      walkersRef.current = stepWalkers(walkersRef.current, dt);
+      vehiclesRef.current = stepVehicles(vehiclesRef.current, dt);
 
       const { regions } = renderNightDistrict({
         ctx,
@@ -133,6 +143,8 @@ export function MidnightStage({
         nowMs: now,
         buildings: sceneRef.current.buildings,
         dust: dustRef.current,
+        walkers: walkersRef.current,
+        vehicles: vehiclesRef.current,
         uncoveredIds: sceneRef.current.uncoveredIds,
         hoveredId: hoveredIdRef.current,
         selectedId: sceneRef.current.selectedId,

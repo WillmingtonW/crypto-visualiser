@@ -23,9 +23,9 @@ export interface NightBlockSnapshot {
 
 export interface NightDistrictBuilding {
   id: string;
-  /** Grid column 0..4 */
+  /** Grid column */
   col: number;
-  /** Grid row 0..2 (higher = closer to camera) */
+  /** Grid row (higher = closer to camera) */
   row: number;
   gx: number;
   gy: number;
@@ -33,10 +33,14 @@ export interface NightDistrictBuilding {
   heightUnits: number;
   /** Steady public NIGHT core (unshielded structure). */
   hasNightCore: boolean;
-  /** Building that mounts the brand mark when uncovered. */
+  /** Central plaza / plot that mounts the brand mark when uncovered. */
   holdsLogo: boolean;
+  /** Open plaza pad (no tower) — logo lives here. */
+  isPlaza: boolean;
   block: NightBlockSnapshot;
   seed: number;
+  /** Sparse neon edge trim on some towers. */
+  neonEdge: boolean;
 }
 
 export interface NightBuildingHitRegion {
@@ -58,8 +62,27 @@ export interface DustParticle {
   life: number;
 }
 
+export interface NightWalker {
+  id: string;
+  /** Progress 0..1 along path. */
+  t: number;
+  speed: number;
+  pathIndex: number;
+  /** Lane offset perpendicular to path. */
+  lane: number;
+}
+
+export interface NightVehicle {
+  id: string;
+  t: number;
+  speed: number;
+  pathIndex: number;
+  /** Headlight colour tint: teal or green. */
+  tint: "teal" | "green";
+}
+
 export interface UncoverState {
-  /** Building ids currently selectively disclosed (rain cleared + light pool). */
+  /** Building / plaza ids currently selectively disclosed (rain cleared + light pool). */
   uncoveredIds: ReadonlySet<string>;
 }
 
