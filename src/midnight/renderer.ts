@@ -120,16 +120,29 @@ function drawBackground(ctx: CanvasRenderingContext2D, width: number, height: nu
   ctx.fillStyle = BG;
   ctx.fillRect(0, 0, width, height);
 
-  // Distant muted skyline silhouettes (stylised, non-interactive).
+  // Distant muted skyline — readable silhouettes, still restrained.
   ctx.save();
-  ctx.fillStyle = "rgba(18, 20, 22, 0.9)";
-  const baseY = height * 0.28;
-  for (let i = 0; i < 18; i++) {
-    const x = (i / 18) * width + rainSeed(i + 3) * 40 - 20;
-    const w = 18 + rainSeed(i + 11) * 42;
-    const h = 28 + rainSeed(i + 19) * 70;
-    ctx.globalAlpha = 0.35 + rainSeed(i) * 0.25;
+  const baseY = height * 0.3;
+  // Far row
+  for (let i = 0; i < 22; i++) {
+    const x = (i / 22) * width + rainSeed(i + 3) * 28 - 14;
+    const w = 14 + rainSeed(i + 11) * 36;
+    const h = 22 + rainSeed(i + 19) * 55;
+    ctx.fillStyle = `rgba(22, 26, 30, ${0.55 + rainSeed(i) * 0.25})`;
+    ctx.fillRect(x, baseY - h * 0.72, w, h * 0.72);
+  }
+  // Nearer skyline band
+  for (let i = 0; i < 16; i++) {
+    const x = (i / 16) * width + rainSeed(i + 41) * 36 - 18;
+    const w = 22 + rainSeed(i + 53) * 48;
+    const h = 36 + rainSeed(i + 67) * 85;
+    ctx.fillStyle = `rgba(28, 32, 36, ${0.65 + rainSeed(i + 5) * 0.2})`;
     ctx.fillRect(x, baseY - h, w, h);
+    // Tiny window pinpricks
+    if (rainSeed(i + 9) > 0.45) {
+      ctx.fillStyle = "rgba(0, 201, 167, 0.12)";
+      ctx.fillRect(x + w * 0.35, baseY - h * 0.55, 2, 2);
+    }
   }
   ctx.restore();
 
@@ -141,9 +154,9 @@ function drawBackground(ctx: CanvasRenderingContext2D, width: number, height: nu
     height * 0.42,
     Math.max(width, height) * 0.75,
   );
-  wash.addColorStop(0, "rgba(0, 201, 167, 0.04)");
+  wash.addColorStop(0, "rgba(0, 201, 167, 0.05)");
   wash.addColorStop(0.4, "rgba(13, 13, 13, 0)");
-  wash.addColorStop(1, "rgba(0, 0, 0, 0.62)");
+  wash.addColorStop(1, "rgba(0, 0, 0, 0.55)");
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, width, height);
 }
@@ -241,38 +254,88 @@ function drawForegroundSilhouette(
   cam: IsoCamera,
   width: number,
   height: number,
+  nowMs: number,
 ): void {
-  // Soft near-camera curb / rail — muted, non-interactive.
-  const y = NIGHT_WORLD_BOUNDS.maxY - 0.15;
-  const a = projectIso(cam, NIGHT_WORLD_BOUNDS.minX + 0.2, y, 0.05);
-  const b = projectIso(cam, NIGHT_WORLD_BOUNDS.maxX - 0.2, y, 0.05);
   ctx.save();
-  ctx.strokeStyle = "rgba(40, 48, 52, 0.55)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x, b.y);
-  ctx.stroke();
+  const y = NIGHT_WORLD_BOUNDS.maxY - 0.08;
 
-  // Corner pylons
-  for (const gx of [NIGHT_WORLD_BOUNDS.minX + 0.35, NIGHT_WORLD_BOUNDS.maxX - 0.35]) {
+  // Near-camera curb band
+  drawPolygon(
+    ctx,
+    [
+      projectIso(cam, NIGHT_WORLD_BOUNDS.minX + 0.15, y - 0.18, 0.02),
+      projectIso(cam, NIGHT_WORLD_BOUNDS.maxX - 0.15, y - 0.18, 0.02),
+      projectIso(cam, NIGHT_WORLD_BOUNDS.maxX - 0.15, y + 0.22, 0.02),
+      projectIso(cam, NIGHT_WORLD_BOUNDS.minX + 0.15, y + 0.22, 0.02),
+    ],
+    "rgba(24, 28, 32, 0.85)",
+    "rgba(0, 201, 167, 0.1)",
+    1,
+  );
+
+  // Corner pylons / gateway silhouettes
+  for (const gx of [NIGHT_WORLD_BOUNDS.minX + 0.45, NIGHT_WORLD_BOUNDS.maxX - 0.45]) {
     const base = projectIso(cam, gx, y, 0);
-    const top = projectIso(cam, gx, y, 0.55);
-    ctx.strokeStyle = "rgba(55, 62, 68, 0.5)";
-    ctx.lineWidth = 2;
+    const top = projectIso(cam, gx, y, 0.85);
+    ctx.strokeStyle = "rgba(70, 80, 88, 0.75)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(base.x, base.y);
     ctx.lineTo(top.x, top.y);
     ctx.stroke();
+    ctx.fillStyle = "rgba(55, 62, 70, 0.7)";
+    ctx.beginPath();
+    ctx.arc(top.x, top.y, 3, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Vignette toward bottom edge
-  const vig = ctx.createLinearGradient(0, height * 0.72, 0, height);
+  // Static corner figure silhouettes (world-local, non-interactive)
+  const pulse = 0.55 + 0.2 * Math.sin(nowMs * 0.001);
+  for (const [gx, gy] of [
+    [NIGHT_WORLD_BOUNDS.minX + 1.1, y - 0.05],
+    [NIGHT_WORLD_BOUNDS.maxX - 1.2, y - 0.08],
+  ] as const) {
+    const feet = projectIso(cam, gx, gy, 0.02);
+    const head = projectIso(cam, gx, gy, 0.38);
+    ctx.strokeStyle = `rgba(120, 135, 145, ${0.45 * pulse})`;
+    ctx.fillStyle = `rgba(100, 115, 125, ${0.5 * pulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(feet.x, feet.y);
+    ctx.lineTo(head.x, head.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const vig = ctx.createLinearGradient(0, height * 0.78, 0, height);
   vig.addColorStop(0, "rgba(13,13,13,0)");
-  vig.addColorStop(1, "rgba(0,0,0,0.45)");
+  vig.addColorStop(1, "rgba(0,0,0,0.5)");
   ctx.fillStyle = vig;
-  ctx.fillRect(0, height * 0.7, width, height * 0.3);
+  ctx.fillRect(0, height * 0.75, width, height * 0.25);
   ctx.restore();
+}
+
+/** Generous hit polygon so pulled-back towers stay clickable. */
+function hitPolygonForPlot(
+  cam: IsoCamera,
+  gx: number,
+  gy: number,
+  footprint: number,
+  heightUnits: number,
+): ScreenPoint[] {
+  const hx = Math.max(0.55, footprint * 0.72);
+  const hy = Math.max(0.52, footprint * 0.7);
+  const z1 = Math.max(0.35, heightUnits * 0.95);
+  return [
+    projectIso(cam, gx - hx, gy - hy, z1),
+    projectIso(cam, gx + hx, gy - hy, z1),
+    projectIso(cam, gx + hx, gy + hy, z1),
+    projectIso(cam, gx + hx, gy + hy, 0),
+    projectIso(cam, gx - hx, gy + hy, 0),
+    projectIso(cam, gx - hx, gy - hy, 0),
+  ];
 }
 
 function lightPool(
@@ -319,15 +382,15 @@ function drawPlaza(
   const edge = cleared ? "rgba(0, 201, 167, 0.45)" : "rgba(120, 140, 150, 0.12)";
   drawPolygon(ctx, pts, fill, edge, cleared ? 1.4 : 0.9);
 
-  // Plaza ring inlay
+  // Plaza ring inlay — readable even when covered so the open square reads as a plaza.
   const ring = projectIso(cam, plaza.gx, plaza.gy, 0.03);
   ctx.save();
   ctx.strokeStyle = cleared
-    ? `rgba(0, 201, 167, ${0.35 + 0.15 * Math.sin(nowMs * 0.001)})`
-    : "rgba(80, 95, 105, 0.2)";
-  ctx.lineWidth = cleared ? 1.6 : 1;
+    ? `rgba(0, 201, 167, ${0.4 + 0.2 * Math.sin(nowMs * 0.001)})`
+    : "rgba(100, 120, 130, 0.45)";
+  ctx.lineWidth = cleared ? 1.8 : 1.4;
   ctx.beginPath();
-  ctx.ellipse(ring.x, ring.y, cam.tileW * 0.55, cam.tileH * 0.55, 0, 0, Math.PI * 2);
+  ctx.ellipse(ring.x, ring.y, cam.tileW * 0.58, cam.tileH * 0.58, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
@@ -355,7 +418,10 @@ function drawPlaza(
   }
 
   const anchor = projectIso(cam, plaza.gx, plaza.gy, 0.55);
-  return { polygon: pts, anchor };
+  // Expanded hit pad for the open plaza.
+  const hit = hitPolygonForPlot(cam, plaza.gx, plaza.gy, plaza.footprint * 1.15, 0.45);
+  void pts;
+  return { polygon: hit, anchor };
 }
 
 function drawNightLogoGeometry(
@@ -508,15 +574,10 @@ function drawBuilding(
     ctx.restore();
   }
 
-  const silhouette: ScreenPoint[] = [
-    faces.left[0],
-    faces.left[1],
-    faces.right[1],
-    faces.right[2],
-    faces.left[3],
-  ];
+  const polygon = hitPolygonForPlot(cam, b.gx, b.gy, b.footprint, z1);
   const anchor = projectIso(cam, b.gx, b.gy, z1 + 0.22);
-  return { polygon: silhouette, anchor };
+  void faces;
+  return { polygon, anchor };
 }
 
 function drawDust(
@@ -557,16 +618,16 @@ function drawWalkers(
     if (!path) continue;
     const pos = samplePath(path, w.t, w.lane);
     const feet = projectIso(cam, pos.x, pos.y, 0.02);
-    const head = projectIso(cam, pos.x, pos.y, 0.28);
-    ctx.strokeStyle = "rgba(160, 175, 185, 0.35)";
-    ctx.fillStyle = "rgba(130, 145, 155, 0.4)";
-    ctx.lineWidth = 1.4;
+    const head = projectIso(cam, pos.x, pos.y, 0.42);
+    ctx.strokeStyle = "rgba(175, 190, 200, 0.72)";
+    ctx.fillStyle = "rgba(155, 170, 180, 0.8)";
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(feet.x, feet.y);
     ctx.lineTo(head.x, head.y);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(head.x, head.y, 1.6, 0, Math.PI * 2);
+    ctx.arc(head.x, head.y, 2.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -583,22 +644,28 @@ function drawVehicles(
     const path = LIFE_PATHS[v.pathIndex];
     if (!path) continue;
     const pos = samplePath(path, v.t, 0);
-    const ahead = samplePath(path, (v.t + 0.012) % 1, 0);
-    const p = projectIso(cam, pos.x, pos.y, 0.04);
-    const q = projectIso(cam, ahead.x, ahead.y, 0.04);
+    const ahead = samplePath(path, (v.t + 0.02) % 1, 0);
+    const behind = samplePath(path, (v.t + 0.985) % 1, 0);
+    const p = projectIso(cam, pos.x, pos.y, 0.05);
+    const q = projectIso(cam, ahead.x, ahead.y, 0.05);
+    const r = projectIso(cam, behind.x, behind.y, 0.05);
     const color = v.tint === "teal" ? TEAL : NVIDIA;
-    const pulse = 0.45 + 0.35 * Math.sin(nowMs * 0.004 + v.t * 10);
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.25 + pulse * 0.35;
-    ctx.lineWidth = 2.2;
+    const pulse = 0.55 + 0.35 * Math.sin(nowMs * 0.0035 + v.t * 10);
     ctx.lineCap = "round";
+    // Headlights
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.55 + pulse * 0.4;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(q.x, q.y);
     ctx.stroke();
-    // Soft trail
-    ctx.globalAlpha = 0.12;
-    ctx.lineWidth = 4;
+    // Soft trail / body
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(r.x, r.y);
+    ctx.lineTo(p.x, p.y);
     ctx.stroke();
   }
   ctx.restore();
@@ -611,17 +678,18 @@ function drawRain(
   nowMs: number,
   clearZones: { x: number; y: number; r: number }[],
 ): void {
-  const count = 320;
-  const fall = (nowMs * 0.48) % 1200;
+  const count = 480;
+  const fall = (nowMs * 0.55) % 1400;
   ctx.save();
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.15;
+  ctx.lineCap = "round";
 
   for (let i = 0; i < count; i++) {
     const sx = rainSeed(i) * width;
     const syBase = rainSeed(i + 91) * height;
-    const speed = 0.65 + rainSeed(i + 7) * 0.55;
-    const sy = (syBase + fall * speed) % (height + 50) - 25;
-    const len = 8 + rainSeed(i + 3) * 12;
+    const speed = 0.7 + rainSeed(i + 7) * 0.55;
+    const sy = (syBase + fall * speed) % (height + 60) - 30;
+    const len = 10 + rainSeed(i + 3) * 14;
 
     let suppress = 0;
     for (const z of clearZones) {
@@ -630,12 +698,13 @@ function drawRain(
       const d = Math.sqrt(dx * dx + dy * dy);
       if (d < z.r) suppress = Math.max(suppress, 1 - d / z.r);
     }
-    if (suppress > 0.78) continue;
+    if (suppress > 0.82) continue;
 
-    ctx.strokeStyle = `rgba(190, 210, 220, ${0.28 * (1 - suppress * 0.95)})`;
+    const alpha = (0.22 + rainSeed(i + 13) * 0.28) * (1 - suppress * 0.95);
+    ctx.strokeStyle = `rgba(200, 218, 228, ${alpha})`;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
-    ctx.lineTo(sx - 1.4, sy + len);
+    ctx.lineTo(sx - 1.8, sy + len);
     ctx.stroke();
   }
   ctx.restore();
@@ -718,8 +787,6 @@ export function renderNightDistrict(input: MidnightRenderInput): MidnightRenderR
   }
 
   drawDust(ctx, cam, dust, buildings, nowMs);
-  drawVehicles(ctx, cam, vehicles, nowMs);
-  drawWalkers(ctx, cam, walkers);
   drawRain(ctx, width, height, nowMs, clearZones);
 
   // Wet reflections under cleared pools
@@ -727,7 +794,7 @@ export function renderNightDistrict(input: MidnightRenderInput): MidnightRenderR
   for (const b of ordered) {
     if (!rainClearedFor(uncoveredIds, hoveredId, b.id)) continue;
     const c = projectIso(cam, b.gx, b.gy, 0.01);
-    ctx.fillStyle = "rgba(0, 201, 167, 0.06)";
+    ctx.fillStyle = "rgba(0, 201, 167, 0.08)";
     ctx.beginPath();
     ctx.ellipse(
       c.x,
@@ -742,7 +809,10 @@ export function renderNightDistrict(input: MidnightRenderInput): MidnightRenderR
   }
   ctx.restore();
 
-  drawForegroundSilhouette(ctx, cam, width, height);
+  // Life above rain so motion stays readable in the live preview.
+  drawVehicles(ctx, cam, vehicles, nowMs);
+  drawWalkers(ctx, cam, walkers);
+  drawForegroundSilhouette(ctx, cam, width, height, nowMs);
 
   return { regions, logoRevealed };
 }

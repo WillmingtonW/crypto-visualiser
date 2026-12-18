@@ -39,20 +39,22 @@ export const LIFE_PATHS: WorldPath[] = [
 
 export function seedWalkers(): NightWalker[] {
   return [
-    { id: "w0", t: 0.05, speed: 0.018, pathIndex: 0, lane: -0.06 },
-    { id: "w1", t: 0.55, speed: 0.015, pathIndex: 0, lane: 0.07 },
-    { id: "w2", t: 0.2, speed: 0.014, pathIndex: 1, lane: -0.05 },
-    { id: "w3", t: 0.7, speed: 0.016, pathIndex: 2, lane: 0.04 },
-    { id: "w4", t: 0.35, speed: 0.013, pathIndex: 3, lane: -0.08 },
-    { id: "w5", t: 0.1, speed: 0.012, pathIndex: 4, lane: 0.05 },
+    { id: "w0", t: 0.05, speed: 0.028, pathIndex: 0, lane: -0.06 },
+    { id: "w1", t: 0.55, speed: 0.024, pathIndex: 0, lane: 0.07 },
+    { id: "w2", t: 0.2, speed: 0.022, pathIndex: 1, lane: -0.05 },
+    { id: "w3", t: 0.7, speed: 0.026, pathIndex: 2, lane: 0.04 },
+    { id: "w4", t: 0.35, speed: 0.021, pathIndex: 3, lane: -0.08 },
+    { id: "w5", t: 0.1, speed: 0.02, pathIndex: 4, lane: 0.05 },
+    { id: "w6", t: 0.82, speed: 0.023, pathIndex: 4, lane: -0.04 },
   ];
 }
 
 export function seedVehicles(): NightVehicle[] {
   return [
-    { id: "v0", t: 0.15, speed: 0.045, pathIndex: 4, tint: "teal" },
-    { id: "v1", t: 0.72, speed: 0.038, pathIndex: 0, tint: "green" },
-    { id: "v2", t: 0.4, speed: 0.042, pathIndex: 1, tint: "teal" },
+    { id: "v0", t: 0.15, speed: 0.07, pathIndex: 4, tint: "teal" },
+    { id: "v1", t: 0.72, speed: 0.058, pathIndex: 0, tint: "green" },
+    { id: "v2", t: 0.4, speed: 0.065, pathIndex: 1, tint: "teal" },
+    { id: "v3", t: 0.08, speed: 0.06, pathIndex: 2, tint: "green" },
   ];
 }
 

@@ -66,8 +66,12 @@ export function MidnightStage({
 
   useEffect(() => {
     sceneRef.current = { buildings, uncoveredIds, selectedId };
-    dustRef.current = seedDustField(buildings);
   }, [buildings, uncoveredIds, selectedId]);
+
+  // Reseed DUST only when the building set changes — not on every uncover click.
+  useEffect(() => {
+    dustRef.current = seedDustField(buildings);
+  }, [buildings]);
 
   // Load the official Night logo once; remapped to teal-on-transparent for dark UI.
   useEffect(() => {
@@ -215,6 +219,7 @@ export function MidnightStage({
       <canvas
         ref={canvasRef}
         className="bsc-canvas is-interactive"
+        style={{ touchAction: "none" }}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerDown}

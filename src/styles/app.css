@@ -1345,6 +1345,13 @@ body,
   background: #0d0d0d;
 }
 
+.bsc-stage.is-midnight > .bsc-canvas.is-interactive {
+  position: relative;
+  z-index: 2;
+  cursor: crosshair;
+  touch-action: none;
+}
+
 .bsc-hover-card.is-midnight {
   border-color: rgba(0, 201, 167, 0.28);
 }

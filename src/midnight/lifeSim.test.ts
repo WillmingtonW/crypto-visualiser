@@ -3,8 +3,8 @@ import { LIFE_PATHS, samplePath, seedVehicles, seedWalkers, stepWalkers } from "
 
 describe("Night district life sim", () => {
   it("seeds a quiet set of walkers and vehicles on street paths", () => {
-    expect(seedWalkers().length).toBeGreaterThanOrEqual(4);
-    expect(seedVehicles().length).toBeGreaterThanOrEqual(2);
+    expect(seedWalkers().length).toBeGreaterThanOrEqual(6);
+    expect(seedVehicles().length).toBeGreaterThanOrEqual(3);
     expect(LIFE_PATHS.length).toBeGreaterThanOrEqual(4);
   });
 
