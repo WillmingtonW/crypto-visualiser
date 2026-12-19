@@ -1,0 +1,89 @@
+/* All layout and scenery overrides are confined to the Cardano stage. */
+.bsc-stage.is-ada {
+  container-type: inline-size;
+}
+
+.is-ada .bd-root[data-mode="night"] .bd-sky {
+  background: linear-gradient(#0d0d0d, #13282c 32%, #0d0d0d 80%);
+}
+
+.is-ada .bd-root[data-mode="day"] .bd-sky {
+  background: linear-gradient(#507f86, #f5dac0 32%, #779a92 80%);
+}
+
+.is-ada .bd-root .bd-svg {
+  --bd-ground-top: #132429;
+  --bd-ground-bottom: #0d0d0d;
+  --bd-grid: #56828047;
+}
+
+.is-ada .bd-root[data-mode="day"] .bd-svg {
+  --bd-ground-top: #739799;
+  --bd-ground-bottom: #34555a;
+  --bd-mid: #3d6165;
+  --bd-far: #70898c;
+  --bd-haze: #efdbbe44;
+  --bd-glow: #e0ece738;
+}
+
+.is-ada .ada-portal {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 28%;
+  background: radial-gradient(closest-side at 50% 50%, #00c9a71a, transparent 72%);
+}
+
+.is-ada .bd-root[data-mode="day"] .ada-portal {
+  --bd-serpent: #216461;
+  --bd-neon: #0a615b;
+  --bd-ring-glow: #1e625d29;
+}
+
+.is-ada .bd-root .bd-sun {
+  width: min(3%, 28px);
+  top: 10%;
+  left: 25%;
+  opacity: 0.72;
+}
+
+.is-ada .bd-root[data-mode="day"] .bd-sun {
+  --bd-sun-halo: #ffe8b78c;
+  opacity: 1;
+}
+
+.is-ada .bd-stars,
+.is-ada .bd-traces,
+.is-ada .bd-shards {
+  filter: opacity(0.55);
+}
+
+.is-ada .bd-birds .bd-bird {
+  scale: 0.52;
+  stroke-width: 2;
+}
+
+.is-ada .bd-fore-root .bd-mono {
+  max-width: 6%;
+  opacity: 0.58;
+}
+
+.is-ada .bsc-stage-hud {
+  justify-content: center;
+  gap: 6px;
+}
+
+@container (max-width: 730px) {
+  .is-ada .bsc-stage-caption {
+    display: none;
+  }
+}
+
+@container (max-width: 445px) {
+  .is-ada .bsc-legend-pill {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 16px;
+    border-radius: 10px;
+  }
+}
