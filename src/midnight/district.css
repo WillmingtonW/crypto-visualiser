@@ -1,0 +1,27 @@
+.bsc-stage.is-midnight {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .bsc-main.is-midnight {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bsc-main.is-midnight > .bsc-sidebar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+    overflow: visible;
+  }
+}
+
+@media (max-width: 720px) {
+  .bsc-main.is-midnight > .bsc-stage {
+    height: clamp(400px, 62dvh, 560px);
+  }
+
+  .bsc-stage.is-midnight .bsc-legend-pill {
+    gap: 6px;
+    font-size: clamp(9px, 2.8vw, 11px);
+    padding-inline: 8px;
+  }
+}

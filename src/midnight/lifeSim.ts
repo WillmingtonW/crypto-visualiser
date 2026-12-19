@@ -1,5 +1,5 @@
 /**
- * Quiet night-district life: slow walkers + distant vehicle light paths.
+ * Quiet night-district life: slow walkers and traffic.
  * Paths sit on street corridors around the central plaza.
  */
 
@@ -8,45 +8,38 @@ import type { NightVehicle, NightWalker } from "./types";
 
 export type WorldPath = readonly { x: number; y: number }[];
 
-/** Street loops / corridors used by walkers and vehicles. */
+/** Continue into the surrounding blocks; fade out before returning to the start. */
+function street(horizontal: boolean, index: number, reverse = false): WorldPath {
+  const point = (t: number) => {
+    const across = (index + 0.5) * PLOT_PITCH;
+    const along = t * PLOT_PITCH;
+    return horizontal ? { x: along, y: across } : { x: across, y: along };
+  };
+  const path = [point(-1), point(horizontal ? DISTRICT_COLS : DISTRICT_ROWS)];
+  return reverse ? path.reverse() : path;
+}
+
 export const LIFE_PATHS: WorldPath[] = [
-  // Horizontal street south of plaza
-  [
-    { x: -0.35, y: (PLAZA_ROW + 0.55) * PLOT_PITCH },
-    { x: (DISTRICT_COLS - 0.65) * PLOT_PITCH, y: (PLAZA_ROW + 0.55) * PLOT_PITCH },
-  ],
-  // Horizontal street north of plaza
-  [
-    { x: (DISTRICT_COLS - 0.65) * PLOT_PITCH, y: (PLAZA_ROW - 0.55) * PLOT_PITCH },
-    { x: -0.35, y: (PLAZA_ROW - 0.55) * PLOT_PITCH },
-  ],
-  // Vertical street west of plaza
-  [
-    { x: (PLAZA_COL - 0.55) * PLOT_PITCH, y: -0.25 },
-    { x: (PLAZA_COL - 0.55) * PLOT_PITCH, y: (DISTRICT_ROWS - 0.7) * PLOT_PITCH },
-  ],
-  // Vertical street east of plaza
-  [
-    { x: (PLAZA_COL + 0.55) * PLOT_PITCH, y: (DISTRICT_ROWS - 0.7) * PLOT_PITCH },
-    { x: (PLAZA_COL + 0.55) * PLOT_PITCH, y: -0.25 },
-  ],
-  // Outer front boulevard (closest to camera)
-  [
-    { x: -0.5, y: (DISTRICT_ROWS - 0.35) * PLOT_PITCH },
-    { x: (DISTRICT_COLS - 0.5) * PLOT_PITCH, y: (DISTRICT_ROWS - 0.35) * PLOT_PITCH },
-  ],
+  street(true, PLAZA_ROW),
+  street(true, PLAZA_ROW - 1, true),
+  street(false, PLAZA_COL - 1),
+  street(false, PLAZA_COL, true),
+  street(true, DISTRICT_ROWS - 1),
+  street(false, DISTRICT_COLS - 1, true),
+  street(true, 0),
+  street(false, 0, true),
+  street(true, DISTRICT_ROWS - 2, true),
+  street(false, DISTRICT_COLS - 2),
 ];
 
 export function seedWalkers(): NightWalker[] {
-  return [
-    { id: "w0", t: 0.05, speed: 0.028, pathIndex: 0, lane: -0.06 },
-    { id: "w1", t: 0.55, speed: 0.024, pathIndex: 0, lane: 0.07 },
-    { id: "w2", t: 0.2, speed: 0.022, pathIndex: 1, lane: -0.05 },
-    { id: "w3", t: 0.7, speed: 0.026, pathIndex: 2, lane: 0.04 },
-    { id: "w4", t: 0.35, speed: 0.021, pathIndex: 3, lane: -0.08 },
-    { id: "w5", t: 0.1, speed: 0.02, pathIndex: 4, lane: 0.05 },
-    { id: "w6", t: 0.82, speed: 0.023, pathIndex: 4, lane: -0.04 },
-  ];
+  return LIFE_PATHS.flatMap((_, pathIndex) => [0, 1, 2].map(i => ({
+    id: `w${pathIndex}-${i}`,
+    t: (0.17 + pathIndex * 0.217 + i * 0.31) % 1,
+    speed: 0.013 + (pathIndex % 4) * 0.002,
+    pathIndex,
+    lane: i === 1 ? -0.19 : 0.19,
+  })));
 }
 
 export function seedVehicles(): NightVehicle[] {
@@ -55,6 +48,10 @@ export function seedVehicles(): NightVehicle[] {
     { id: "v1", t: 0.72, speed: 0.058, pathIndex: 0, tint: "green" },
     { id: "v2", t: 0.4, speed: 0.065, pathIndex: 1, tint: "teal" },
     { id: "v3", t: 0.08, speed: 0.06, pathIndex: 2, tint: "green" },
+    { id: "v4", t: 0.52, speed: 0.067, pathIndex: 5, tint: "teal" },
+    { id: "v5", t: 0.34, speed: 0.053, pathIndex: 7, tint: "teal" },
+    { id: "v6", t: 0.68, speed: 0.08, pathIndex: 8, tint: "green" },
+    { id: "v7", t: 0.84, speed: 0.072, pathIndex: 9, tint: "teal" },
   ];
 }
 
