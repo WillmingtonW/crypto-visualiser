@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { SceneBackdrop, SceneForeground } from "./backdrop/SceneBackdrop";
 import { computeMempoolVisuals, mapBlocksToTowers } from "../city/mapping";
-import { createIsoCamera, pointInPolygon, projectIso, ROAD_WORLD } from "../city/projection";
+import { pointInPolygon, projectIso, ROAD_WORLD } from "../city/projection";
+import { settlementCamera } from "../city/settlementCamera";
+import "../styles/bitcoin.css";
 import { renderSettlementCity } from "../city/renderer";
 import { TruckTrafficSim } from "../city/truckSim";
 import type { ScreenPoint, TowerHitRegion } from "../city/types";
@@ -107,9 +109,8 @@ export function CityStage({
     if (!el) return;
 
     const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      const width = Math.max(320, Math.round(rect.width));
-      const height = Math.max(240, Math.round(rect.height));
+      const width = Math.max(1, el.clientWidth);
+      const height = Math.max(1, el.clientHeight);
       setStageSize((prev) =>
         prev.width === width && prev.height === height ? prev : { width, height },
       );
@@ -185,7 +186,7 @@ export function CityStage({
 
       const watchCard = watchCardRef.current;
       if (watchCard) {
-        const cam = createIsoCamera(stageSize.width, stageSize.height);
+        const cam = settlementCamera(stageSize.width, stageSize.height);
         const truck = truckSimRef.current.watchedTruckState;
         const anchorX = truck ? truck.x : ROAD_WORLD.gateX - 1.2;
         const anchor = projectIso(cam, anchorX, ROAD_WORLD.yCenter, 0.5);
@@ -271,7 +272,7 @@ export function CityStage({
   const tipHeight = blocks[0]?.height ?? null;
 
   return (
-    <section className="bsc-stage" ref={containerRef} aria-label="Bitcoin Settlement City isometric view">
+    <section className="bsc-stage is-bitcoin" ref={containerRef} aria-label="Bitcoin Settlement City isometric view">
       <SceneBackdrop scene="bitcoin" theme={theme} />
       <canvas
         ref={canvasRef}

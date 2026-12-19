@@ -1,0 +1,86 @@
+/* Keep the skyline and the street layer quieter than the live block lights. */
+.is-bitcoin .bd-root[data-mode="night"] > * {
+  --bd-sky-top: #0d0d0d;
+  --bd-sky-mid: #263b47;
+  --bd-sky-low: #253b44;
+  --bd-glow: #6ea6b633;
+  --bd-haze: #56697655;
+  --bd-water-top: #233640;
+  --bd-water-bottom: #0d151b;
+  --bd-reflect: #9bcdd32b;
+  --bd-far: #273944;
+  --bd-mid: #14202a;
+  --bd-near: #0c151b;
+  --bd-lit: #b7d4d5;
+  --bd-d-wall: #1c2d35;
+  --bd-d-rail: #60818b;
+  --bd-d-lawn: #0e1d21;
+  --bd-d-path: #1d3238;
+  --bd-d-tree: #13332f;
+  --bd-d-tree-hi: #215047;
+  --bd-d-walk: #2a3d47;
+  --bd-d-street: #101a23;
+  --bd-d-curb: #49616c;
+  --bd-d-lane: #8b9ca7;
+  --bd-d-cross: #869aa7a1;
+  --bd-d-ped: #c7d9db;
+  --bd-d-case: #69b3a8;
+  --bd-lamp: #acfff0;
+  --bd-scrim: #0d0d0d1f;
+}
+
+.is-bitcoin .bd-root[data-mode="day"] > * {
+  --bd-sky-top: #89a8bc;
+  --bd-sky-mid: #f4dec4;
+  --bd-sky-low: #ffeaca;
+  --bd-far: #a4a5a1;
+  --bd-mid: #677883;
+  --bd-near: #394f58;
+  --bd-glow: #ffebcd75;
+  --bd-haze: #ecdfce70;
+  --bd-water-top: #91b2b5;
+  --bd-water-bottom: #537386;
+  --bd-d-lawn: #829d87;
+  --bd-d-path: #b0b39b;
+  --bd-d-tree: #376857;
+  --bd-d-tree-hi: #579173;
+  --bd-d-walk: #c9c5b8;
+  --bd-d-curb: #e1dcca;
+  --bd-d-street: #53626b;
+  --bd-d-wall: #6c7774;
+  --bd-d-rail: #47555f;
+  --bd-scrim: transparent;
+  --bd-sun-size: 5%;
+}
+
+.is-bitcoin .bd-root > * {
+  --bd-horizon: 19.55%;
+  --bd-sun-x: 76%;
+  --bd-sun-y: 9%;
+}
+
+.is-bitcoin .bd-sky {
+  background: linear-gradient(var(--bd-sky-top), var(--bd-sky-mid) 16%, var(--bd-sky-low) 21%);
+}
+
+.is-bitcoin .bd-glimmer { height: 4.8%; }
+.is-bitcoin .bd-bird { scale: 0.54; stroke-width: 2.3; }
+.is-bitcoin .bd-birds { height: 83%; }
+.is-bitcoin .bd-step { animation-duration: 0.28s; }
+.is-bitcoin .btc-stride { animation: btc-stride 0.55s ease-in-out infinite alternate; }
+.is-bitcoin .btc-sedan { animation: btc-pass linear infinite; }
+
+@keyframes btc-stride {
+  50% { transform: scaleX(0.3); }
+}
+
+@keyframes btc-pass {
+  0% { opacity: 0; transform: translate(0, 0); }
+  5%, 53% { opacity: 1; }
+  60%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+
+@media (max-width: 500px) {
+  .is-bitcoin .bsc-stage-hud { justify-content: center; bottom: 8px; }
+  .is-bitcoin .bsc-legend-pill { display: grid; grid-template-columns: auto auto; font-size: 10px; }
+}
