@@ -1,10 +1,9 @@
-import { createIsoCamera, projectIso, type IsoCamera, type WorldBounds } from "../city/projection";
+import { projectIso, type IsoCamera } from "../city/projection";
 import type { ScreenPoint } from "../city/types";
 import type { ThemeMode } from "../data/types";
 import type { CometState } from "./cometSim";
+import { drawGrounds } from "./ringGrounds";
 import {
-  LANE_RADIUS,
-  PLAZA_RADIUS,
   RING_RADIUS,
   RING_SLOTS,
   RING_START_ANGLE,
@@ -15,13 +14,6 @@ import {
 import type { CardanoBlock } from "./types";
 
 export const SLAB_RADIUS = 3.55;
-export const RING_BOUNDS: WorldBounds = {
-  minX: -2.72,
-  maxX: 2.72,
-  minY: -2.72,
-  maxY: 2.72,
-  maxZ: 4.3,
-};
 
 /** Construction is deliberately slow: footprint trace, rise with scan ring, facade, then seal. */
 export const RING_RISE_DURATION_MS = 5400;
@@ -44,7 +36,6 @@ interface RingPalette {
   slabSideRight: string;
   rim: string;
   gridLine: string;
-  laneFill: string;
   padFill: string;
   padBorder: string;
   roof: string;
@@ -53,26 +44,23 @@ interface RingPalette {
   edge: string;
   windowOff: string;
   shadow: string;
-  line: string;
 }
 
 const NIGHT: RingPalette = {
   isNight: true,
-  slabTop: "#11161A",
-  slabSideLeft: "#0B0E11",
-  slabSideRight: "#080A0D",
-  rim: "rgba(0, 201, 167, 0.26)",
+  slabTop: "#203139",
+  slabSideLeft: "#24363E",
+  slabSideRight: "#0D151B",
+  rim: "#57737B",
   gridLine: "rgba(130, 165, 178, 0.07)",
-  laneFill: "#0D1216",
-  padFill: "#171E24",
-  padBorder: "rgba(0, 201, 167, 0.16)",
-  roof: "#26323A",
-  left: "#1A232A",
-  right: "#10171D",
-  edge: "rgba(165, 205, 212, 0.17)",
+  padFill: "#2F444E",
+  padBorder: "#617B86",
+  roof: "#3A505C",
+  left: "#2A414D",
+  right: "#0D1B24",
+  edge: "#748E96",
   windowOff: "rgba(7, 11, 15, 0.6)",
   shadow: "rgba(0, 0, 0, 0.5)",
-  line: "#00C9A7",
 };
 
 const DAY: RingPalette = {
@@ -82,7 +70,6 @@ const DAY: RingPalette = {
   slabSideRight: "#3C5A5B",
   rim: "rgba(0, 70, 62, 0.4)",
   gridLine: "rgba(0, 60, 55, 0.13)",
-  laneFill: "#9DB0A8",
   padFill: "#A9BBB2",
   padBorder: "rgba(0, 70, 60, 0.26)",
   roof: "#E8DFCB",
@@ -91,7 +78,6 @@ const DAY: RingPalette = {
   edge: "rgba(255, 236, 200, 0.5)",
   windowOff: "rgba(8, 50, 52, 0.45)",
   shadow: "rgba(4, 34, 38, 0.32)",
-  line: "#0B5F57",
 };
 
 export interface RingHitRegion {
@@ -107,6 +93,8 @@ export interface RingRenderInput {
   width: number;
   height: number;
   nowMs: number;
+  logo: HTMLImageElement | null;
+  reducedMotion: boolean;
   theme: ThemeMode;
   buildings: RingBuilding[];
   rotation: number;
@@ -125,7 +113,18 @@ export interface RingRenderResult {
 }
 
 export function createRingCamera(width: number, height: number): IsoCamera {
-  return createIsoCamera(width, height, RING_BOUNDS);
+  // Tilt the circular plan up on narrow screens. Keep the portal above the
+  // highest roof, and the entire epoch track clear of the wrapping legend.
+  const top = height * 0.255;
+  const bottom = width <= 445 ? 62 : 46;
+  const room = Math.max(1, height - top - bottom);
+  const depth = Math.min(0.76, Math.max(0.46, room / (width * 0.9) - 0.075));
+  const radius = Math.min(width * 0.46, room / (depth * 1.86 + 0.31));
+  const tileW = radius / (SLAB_RADIUS * Math.SQRT2);
+  return {
+    width, height, tileW, tileH: tileW * depth, zScale: tileW * 0.43,
+    originX: width / 2, originY: top + room / 2 + radius * (0.1 - depth * 0.07),
+  };
 }
 
 /* ------------------------------ colour utils ------------------------------ */
@@ -241,7 +240,7 @@ function drawSlab(
   rotation: number,
   epochProgress: number,
 ): void {
-  const thick = 0.24;
+  const thick = 0.36;
   const top = arcPoints(cam, SLAB_RADIUS, 0, TAU, 0, TAU / 144);
   const bottom = arcPoints(cam, SLAB_RADIUS, 0, TAU, -thick, TAU / 144);
 
@@ -250,7 +249,7 @@ function drawSlab(
   ctx.beginPath();
   ctx.ellipse(
     projectIso(cam, 0, 0, -thick).x,
-    projectIso(cam, 0, 0, -thick).y + cam.tileH * 0.5,
+    projectIso(cam, 0, 0, -thick).y + cam.tileH * 0.16,
     SLAB_RADIUS * cam.tileW * 1.42,
     SLAB_RADIUS * cam.tileH * 1.42 + 10,
     0,
@@ -275,11 +274,19 @@ function drawSlab(
   fillPoly(ctx, top, pal.slabTop, pal.rim, 1.2);
 
   ctx.save();
+  const front = -Math.PI / 4;
+  ctx.strokeStyle = pal.rim;
+  ctx.lineWidth = 0.7;
+  strokePath(ctx, arcPoints(cam, SLAB_RADIUS, front, front + Math.PI, -thick));
+  ctx.setLineDash([cam.tileW * 0.46, cam.tileW * 0.12]);
+  ctx.strokeStyle = pal.isNight ? "#33867D" : "#256160";
+  ctx.lineWidth = Math.max(0.8, cam.tileW * 0.02);
+  strokePath(ctx, arcPoints(cam, SLAB_RADIUS, front, front + Math.PI, -thick * 0.55));
+  ctx.setLineDash([]);
   ctx.lineWidth = 1;
   ctx.strokeStyle = pal.gridLine;
-  for (const r of [0.65, 2.15, 2.9]) strokePath(ctx, arcPoints(cam, r, 0, TAU, 0.004), true);
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * TAU + rotation * 0.4;
+  for (let i = 0; i < 80; i++) {
+    const a = (i / 80) * TAU + rotation;
     ctx.beginPath();
     const p0 = ground(cam, 2.95, a, 0.004);
     const p1 = ground(cam, SLAB_RADIUS - 0.08, a, 0.004);
@@ -289,7 +296,7 @@ function drawSlab(
   }
   ctx.restore();
 
-  const trackR = 3.22;
+  const trackR = 3.32;
   ctx.save();
   ctx.lineCap = "round";
   ctx.strokeStyle = pal.isNight ? "rgba(0, 201, 167, 0.16)" : "rgba(14, 94, 87, 0.22)";
@@ -297,7 +304,7 @@ function drawSlab(
   strokePath(ctx, arcPoints(cam, trackR, 0, TAU, 0.008));
   const end = RING_START_ANGLE + TAU * clamp01(epochProgress);
   ctx.strokeStyle = pal.isNight ? "#00C9A7" : "#0A8F7B";
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = Math.min(3.2, cam.tileW * 0.044);
   if (pal.isNight) {
     ctx.shadowColor = "#00C9A7";
     ctx.shadowBlur = 8;
@@ -310,7 +317,7 @@ function drawSlab(
     const a = RING_START_ANGLE + (i / 20) * TAU;
     const long = i % 5 === 0;
     const p0 = ground(cam, trackR + 0.1, a, 0.01);
-    const p1 = ground(cam, trackR + (long ? 0.24 : 0.17), a, 0.01);
+    const p1 = ground(cam, trackR + (long ? 0.2 : 0.15), a, 0.01);
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     ctx.lineTo(p1.x, p1.y);
@@ -322,88 +329,7 @@ function drawSlab(
   ctx.shadowColor = "#76B900";
   ctx.shadowBlur = pal.isNight ? 12 : 4;
   ctx.beginPath();
-  ctx.arc(marker.x, marker.y, 4.2 + pulse * 1.2, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawPlazaAndLane(
-  ctx: CanvasRenderingContext2D,
-  cam: IsoCamera,
-  pal: RingPalette,
-  nowMs: number,
-  rotation: number,
-): void {
-  fillPoly(ctx, arcPoints(cam, LANE_RADIUS + 0.17, 0, TAU, 0.006), pal.laneFill);
-  fillPoly(ctx, arcPoints(cam, LANE_RADIUS - 0.17, 0, TAU, 0.007), pal.slabTop);
-
-  ctx.save();
-  ctx.lineWidth = 1.1;
-  ctx.strokeStyle = pal.isNight ? "rgba(0, 201, 167, 0.34)" : "rgba(14, 94, 87, 0.4)";
-  ctx.setLineDash([7, 9]);
-  ctx.lineDashOffset = -rotation * 150;
-  strokePath(ctx, arcPoints(cam, LANE_RADIUS, 0, TAU, 0.01), true);
-  ctx.setLineDash([]);
-
-  ctx.strokeStyle = pal.padBorder;
-  for (let i = 0; i < RING_SLOTS; i++) {
-    const a = slotAngle(i, rotation);
-    const p0 = ground(cam, PLAZA_RADIUS + 0.12, a, 0.008);
-    const p1 = ground(cam, LANE_RADIUS - 0.2, a, 0.008);
-    const p2 = ground(cam, LANE_RADIUS + 0.2, a, 0.008);
-    const p3 = ground(cam, RING_RADIUS - 0.62, a, 0.008);
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-    ctx.moveTo(p2.x, p2.y);
-    ctx.lineTo(p3.x, p3.y);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  const plaza = arcPoints(cam, PLAZA_RADIUS, 0, TAU, 0.012);
-  fillPoly(ctx, plaza, pal.isNight ? "#0E1317" : "#C9D4DE", pal.padBorder, 1);
-
-  const bodyStart = nowMs * 0.00008;
-  const bodySpan = TAU * 0.86;
-  const bodyR = PLAZA_RADIUS * 0.74;
-  ctx.save();
-  ctx.lineCap = "round";
-  const slices = 36;
-  for (let i = 0; i < slices; i++) {
-    const t = i / slices;
-    const a0 = bodyStart + bodySpan * t;
-    const a1 = bodyStart + bodySpan * (t + 1 / slices) + 0.01;
-    ctx.strokeStyle = pal.isNight ? `rgba(0, 201, 167, ${0.06 + 0.5 * t})` : `rgba(14, 94, 87, ${0.08 + 0.5 * t})`;
-    ctx.lineWidth = 1 + 3.4 * t;
-    strokePath(ctx, arcPoints(cam, bodyR, a0, a1, 0.02, TAU / 160));
-  }
-  const head = ground(cam, bodyR, bodyStart + bodySpan, 0.04);
-  ctx.fillStyle = "#76B900";
-  ctx.shadowColor = "#76B900";
-  ctx.shadowBlur = pal.isNight ? 10 : 3;
-  ctx.beginPath();
-  ctx.arc(head.x, head.y, 4.4, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  ctx.strokeStyle = pal.isNight ? "rgba(0, 201, 167, 0.28)" : "rgba(14, 94, 87, 0.35)";
-  ctx.lineWidth = 1;
-  strokePath(ctx, arcPoints(cam, 0.42, 0, TAU, 0.02), true);
-  ctx.strokeStyle = ADA_BLUE;
-  ctx.lineWidth = 1.8;
-  if (pal.isNight) {
-    ctx.shadowColor = ADA_BLUE_SOFT;
-    ctx.shadowBlur = 10;
-  }
-  const sealPulse = 0.6 + 0.4 * Math.sin(nowMs * 0.0018);
-  ctx.globalAlpha = 0.55 + 0.4 * sealPulse;
-  strokePath(ctx, arcPoints(cam, 0.24, 0, TAU, 0.025), true);
-  ctx.fillStyle = ADA_BLUE;
-  const core = projectIso(cam, 0, 0, 0.03);
-  ctx.beginPath();
-  ctx.arc(core.x, core.y, 2.6, 0, TAU);
+  ctx.arc(marker.x, marker.y, Math.min(4.2, cam.tileW * 0.075) + pulse, 0, TAU);
   ctx.fill();
   ctx.restore();
 }
@@ -439,91 +365,44 @@ function drawFacade(
 ): void {
   if (reveal <= 0.02) return;
   const height = z1 - z0;
-  if (height < 0.3) return;
+  if (height < 0.16) return;
   const at = (u: number, v: number) =>
     projectIso(cam, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, z0 + height * v);
-  const rows = Math.max(3, Math.floor(height / 0.2));
-  const vmax = clamp01(reveal);
-  const lineColor = pal.isNight ? rgba(accent, 0.36) : "rgba(20, 44, 58, 0.34)";
-  const litColor = pal.isNight ? accent : mixHex(accent, "#0A1A24", 0.5);
-  const node = Math.max(1.3, cam.tileW * 0.017);
+  const panel = (u0: number, u1: number, v0: number, v1: number, color: string) =>
+    fillPoly(ctx, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], color);
+  const rows = Math.max(1, Math.round(height / 0.31));
+  const cols = Math.max(2, Math.round(Math.hypot(a.x - b.x, a.y - b.y) * 10));
+  const lit = pal.isNight ? accent : mixHex(accent, "#043841", 0.46);
+  const reflection = pal.isNight ? "#A9F6EA" : "#CDF1E6";
   const seed = building.seed + salt * 7919;
-  const lit: ScreenPoint[] = [];
-
-  ctx.save();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = lineColor;
-  ctx.beginPath();
-
-  const segment = (u0: number, v0: number, u1: number, v1: number) => {
-    if (v0 > vmax && v1 > vmax) return;
-    const p0 = at(u0, Math.min(v0, vmax));
-    const p1 = at(u1, Math.min(v1, vmax));
-    ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-  };
-  const maybeLit = (u: number, v: number, key: number) => {
-    if (v > vmax) return;
-    if (hash01(seed, key, 91) < building.density) lit.push(at(u, v));
-  };
-
-  if (building.pattern === "traces") {
-    const buses = 3 + (seed % 2);
-    const us = Array.from({ length: buses }, (_, i) => (i + 1) / (buses + 1));
-    us.forEach((u, i) => {
-      const top = 0.7 + 0.24 * hash01(seed, i, 3);
-      segment(u, 0.05, u, Math.min(top, vmax));
-    });
-    for (let r = 0; r < rows; r++) {
-      const v = (r + 0.5) / rows;
-      const i = Math.floor(hash01(seed, r, 5) * (buses - 1));
-      segment(us[i], v, us[i + 1], v);
-      maybeLit(us[i], v, r * 2);
-      maybeLit(us[i + 1], v, r * 2 + 1);
+  for (let row = 0; row < rows; row++) {
+    const bottom = (row + 0.12) / rows;
+    const top = (row + 0.8) / rows;
+    panel(0.02, 0.98, bottom, top, pal.windowOff);
+    if (bottom > reveal) continue;
+    for (let col = 0; col < cols; col++) {
+      const n = hash01(seed, row, col);
+      if (n > building.density) continue;
+      const left = (col + 0.19) / cols;
+      const right = (col + 0.86) / cols;
+      panel(left, right, bottom + 0.09 / rows, top - 0.08 / rows, n < 0.08 ? reflection : lit);
     }
-  } else if (building.pattern === "lattice") {
-    segment(0.1, 0.04, 0.9, 0.04);
-    for (let r = 0; r < rows; r++) {
-      const v0 = r / rows;
-      const v1 = (r + 1) / rows;
-      segment(0.1, v1 - 0.02, 0.9, v1 - 0.02);
-      if (hash01(seed, r, 7) > 0.22) {
-        segment(0.1, v0 + 0.03, 0.9, v1 - 0.03);
-        segment(0.9, v0 + 0.03, 0.1, v1 - 0.03);
-        maybeLit(0.5, (v0 + v1) / 2, r);
-      }
-    }
-    segment(0.1, 0.04, 0.1, 0.96);
-    segment(0.9, 0.04, 0.9, 0.96);
-  } else {
-    for (let r = 0; r < rows; r++) {
-      const v = (r + 0.5) / rows;
-      const len = 0.38 + 0.52 * hash01(seed, r, 9);
-      segment(0.1, v, 0.1 + len * 0.8, v);
-      segment(0.1, v - 0.03, 0.1, v + 0.03);
-      if (r % 3 === 0) segment(0.1, v + 0.045, 0.1 + len * 0.3, v + 0.045);
-      maybeLit(0.1 + len * 0.8, v, r);
+    panel(0, 1, top, top + 0.07 / rows, pal.edge);
+    if (building.pattern === "ledger") panel(0.03, 0.97, bottom, bottom + 0.065 / rows, lit);
+  }
+  ctx.strokeStyle = pal.edge;
+  ctx.lineWidth = Math.max(0.5, cam.tileW * 0.016);
+  if (building.pattern === "lattice" && rows > 1) {
+    strokePath(ctx, [at(0.04, 0), at(0.5, 1), at(0.96, 0)]);
+  } else if (building.pattern === "traces") {
+    for (const u of [0.14, 0.84]) {
+      panel(u - 0.04, u + 0.04, 0, 1, pal.right);
+      strokePath(ctx, [at(u, 0), at(u, 1)]);
     }
   }
-  ctx.stroke();
-
-  ctx.fillStyle = litColor;
-  if (pal.isNight) {
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 5;
-  }
-  for (const p of lit) {
-    ctx.beginPath();
-    ctx.rect(p.x - node, p.y - node, node * 2, node * 2);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 
 interface PrismStyle {
-  roof: string;
-  left: string;
-  right: string;
   edge: string;
   edgeWidth: number;
 }
@@ -542,14 +421,15 @@ function drawPrismTier(
   accent: string,
   reveal: number,
   salt: number,
+  sides = building.sides,
 ): ScreenPoint[] {
-  const corners = prismCorners(cx, cy, radius, building.sides);
+  const corners = prismCorners(cx, cy, radius, sides);
   const hull: ScreenPoint[] = [];
 
   for (let i = 0; i < corners.length; i++) {
     const a = corners[i];
     const b = corners[(i + 1) % corners.length];
-    const normal = Math.PI / building.sides + (i * TAU) / building.sides + Math.PI / building.sides;
+    const normal = ((i + 1) * TAU) / sides;
     const facing = Math.cos(normal) + Math.sin(normal);
     const quad = [
       projectIso(cam, a.x, a.y, z1),
@@ -559,14 +439,11 @@ function drawPrismTier(
     ];
     hull.push(...quad);
     if (facing <= 0.0001) continue;
-    const t = clamp01((normal + Math.PI / 4) / Math.PI);
-    fillPoly(ctx, quad, mixHex(style.right, style.left, t), style.edge, style.edgeWidth);
+    const t = clamp01(0.5 + (Math.sin(normal) - Math.cos(normal)) * 0.5);
+    fillPoly(ctx, quad, mixHex(pal.right, pal.left, t), style.edge, style.edgeWidth);
     drawFacade(ctx, cam, pal, building, accent, a, b, z0, z1, reveal, salt + i);
   }
 
-  const roof = corners.map((c) => projectIso(cam, c.x, c.y, z1));
-  fillPoly(ctx, roof, style.roof, style.edge, style.edgeWidth);
-  hull.push(...roof);
   return hull;
 }
 
@@ -590,7 +467,7 @@ function drawSeal(
   ctx.save();
   ctx.globalAlpha = alpha * (mode === "quiet" ? 0.55 : 1);
   ctx.strokeStyle = color;
-  ctx.lineWidth = mode === "quiet" ? 1.2 : 2;
+  ctx.lineWidth = Math.min(1, cam.tileW / 65) * (mode === "quiet" ? 1.2 : 2);
   if (isNight) {
     ctx.shadowColor = glow;
     ctx.shadowBlur = mode === "quiet" ? 4 : 12;
@@ -604,7 +481,7 @@ function drawSeal(
   const c = projectIso(cam, cx, cy, z + bob);
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(c.x, c.y, mode === "quiet" ? 1.8 : 2.6, 0, TAU);
+  ctx.arc(c.x, c.y, Math.min(1, cam.tileW / 65) * (mode === "quiet" ? 1.8 : 2.6), 0, TAU);
   ctx.fill();
   ctx.restore();
 }
@@ -619,8 +496,10 @@ function drawPad(
   const a = slotAngle(slot, rotation);
   const cx = RING_RADIUS * Math.cos(a);
   const cy = RING_RADIUS * Math.sin(a);
-  const pts = prismCorners(cx, cy, 0.7, 8).map((c) => projectIso(cam, c.x, c.y, 0.014));
-  fillPoly(ctx, pts, pal.padFill, pal.padBorder, 1);
+  for (const r of [0.56, 0.51]) {
+    const pts = prismCorners(cx, cy, r, 8).map((c) => projectIso(cam, c.x, c.y, 0.014));
+    fillPoly(ctx, pts, r > 0.51 ? pal.padFill : pal.right, pal.padBorder, 0.8);
+  }
 }
 
 function drawBuilding(
@@ -638,7 +517,7 @@ function drawBuilding(
   const cx = RING_RADIUS * Math.cos(angle);
   const cy = RING_RADIUS * Math.sin(angle);
   const accent = ACCENT_HEX[building.accent];
-  const rad = building.radius;
+  const rad = building.radius * 0.84;
   const active = flags.hovered || flags.selected;
 
   const footprint = prismCorners(cx, cy, rad + 0.08, building.sides);
@@ -662,7 +541,7 @@ function drawBuilding(
   }
 
   const rise = easeInOutSine((progress - 0.2) / 0.72);
-  const fullHeight = building.heightUnits * Math.max(0.04, rise);
+  const fullHeight = building.heightUnits * Math.max(0.04, rise) * 0.92;
   const liftZ = lift * 0.24;
   const reveal = progress >= 0.99 ? 1 : rise;
 
@@ -676,49 +555,140 @@ function drawBuilding(
   );
 
   if (building.isTip || flags.selected || flags.hovered || flags.watched) {
-    const ringColor = flags.watched ? COPPER : flags.selected ? ADA_BLUE : building.isTip ? "#76B900" : accent;
+    const ringColor = flags.watched ? COPPER : accent;
     ctx.save();
     ctx.strokeStyle = ringColor;
     ctx.lineWidth = flags.selected || flags.hovered || flags.watched ? 2.2 : 1.5;
     if (pal.isNight) {
-      ctx.shadowColor = flags.selected && !flags.watched ? ADA_BLUE_SOFT : ringColor;
+      ctx.shadowColor = ringColor;
       ctx.shadowBlur = active || flags.watched ? 13 : 8;
     }
     strokePath(
       ctx,
-      prismCorners(cx, cy, rad + 0.17, 16).map((c) => projectIso(cam, c.x, c.y, 0.018)),
+      prismCorners(cx, cy, rad + 0.12, 16).map((c) => projectIso(cam, c.x, c.y, 0.018)),
       true,
     );
     ctx.restore();
   }
 
-  const edge = flags.watched ? COPPER : active ? ADA_BLUE : pal.edge;
-  const edgeWidth = flags.watched || active ? 1.9 : 0.8;
-  const style: PrismStyle = { roof: pal.roof, left: pal.left, right: pal.right, edge, edgeWidth };
+  const edge = flags.watched ? COPPER : active ? accent : pal.edge;
+  const edgeWidth = Math.min(1, cam.tileW / 85) * (flags.watched || active ? 1.25 : 0.75);
+  const style: PrismStyle = { edge, edgeWidth };
 
-  const hull: ScreenPoint[] = [];
-  let roofZ: number;
-  let roofRadius: number;
-  if (building.tiers === 1) {
-    roofZ = liftZ + fullHeight;
-    roofRadius = rad;
-    hull.push(...drawPrismTier(ctx, cam, pal, building, cx, cy, rad, liftZ, roofZ, style, accent, reveal, 0));
-  } else {
-    const split = fullHeight * 0.68;
-    hull.push(...drawPrismTier(ctx, cam, pal, building, cx, cy, rad, liftZ, liftZ + split, style, accent, reveal, 0));
-    roofZ = liftZ + fullHeight;
-    roofRadius = rad * 0.7;
-    hull.push(
-      ...drawPrismTier(ctx, cam, pal, building, cx, cy, roofRadius, liftZ + split, roofZ, style, accent, reveal, 3),
-    );
+  // Keep the footprint in the hit region as the building lifts away from it.
+  const hull = footprint.map((p) => projectIso(cam, p.x, p.y));
+  const roofZ = liftZ + fullHeight;
+  let roofRadius = rad;
+  const tier = (from: number, to: number, width: number, sides = building.sides, offset = 0) => {
+    roofRadius = rad * width;
+    const x = cx + offset * rad;
+    const y = cy - offset * rad;
+    const z = liftZ + to * fullHeight;
+    const salt = Math.round(100 * (to + 1 + offset));
+    hull.push(...drawPrismTier(ctx, cam, pal, building, x, y, roofRadius, liftZ + from * fullHeight, z,
+      style, accent, reveal, salt, sides));
+    // Projecting eaves and recessed roof lights.
+    const rim = (size: number) => prismCorners(x, y, roofRadius * size, sides)
+      .map((c) => projectIso(cam, c.x, c.y, z));
+    fillPoly(ctx, rim(1.035), pal.roof, edge, edgeWidth);
+    fillPoly(ctx, rim(0.79), pal.right, pal.edge, edgeWidth);
+    fillPoly(ctx, rim(0.58), pal.left, rgba(accent, 0.8), edgeWidth);
+    if (to >= 0.9) {
+      const center = projectIso(cam, x, y, z);
+      const w = cam.tileW * roofRadius;
+      const d = w * cam.tileH / cam.tileW;
+      if (building.slot % 5 === 4) {
+        // Twin banks of louvres across the wider hall roofs.
+        for (const dir of [-1, 1]) {
+          const left = center.x + (dir * 0.22 - 0.16) * w;
+          ctx.fillStyle = pal.right;
+          ctx.fillRect(left, center.y - d * 0.21, w * 0.32, d * 0.42);
+          ctx.fillStyle = pal.edge;
+          for (let i = 1; i < 5; i++) {
+            ctx.fillRect(left + w * i * 0.063, center.y - d * 0.17, w * 0.03, d * 0.34);
+          }
+        }
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(center.x, center.y, w * 0.35, d * 0.35, 0, 0, TAU);
+        ctx.fillStyle = pal.right;
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = edgeWidth;
+        ctx.stroke();
+      }
+    }
+  };
+  // Lots have distinct silhouettes; block height, plan, density and glazing
+  // still come from the mapped block. Every tier rises with its parent.
+  tier(0, 0.22, 1.08, 8);
+  switch (building.slot % 5) {
+    case 0: { // Stepped ziggurat.
+      const levels = building.tiers + 2;
+      for (let i = 0; i < levels; i++) {
+        tier(0.22 + i * 0.78 / levels, 0.22 + (i + 1) * 0.78 / levels, 1 - i * 0.15);
+      }
+      break;
+    }
+    case 1: // Paired gate towers.
+      tier(0.22, 0.48, 0.95, 8);
+      tier(0.48, 1, 0.47, building.sides, -0.33);
+      tier(0.48, 0.9, 0.47, building.sides, 0.33);
+      break;
+    case 2: // Octagonal drum and ribbed glass observatory.
+      tier(0.22, 0.62, 0.95, 8);
+      tier(0.62, 0.77, 0.83, 8);
+      {
+        const base = projectIso(cam, cx, cy, liftZ + fullHeight * 0.77);
+        const w = cam.tileW * rad * 0.88;
+        const h = fullHeight * 0.23 * cam.zScale;
+        const glass = ctx.createLinearGradient(base.x - w, base.y - h, base.x + w, base.y);
+        glass.addColorStop(0, pal.edge);
+        glass.addColorStop(0.55, pal.left);
+        glass.addColorStop(1, pal.right);
+        for (const fraction of [1, 0.66, 0.33]) {
+          ctx.beginPath();
+          ctx.ellipse(base.x, base.y, w * fraction, h, 0, Math.PI, TAU);
+          ctx.ellipse(base.x, base.y, w * fraction, w * cam.tileH / cam.tileW, 0, 0, Math.PI);
+          if (fraction === 1) {
+            ctx.fillStyle = glass;
+            ctx.fill();
+          }
+          ctx.strokeStyle = fraction === 1 ? accent : pal.edge;
+          ctx.lineWidth = edgeWidth;
+          ctx.stroke();
+        }
+        hull.push(projectIso(cam, cx, cy, roofZ));
+      }
+      break;
+    case 3: // Lantern spire.
+      tier(0.22, 0.62, 0.92, 4);
+      tier(0.62, 0.87, 0.69);
+      tier(0.87, 1, 0.48, 8);
+      break;
+    default:
+      tier(0.22, 0.9, 0.9);
+      tier(0.9, 1, 0.72);
   }
-
-  const inlay = prismCorners(cx, cy, roofRadius * 0.62, building.sides).map((c) => projectIso(cam, c.x, c.y, roofZ + 0.004));
-  ctx.save();
-  ctx.strokeStyle = pal.isNight ? rgba(accent, 0.5) : "rgba(20, 44, 58, 0.4)";
-  ctx.lineWidth = 1;
-  strokePath(ctx, inlay, true);
-  ctx.restore();
+  const entrance = projectIso(cam, cx + rad * 0.62, cy + rad * 0.62, liftZ);
+  const step = cam.tileW * 0.032;
+  ctx.fillStyle = pal.right;
+  ctx.fillRect(entrance.x - step * 4, entrance.y - step * 4 * rise, step * 8, step * 4 * rise);
+  for (let i = 0; i < 5; i++) {
+    const w = step * (4 + i * 0.4);
+    ctx.fillStyle = i === 0 ? accent : pal.edge;
+    ctx.fillRect(entrance.x - w, entrance.y + step * (i - 2), w * 2, step * 0.56);
+  }
+  if (progress >= 0.99) {
+    ctx.save();
+    ctx.fillStyle = pal.isNight ? "#BAFFF4" : accent;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = pal.isNight ? step * 3 : 0;
+    for (const side of [-1, 1]) {
+      ctx.fillRect(entrance.x + step * (7 * side - 0.65), entrance.y, step * 1.3, step * 1.3);
+    }
+    ctx.restore();
+  }
 
   if (progress < 0.99) {
     ctx.save();
@@ -860,8 +830,9 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
   const cam = createRingCamera(width, height);
 
   ctx.clearRect(0, 0, width, height);
-  drawSlab(ctx, cam, pal, nowMs, rotation, epochProgress);
-  drawPlazaAndLane(ctx, cam, pal, nowMs, rotation);
+  const sceneTime = input.reducedMotion ? 0 : nowMs;
+  drawSlab(ctx, cam, pal, sceneTime, rotation, epochProgress);
+  drawGrounds(ctx, cam, pal.isNight, rotation, sceneTime / 1000, input.logo, SLAB_RADIUS);
   for (let slot = 0; slot < RING_SLOTS; slot++) drawPad(ctx, cam, pal, slot, rotation);
 
   const sorted = [...buildings].sort((a, b) => {
@@ -883,7 +854,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
       pal,
       building,
       rotation,
-      nowMs,
+      sceneTime,
       {
         hovered: hoveredHeight === blockHeight,
         selected: selectedHeight === blockHeight,

@@ -11,6 +11,7 @@ import type { ThemeMode } from "../data/types";
 import type { WatchedTx } from "../watch/types";
 import { CardanoHoverCard } from "./CardanoHoverCard";
 import { WatchedTxCard } from "./WatchedTxCard";
+import "../cardano/ouroboros.css";
 
 interface CardanoCityStageProps {
   blocks: CardanoBlock[];
@@ -102,9 +103,9 @@ export function CardanoCityStage({
     const el = containerRef.current;
     if (!el) return;
     const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      const width = Math.max(320, Math.round(rect.width));
-      const height = Math.max(240, Math.round(rect.height));
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (!width || !height) return;
       setStageSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
     updateSize();
@@ -119,14 +120,24 @@ export function CardanoCityStage({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // Blue mark masked from the first frame of the supplied Scene7_b5bc clip.
+    const logo = new Image();
+    logo.src = "/cardano-mark.png";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let rafId = 0;
     let lastTime = performance.now();
 
     const frame = (now: number) => {
+      // The rotating lots need redrawing, but their slow motion doesn't
+      // benefit from repainting the whole city at high refresh rates.
+      if (now - lastTime < 1000 / 30 - 1) {
+        rafId = window.requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
 
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, Math.max(1.4, window.devicePixelRatio || 1));
       const targetW = Math.round(stageSize.width * dpr);
       const targetH = Math.round(stageSize.height * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -139,7 +150,7 @@ export function CardanoCityStage({
 
       const speedTarget = hovered !== null ? 0 : ROTATION_SPEED;
       speedRef.current += (speedTarget - speedRef.current) * Math.min(1, dt * 3);
-      rotationRef.current += speedRef.current * dt;
+      if (!reducedMotion.matches) rotationRef.current += speedRef.current * dt;
 
       const lifts = hoverLiftsRef.current;
       const lerpRate = Math.min(1, dt * 8);
@@ -172,6 +183,8 @@ export function CardanoCityStage({
         width: stageSize.width,
         height: stageSize.height,
         nowMs: now,
+        reducedMotion: reducedMotion.matches,
+        logo: logo.complete && logo.naturalWidth ? logo : null,
         theme: state.theme,
         buildings: state.buildings,
         rotation: rotationRef.current,
