@@ -14,7 +14,7 @@ interface MidnightHoverCardProps {
 }
 
 const CARD_WIDTH = 252;
-const CARD_HEIGHT = 168;
+const CARD_HEIGHT = 202;
 const MARGIN = 14;
 
 export function MidnightHoverCard({
@@ -25,13 +25,15 @@ export function MidnightHoverCard({
   stageWidth,
   stageHeight,
 }: MidnightHoverCardProps) {
-  let left = anchor.x + 32;
-  if (left + CARD_WIDTH + MARGIN > stageWidth) left = anchor.x - CARD_WIDTH - 32;
-  left = Math.max(MARGIN, Math.min(stageWidth - CARD_WIDTH - MARGIN, left));
-  const top = Math.max(
-    MARGIN,
-    Math.min(stageHeight - CARD_HEIGHT - 56, anchor.y - CARD_HEIGHT * 0.45),
-  );
+  // Keep the illuminated facade (especially the plaza mark) in view.
+  const gap = Math.min(118, stageWidth * 0.115);
+  const beside = Math.max(anchor.x, stageWidth - anchor.x) > CARD_WIDTH + MARGIN + gap;
+  const left = beside
+    ? anchor.x < stageWidth / 2 ? anchor.x + gap : anchor.x - CARD_WIDTH - gap
+    : (stageWidth - CARD_WIDTH) / 2;
+  const top = beside
+    ? Math.max(MARGIN, Math.min(stageHeight - CARD_HEIGHT - 48, anchor.y - CARD_HEIGHT / 2))
+    : anchor.y > stageHeight / 2 ? MARGIN : stageHeight - CARD_HEIGHT;
 
   const dustPct = Math.round(building.block.dustLevel * 100);
   const disclosure =

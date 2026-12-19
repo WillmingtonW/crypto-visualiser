@@ -9,10 +9,11 @@ import {
   stepWalkers,
 } from "../midnight/lifeSim";
 import { MIDNIGHT_LOGO_SRC, prepareNightLogoForDarkUi } from "../midnight/logo";
-import { renderNightDistrict } from "../midnight/renderer";
+import { createNightDistrict } from "../midnight/renderer";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "../midnight/types";
 import { isUncovered, rainClearedFor, toggleUncover } from "../midnight/uncover";
 import { MidnightHoverCard } from "./MidnightHoverCard";
+import "../midnight/district.css";
 
 interface MidnightStageProps {
   buildings: NightDistrictBuilding[];
@@ -29,7 +30,6 @@ interface MidnightStageProps {
 
 interface HoverSnapshot {
   id: string;
-  building: NightDistrictBuilding;
   anchor: ScreenPoint;
 }
 
@@ -48,15 +48,12 @@ export function MidnightStage({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hitRegionsRef = useRef<NightBuildingHitRegion[]>([]);
-  const dustRef = useRef(seedDustField(buildings));
-  const walkersRef = useRef(seedWalkers());
-  const vehiclesRef = useRef(seedVehicles());
   const hoveredIdRef = useRef<string | null>(null);
   const logoImageRef = useRef<CanvasImageSource | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 960, height: 540 });
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
-  const [logoReady, setLogoReady] = useState(false);
+  const hovered = buildings.find(building => building.id === hoverSnap?.id);
 
   const sceneRef = useRef({
     buildings,
@@ -68,27 +65,16 @@ export function MidnightStage({
     sceneRef.current = { buildings, uncoveredIds, selectedId };
   }, [buildings, uncoveredIds, selectedId]);
 
-  // Reseed DUST only when the building set changes — not on every uncover click.
-  useEffect(() => {
-    dustRef.current = seedDustField(buildings);
-  }, [buildings]);
-
   // Load the official Night logo once; remapped to teal-on-transparent for dark UI.
   useEffect(() => {
     const img = new Image();
     img.decoding = "async";
     img.onload = () => {
-      logoImageRef.current = prepareNightLogoForDarkUi(img) ?? img;
-      setLogoReady(true);
-    };
-    img.onerror = () => {
-      logoImageRef.current = null;
-      setLogoReady(false);
+      logoImageRef.current = prepareNightLogoForDarkUi(img);
     };
     img.src = MIDNIGHT_LOGO_SRC;
     return () => {
       img.onload = null;
-      img.onerror = null;
     };
   }, []);
 
@@ -96,9 +82,8 @@ export function MidnightStage({
     const el = containerRef.current;
     if (!el) return;
     const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      const width = Math.max(320, Math.round(rect.width));
-      const height = Math.max(240, Math.round(rect.height));
+      const width = Math.max(1, el.clientWidth);
+      const height = Math.max(240, el.clientHeight);
       setStageSize((prev) =>
         prev.width === width && prev.height === height ? prev : { width, height },
       );
@@ -112,59 +97,49 @@ export function MidnightStage({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const snapshot = createNightDistrict(canvas, stageSize.width, stageSize.height);
+    let current = sceneRef.current.buildings;
+    let scene = snapshot(current);
+    hitRegionsRef.current = scene.regions;
+    let dust = seedDustField(current);
+    let walkers = seedWalkers();
+    let vehicles = seedVehicles();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let clock = 0;
 
     let frame = 0;
     let last = performance.now();
-    let cancelled = false;
 
     const loop = (now: number) => {
-      if (cancelled) return;
-      const dt = Math.min(48, now - last);
+      frame = requestAnimationFrame(loop);
+      if (now - last < 1000 / 30 - 1) return;
+      const dt = Math.min(100, now - last);
       last = now;
-
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const { width, height } = stageSize;
-      const w = Math.round(width * dpr);
-      const h = Math.round(height * dpr);
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
+      if (sceneRef.current.buildings !== current) {
+        current = sceneRef.current.buildings;
+        scene = snapshot(current);
+        hitRegionsRef.current = scene.regions;
+        dust = seedDustField(current);
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      dustRef.current = stepDustField(dustRef.current, sceneRef.current.buildings, dt);
-      walkersRef.current = stepWalkers(walkersRef.current, dt);
-      vehiclesRef.current = stepVehicles(vehiclesRef.current, dt);
-
-      const { regions } = renderNightDistrict({
-        ctx,
-        width,
-        height,
-        nowMs: now,
-        buildings: sceneRef.current.buildings,
-        dust: dustRef.current,
-        walkers: walkersRef.current,
-        vehicles: vehiclesRef.current,
+      if (!reduced.matches) {
+        clock += dt;
+        dust = stepDustField(dust, current, dt);
+        walkers = stepWalkers(walkers, dt);
+        vehicles = stepVehicles(vehicles, dt);
+      }
+      scene.draw({
+        nowMs: clock,
+        dust, walkers, vehicles,
         uncoveredIds: sceneRef.current.uncoveredIds,
         hoveredId: hoveredIdRef.current,
         selectedId: sceneRef.current.selectedId,
         logoImage: logoImageRef.current,
       });
-      hitRegionsRef.current = regions;
-
-      frame = requestAnimationFrame(loop);
     };
 
     frame = requestAnimationFrame(loop);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-    };
-  }, [stageSize, logoReady]);
+    return () => cancelAnimationFrame(frame);
+  }, [stageSize]);
 
   function hitTest(clientX: number, clientY: number): NightBuildingHitRegion | null {
     const canvas = canvasRef.current;
@@ -172,8 +147,7 @@ export function MidnightStage({
     const rect = canvas.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
-    const ranked = [...hitRegionsRef.current].sort((a, b) => b.depth - a.depth);
-    for (const region of ranked) {
+    for (const region of hitRegionsRef.current) {
       if (pointInPolygon(x, y, region.polygon)) return region;
     }
     return null;
@@ -184,13 +158,7 @@ export function MidnightStage({
     const nextId = hit?.id ?? null;
     if (hoveredIdRef.current !== nextId) {
       hoveredIdRef.current = nextId;
-      setHoverSnap(
-        hit
-          ? { id: hit.id, building: hit.building, anchor: hit.anchor }
-          : null,
-      );
-    } else if (hit && hoverSnap) {
-      setHoverSnap({ id: hit.id, building: hit.building, anchor: hit.anchor });
+      setHoverSnap(hit);
     }
   }
 
@@ -225,9 +193,9 @@ export function MidnightStage({
         onPointerDown={onPointerDown}
       />
 
-      {hoverSnap ? (
+      {hoverSnap && hovered ? (
         <MidnightHoverCard
-          building={hoverSnap.building}
+          building={hovered}
           rainCleared={rainClearedFor(uncoveredIds, hoverSnap.id, hoverSnap.id)}
           uncovered={isUncovered(uncoveredIds, hoverSnap.id)}
           anchor={hoverSnap.anchor}
