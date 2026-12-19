@@ -1,21 +1,33 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { TrbLogo } from "./components/TrbLogo";
 import { campus, networks, type Network } from "./config/perf";
-import { BittensorView } from "./views/BittensorView";
+import type { LiveMeta } from "./components/Header";
+import type { ThemeMode } from "./data/types";
 
-export function NetworkPanel({ active }: { active: Network }) {
+const BittensorView = lazy(() => import("./views/BittensorView").then(m => ({ default: m.BittensorView })));
+const BitcoinView = lazy(() => import("./views/BitcoinView"));
+const CardanoView = lazy(() => import("./views/CardanoView"));
+const MidnightView = lazy(() => import("./views/MidnightView"));
+const HeaderActions = lazy(() => import("./components/Header"));
+
+export function App({ initial = campus }: { initial?: Network }) {
+  const [active, setActive] = useState<Network>(initial);
+  const [theme, setTheme] = useState<ThemeMode>("night");
+  const [meta, setMeta] = useState<LiveMeta | null>(null);
+  const isCampus = active.id === campus.id;
+
+  function select(network: Network) {
+    if (network === active) return;
+    setMeta(null);
+    setActive(network);
+  }
+
+  useEffect(() => {
+    document.title = `Crypto Visualiser — ${active.name === "Ouroboros" ? "" : active.name + " "}${active.scene}`;
+  }, [active]);
+
   return (
-    <main role="tabpanel" id={`view-panel-${active.id}`} aria-labelledby={`view-tab-${active.id}`}>
-      {active === campus ? <BittensorView /> : <p role="status">Disabled for performance testing</p>}
-    </main>
-  );
-}
-
-export function App() {
-  const [active, select] = useState<Network>(campus);
-
-  return (
-    <div className="visualiser">
+    <div className={isCampus ? "visualiser" : "bsc-shell"} data-theme={isCampus ? undefined : theme}>
       <header>
         <div className="brand"><TrbLogo /> Crypto Visualiser</div>
         <nav role="tablist" aria-label="Network visualisers">
@@ -35,9 +47,27 @@ export function App() {
             </button>
           ))}
         </nav>
-        <span className="demo-mode"><i />Demo mode</span>
+        {isCampus ? <span className="demo-mode"><i />Demo mode</span> : (
+          <Suspense fallback={null}>
+            <HeaderActions active={active} theme={theme} meta={meta}
+              onToggleTheme={() => setTheme(current => current === "night" ? "day" : "night")} />
+          </Suspense>
+        )}
       </header>
-      <NetworkPanel active={active} />
+      {/* A fresh boundary unmounts the previous scene even while the next chunk is loading. */}
+      <Suspense key={active.id} fallback={<main aria-busy="true" aria-label={active.scene} />}>
+        {active.id === "bittensor-research-campus" ? (
+          <main role="tabpanel" id={`view-panel-${active.id}`} aria-labelledby={`view-tab-${active.id}`}>
+            <BittensorView />
+          </main>
+        ) : active.id === "bitcoin-settlement-city" ? (
+          <BitcoinView theme={theme} onLiveMeta={setMeta} />
+        ) : active.id === "ouroboros-city" ? (
+          <CardanoView theme={theme} onLiveMeta={setMeta} />
+        ) : (
+          <MidnightView onLiveMeta={setMeta} />
+        )}
+      </Suspense>
     </div>
   );
 }

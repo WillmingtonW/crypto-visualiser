@@ -1,21 +1,32 @@
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { App, NetworkPanel } from "../App";
-import { networks } from "./perf";
+import { App } from "../App";
+import { networks, type Network } from "./perf";
 
-describe("Research Campus performance build", () => {
-  it("opens Bittensor with all four tabs selectable", () => {
-    const html = renderToStaticMarkup(createElement(App));
+async function render(initial?: Network) {
+  const stream = await renderToReadableStream(createElement(App, { initial }));
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
+describe("Network routing", () => {
+  it("opens Bittensor with all four tabs selectable", async () => {
+    const html = await render();
     expect(html).toContain('id="view-panel-bittensor-research-campus"');
     expect(html).toContain("Research Campus");
     expect(html.match(/role="tab"/g)).toHaveLength(4);
-    expect(html).not.toContain("Disabled for performance testing");
+    expect(html).not.toContain("bsc-header-actions");
   });
 
-  it.each(networks.slice(1))("renders only the static notice for $name", (active) => {
-    const html = renderToStaticMarkup(createElement(NetworkPanel, { active }));
-    expect(html).toMatch(/><p role="status">Disabled for performance testing<\/p><\/main>$/);
-    expect(html).not.toContain("canvas");
+  it.each(networks.slice(1))("renders only $name with active controls", async (active) => {
+    const html = await render(active);
+    expect(html).toContain(`id="view-panel-${active.id}"`);
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(1);
+    expect(html).toContain("bsc-canvas");
+    expect(html).toContain("bsc-header-actions");
+    expect(html).toContain("Refresh");
+    expect(html).toContain("Switch to day lighting");
+    expect(html.includes("Watch a real transaction")).toBe(active.name !== "Midnight");
   });
 });

@@ -1,4 +1,4 @@
-// Metadata only: inactive scenes must not enter the performance build's import graph.
+// Metadata only. The shell imports a scene and its hooks when its tab is selected.
 export const networks = [
   { id: "bittensor-research-campus", name: "Bittensor", scene: "Research Campus" },
   { id: "bitcoin-settlement-city", name: "Bitcoin", scene: "Settlement City" },

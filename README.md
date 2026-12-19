@@ -1,6 +1,6 @@
 # Crypto Visualiser
 
-Crypto Visualiser for **The Real Business (TRB)**. This branch isolates Bittensor for performance testing. The other three network tabs are selectable, but render only a static notice. Their previous implementations are preserved outside the app's import graph.
+Crypto Visualiser for **The Real Business (TRB)** starts on Bittensor. Select a tab or use the arrow keys in the tab bar to change networks. Only the selected scene loads and runs. Switching away stops its animation, data and watch sessions. Live controls reflect the current network only.
 
 ## Bittensor — Research Campus (demo)
 
@@ -8,7 +8,9 @@ Eight simulated subnet labs surround the TAO hub. Larger, taller labs with brigh
 
 Use the zoom controls and drag the enlarged map to look around. The pause button stops walking, network pulses and hub motion; reduced-motion users start paused. The campus uses a cached architectural canvas and a separate motion canvas capped near 30 fps. Switching tabs unmounts both and cancels animation.
 
-The sections below describe the **inactive** live implementations, not functionality available during the Bittensor test.
+## Midnight — Night District (demo)
+
+Select a building or the central plaza to clear precipitation and inspect its data. The demo generates local snapshots and supports manual refresh. The Night mark appears only when its plaza is uncovered.
 
 ## Bitcoin Settlement City
 
@@ -27,7 +29,7 @@ Data sources (public, no API keys):
 
 Cardano has no public mempool feed, so a watched transaction appears once a block includes it, then a copper marker orbits the ring and lands on that block's building.
 
-## Watch a real transaction and support (both tabs)
+## Watch a real transaction and support (Bitcoin and Cardano)
 
 The footer holds a discreet **Watch & support** control. Paste a txid or address to watch it (Bitcoin: mempool.space REST and WebSocket; Cardano: see above). The watched transaction is a Bright Copper (`#E07A3A`) truck or ring marker with a floating data card, and settles back into the city after confirmation. Voluntary support addresses (placeholders) live in `src/config/support.ts`.
 

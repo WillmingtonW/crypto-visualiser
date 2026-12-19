@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CityStage } from "../components/CityStage";
+import type { LiveMeta } from "../components/Header";
 import { SupportFooter } from "../components/SupportFooter";
 import { TelemetrySidebar } from "../components/TelemetrySidebar";
 import { SUPPORT_CONFIG } from "../config/support";
@@ -10,14 +11,22 @@ import { useMempoolLive } from "../hooks/useMempoolLive";
 const BITCOIN_WATCH_BLURB =
   "Paste a transaction id or address and watch a real transaction move through the city as a copper truck, from the mempool queue to a confirmed block. Read-only, no accounts.";
 
-/**
- * Full Bitcoin Settlement City tab. Const-folded out when PERF_TEST_ONLY_MIDNIGHT is true.
- */
-export function BitcoinView({ theme }: { theme: ThemeMode }) {
+export function BitcoinView({
+  theme, onLiveMeta,
+}: { theme: ThemeMode; onLiveMeta: (meta: LiveMeta) => void }) {
   const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
   const live = useMempoolLive();
   const tipHeight = live.blocks[0]?.height ?? null;
   const btcWatch = useBitcoinWatch(tipHeight);
+
+  useEffect(() => {
+    onLiveMeta({
+      tipHeight,
+      connection: live.connection,
+      refreshing: live.refreshing,
+      refresh: live.refresh,
+    });
+  }, [tipHeight, live.connection, live.refreshing, live.refresh, onLiveMeta]);
 
   return (
     <>

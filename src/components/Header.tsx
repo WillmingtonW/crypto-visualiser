@@ -1,29 +1,21 @@
 import type { ConnectionState, ThemeMode } from "../data/types";
+import type { Network } from "../config/perf";
 import { formatHeight } from "../utils/format";
-import { MoonIcon, RefreshIcon, SunIcon, TrbLogo } from "./TrbLogo";
+import { MoonIcon, RefreshIcon, SunIcon } from "./TrbLogo";
+import "../styles/app.css";
 
-export interface CryptoViewTab {
-  id: string;
-  symbol: string;
-  label: string;
-  network: string;
-  accent?: "btc" | "teal";
+export interface LiveMeta {
+  tipHeight: number | null;
+  connection: ConnectionState;
+  refreshing: boolean;
+  refresh: () => void;
 }
 
 interface HeaderProps {
-  views: readonly CryptoViewTab[];
-  activeViewId: string;
-  onSelectView: (viewId: string) => void;
-  tipHeight: number | null;
-  connection: ConnectionState;
+  active: Network;
   theme: ThemeMode;
-  refreshing: boolean;
+  meta: LiveMeta | null;
   onToggleTheme: () => void;
-  onRefresh: () => void;
-  /** Per-network wording; defaults describe Bitcoin / mempool.space. */
-  tipTitle?: string;
-  refreshLabel?: string;
-  restLabel?: string;
 }
 
 const CONNECTION_LABELS: Record<ConnectionState, string> = {
@@ -33,111 +25,54 @@ const CONNECTION_LABELS: Record<ConnectionState, string> = {
   error: "OFFLINE",
 };
 
-export function Header({
-  views,
-  activeViewId,
-  onSelectView,
-  tipHeight,
-  connection,
-  theme,
-  refreshing,
-  onToggleTheme,
-  onRefresh,
-  tipTitle = "Latest confirmed Bitcoin block height",
-  refreshLabel = "Refresh live mempool.space data",
-  restLabel,
-}: HeaderProps) {
+export default function HeaderActions({ active, meta, theme, onToggleTheme }: HeaderProps) {
+  const { tipHeight = null, connection = "connecting", refreshing = false } = meta ?? {};
+  const demo = active.name === "Midnight";
+  const cardano = active.name === "Ouroboros";
+  const restLabel = demo ? "DEMO SIM" : cardano ? "LIVE API" : "LIVE REST";
+  const tipTitle = demo ? "Latest Night District demo block height"
+    : `Latest confirmed ${cardano ? "Cardano" : "Bitcoin"} block height`;
+  const refreshLabel = demo ? "Refresh Night District demo data"
+    : `Refresh live ${cardano ? "Cardano" : "mempool.space"} data`;
+
   return (
-    <header className="bsc-header">
-      <div className="bsc-header-left">
-        <div className="bsc-brand">
-          <TrbLogo />
-          <div className="bsc-brand-copy">
-            <div className="bsc-brand-eyebrow">
-              <span>THE REAL BUSINESS</span>
-            </div>
-            <h1 className="bsc-title">Crypto Visualiser</h1>
-          </div>
+    <div className="bsc-header-actions">
+      {tipHeight !== null ? (
+        <div
+          className={`bsc-tip-chip${active.name !== "Bitcoin" ? " is-teal" : ""}`}
+          title={tipTitle}
+        >
+          <span className="bsc-tip-chip-label">TIP</span>
+          <span className="bsc-tip-chip-value">{formatHeight(tipHeight)}</span>
         </div>
+      ) : null}
 
-        <nav className="bsc-view-tabs" role="tablist" aria-label="Network visualisers">
-          {views.map((view) => {
-            const selected = view.id === activeViewId;
-            return (
-              <button
-                key={view.id}
-                type="button"
-                role="tab"
-                id={`view-tab-${view.id}`}
-                aria-selected={selected}
-                aria-controls={`view-panel-${view.id}`}
-                className={selected ? "bsc-view-tab is-active" : "bsc-view-tab"}
-                onClick={() => onSelectView(view.id)}
-              >
-                <span
-                  className={
-                    view.accent === "btc"
-                      ? "bsc-view-symbol is-btc"
-                      : "bsc-view-symbol"
-                  }
-                  aria-hidden="true"
-                >
-                  {view.symbol}
-                </span>
-                <span className="bsc-view-label">{view.label}</span>
-                <span
-                  className={
-                    view.accent === "btc"
-                      ? "bsc-mainnet-pill"
-                      : "bsc-network-pill"
-                  }
-                >
-                  {view.network}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+      <div className={`bsc-status-pill bsc-status-${connection}`} role="status">
+        <span className="bsc-status-dot" aria-hidden="true" />
+        <span>{connection === "rest" ? restLabel : CONNECTION_LABELS[connection]}</span>
       </div>
 
-      <div className="bsc-header-actions">
-        {tipHeight !== null ? (
-          <div
-            className={`bsc-tip-chip${views.find((view) => view.id === activeViewId)?.accent === "teal" ? " is-teal" : ""}`}
-            title={tipTitle}
-          >
-            <span className="bsc-tip-chip-label">TIP</span>
-            <span className="bsc-tip-chip-value">{formatHeight(tipHeight)}</span>
-          </div>
-        ) : null}
+      <button
+        type="button"
+        className="bsc-btn"
+        onClick={onToggleTheme}
+        aria-label={`Switch to ${theme === "night" ? "day" : "night"} lighting`}
+        title={`Switch to ${theme === "night" ? "Day" : "Night"} mode`}
+      >
+        {theme === "night" ? <SunIcon /> : <MoonIcon />}
+        <span>{theme === "night" ? "Day" : "Night"}</span>
+      </button>
 
-        <div className={`bsc-status-pill bsc-status-${connection}`} role="status">
-          <span className="bsc-status-dot" aria-hidden="true" />
-          <span>{connection === "rest" && restLabel ? restLabel : CONNECTION_LABELS[connection]}</span>
-        </div>
-
-        <button
-          type="button"
-          className="bsc-btn"
-          onClick={onToggleTheme}
-          aria-label={`Switch to ${theme === "night" ? "day" : "night"} lighting`}
-          title={`Switch to ${theme === "night" ? "Day" : "Night"} mode`}
-        >
-          {theme === "night" ? <SunIcon /> : <MoonIcon />}
-          <span>{theme === "night" ? "Day" : "Night"}</span>
-        </button>
-
-        <button
-          type="button"
-          className="bsc-btn bsc-btn-accent"
-          onClick={onRefresh}
-          disabled={refreshing}
-          aria-label={refreshLabel}
-        >
-          <RefreshIcon spinning={refreshing} />
-          <span>{refreshing ? "Syncing" : "Refresh"}</span>
-        </button>
-      </div>
-    </header>
+      <button
+        type="button"
+        className="bsc-btn bsc-btn-accent"
+        onClick={meta?.refresh}
+        disabled={!meta || refreshing}
+        aria-label={refreshLabel}
+      >
+        <RefreshIcon spinning={refreshing} />
+        <span>{refreshing ? "Syncing" : "Refresh"}</span>
+      </button>
+    </div>
   );
 }

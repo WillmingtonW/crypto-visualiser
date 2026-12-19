@@ -18,9 +18,6 @@ export interface CardanoLiveMeta {
   refresh: () => void;
 }
 
-/**
- * Full Ouroboros City tab. Const-folded out when PERF_TEST_ONLY_MIDNIGHT is true.
- */
 export function CardanoView({
   theme,
   onLiveMeta,

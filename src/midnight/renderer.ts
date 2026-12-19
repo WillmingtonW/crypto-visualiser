@@ -9,7 +9,7 @@ import {
   type IsoCamera,
   type WorldBounds,
 } from "../city/projection";
-import { drawIsoPrism, drawPolygon } from "../city/renderer";
+import { drawIsoPrism, drawPolygon } from "../city/primitives";
 import type { ScreenPoint } from "../city/types";
 import {
   DISTRICT_COLS,

@@ -9,10 +9,6 @@ interface MidnightViewProps {
   onLiveMeta: (meta: NightLiveMeta) => void;
 }
 
-/**
- * Midnight — Night District tab body.
- * Lazy-loaded from App so Bitcoin / Cardano modules stay const-folded out under PERF_TEST.
- */
 export default function MidnightView({ onLiveMeta }: MidnightViewProps) {
   const live = useNightDemo(true);
   const [uncoveredIds, setUncoveredIds] = useState(() => createUncoveredSet());
