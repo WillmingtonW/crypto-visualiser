@@ -101,27 +101,34 @@ export function BittensorView() {
     };
   }
   return (
-    <div ref={area} className="campus">
+    <div ref={area} className="campus"
+      onPointerDown={(e) => {
+        if (view.zoom === 1 || !e.isPrimary || !(e.target as Element).closest(".map, .target")) return;
+        drag.current = [e.clientX - view.x, e.clientY - view.y];
+      }}
+      onPointerMove={(e) => {
+        if (!drag.current || !e.isPrimary || !e.buttons) return;
+        const x = e.clientX - drag.current[0];
+        const y = e.clientY - drag.current[1];
+        // Capture only after moving, so a tap on a zoomed lab still selects it.
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
+          if (Math.hypot(x - view.x, y - view.y) < 5) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dismiss();
+        }
+        setView({
+          zoom: view.zoom,
+          x: clamp(x, (view.zoom - 1) * width / 2),
+          y: clamp(y, (view.zoom - 1) * height / 2),
+        });
+      }}
+      onPointerUp={() => { drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}>
       {width > 0 && height > 0 && <>
         <div className="map" style={{
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
           cursor: view.zoom > 1 ? "grab" : "default",
-        }}
-          onPointerDown={(e) => {
-            dismiss();
-            if (view.zoom === 1) return;
-            drag.current = [e.clientX - view.x, e.clientY - view.y];
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            if (!drag.current) return;
-            setView({
-              zoom: view.zoom,
-              x: clamp(e.clientX - drag.current[0], (view.zoom - 1) * width / 2),
-              y: clamp(e.clientY - drag.current[1], (view.zoom - 1) * height / 2),
-            });
-          }}
-          onLostPointerCapture={() => { drag.current = null; }}>
+        }} onPointerDown={dismiss}>
           <CampusStage camera={camera} paused={paused} />
         </div>
         <div className="vignette" />
