@@ -1,8 +1,16 @@
 # Crypto Visualiser
 
-Live network visualiser shell built for **The Real Business (TRB)**, designed to host multiple crypto visualisers under top-level tabs—with **Bitcoin Settlement City** as the first tab and **Ouroboros City** (Cardano) as the second.
+Crypto Visualiser for **The Real Business (TRB)**. This branch isolates Bittensor for performance testing. The other three network tabs are selectable, but render only a static notice. Their previous implementations are preserved outside the app's import graph.
 
-## Bitcoin Settlement City (Active Tab)
+## Bittensor — Research Campus (demo)
+
+Eight simulated subnet labs surround the TAO hub. Larger, taller labs with brighter edge lighting indicate higher relative performance: green is high (90–100), teal is steady (65–89), and copper is low (below 65). Hover or focus a lab to inspect its score, rank and emission share. Select it to pin the card, or select the hub for network status. Escape, a second selection or clicking the ground closes the card. Scores, emission shares and network status are illustrative, not live measurements. No wallet or API is used.
+
+Use the zoom controls and drag the enlarged map to look around. The pause button stops walking, network pulses and hub motion; reduced-motion users start paused. The campus uses a cached architectural canvas and a separate motion canvas capped near 30 fps. Switching tabs unmounts both and cancels animation.
+
+The sections below describe the **inactive** live implementations, not functionality available during the Bittensor test.
+
+## Bitcoin Settlement City
 
 Confirmed Bitcoin blocks rise as industrial towers along an axonometric city district—with the newest blocks closest to the camera—while unconfirmed mempool transactions roll along a dual-lane highway as cargo trucks queuing at the Settlement Gate.
 

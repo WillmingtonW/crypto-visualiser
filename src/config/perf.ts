@@ -1,12 +1,10 @@
-/**
- * Temporary performance-testing switch.
- *
- * When true, only the Midnight — Night District tab mounts its scene, demo
- * data, and stage canvas. Bitcoin Settlement City and Ouroboros City keep
- * their nav entries but show a static "Tab disabled for performance testing"
- * card and start no canvas, backdrop, animation, or network work.
- *
- * Flip to `false` to restore the full tab set (and re-enable lazy Bitcoin /
- * Cardano view chunks).
- */
-export const PERF_TEST_ONLY_MIDNIGHT = true;
+// Metadata only: inactive scenes must not enter the performance build's import graph.
+export const networks = [
+  { id: "bittensor-research-campus", name: "Bittensor", scene: "Research Campus" },
+  { id: "bitcoin-settlement-city", name: "Bitcoin", scene: "Settlement City" },
+  { id: "ouroboros-city", name: "Ouroboros", scene: "Ouroboros City" },
+  { id: "midnight-night-district", name: "Midnight", scene: "Night District" },
+] as const;
+
+export const campus = networks[0];
+export type Network = (typeof networks)[number];

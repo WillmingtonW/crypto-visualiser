@@ -1,23 +1,21 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PERF_TEST_ONLY_MIDNIGHT } from "./perf";
-import { __PERF_TEST_ONLY_MIDNIGHT, __PERF_TEST_VIEWS } from "../App";
+import { App, NetworkPanel } from "../App";
+import { networks } from "./perf";
 
-describe("PERF_TEST_ONLY_MIDNIGHT tab gating", () => {
-  it("defaults to Midnight-only performance mode", () => {
-    expect(PERF_TEST_ONLY_MIDNIGHT).toBe(true);
-    expect(__PERF_TEST_ONLY_MIDNIGHT).toBe(true);
+describe("Research Campus performance build", () => {
+  it("opens Bittensor with all four tabs selectable", () => {
+    const html = renderToStaticMarkup(createElement(App));
+    expect(html).toContain('id="view-panel-bittensor-research-campus"');
+    expect(html).toContain("Research Campus");
+    expect(html.match(/role="tab"/g)).toHaveLength(4);
+    expect(html).not.toContain("Disabled for performance testing");
   });
 
-  it("keeps all three tabs selectable in the registry", () => {
-    const ids = __PERF_TEST_VIEWS.map((v) => v.id);
-    expect(ids).toEqual([
-      "midnight-night-district",
-      "bitcoin-settlement-city",
-      "ouroboros-city",
-    ]);
-  });
-
-  it("lists Midnight first so the default active view is Night District", () => {
-    expect(__PERF_TEST_VIEWS[0]?.id).toBe("midnight-night-district");
+  it.each(networks.slice(1))("renders only the static notice for $name", (active) => {
+    const html = renderToStaticMarkup(createElement(NetworkPanel, { active }));
+    expect(html).toMatch(/><p role="status">Disabled for performance testing<\/p><\/main>$/);
+    expect(html).not.toContain("canvas");
   });
 });
