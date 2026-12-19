@@ -16,21 +16,26 @@ function tree(p: Paint, x: number, y: number, size: number) {
 }
 
 function lamp(p: Paint, x: number, y: number) {
-  p.glow(x, y, 31, "#BCDCD541", 0.55);
-  p.rect(x - 1, y - 16, 2.4, 16, "#080F11");
-  p.rect(x, y - 16, 0.8, 16, "#819599");
-  p.beacon(x, y - 16, "#B9DCD4", 1.6);
-  p.glow(x, y + 4, 1.7, "#BADADC7A", 6);
+  p.glow(x, y, 35, "#AFEEE864", 0.55);
+  p.rect(x - 1, y - 20, 2.4, 20, "#080F11");
+  p.rect(x, y - 20, 0.8, 20, "#819599");
+  p.beacon(x, y - 20, "#D3FCF7", 1.9);
+  p.glow(x, y + 7, 3, "#BADADC9A", 5);
+  for (let j = 1; j < 12; j += 2) {
+    const length = p.random() * 5;
+    p.rect(x - length, y + j, length * 2, 0.7, "#B3DEDC55");
+  }
+}
+
+function grove(p: Paint) {
+  for (let i = 0; i < 13; i++) {
+    const x = p.random() * 98 - 49;
+    tree(p, x, (p.random() - 0.5) * (60 - Math.abs(x)), 5 + p.random() * 7);
+  }
 }
 
 function outerBlock(p: Paint) {
-  if (p.random() < 0.38) {
-    for (let i = 0; i < 13; i++) {
-      const x = p.random() * 98 - 49;
-      tree(p, x, (p.random() - 0.5) * (60 - Math.abs(x)), 5 + p.random() * 8);
-    }
-    return;
-  }
+  if (p.random() < 0.38) return grove(p);
   const w = 34 + p.random() * 25;
   const n = 1 + Math.floor(p.random() * 4);
   for (let j = 0; j < n; j++) {
@@ -40,6 +45,24 @@ function outerBlock(p: Paint) {
   if (p.random() > 0.7) {
     p.rect(-10, -n * 11 - 32, 1, 27, "#687477");
     p.beacon(-10, -n * 11 - 32, "#B97F50");
+  }
+}
+
+// Low reflecting gardens border the two foreground boulevards. No background
+// tower should project in front of a car or walker on the animation layer.
+function garden(p: Paint, rise: number) {
+  if (p.random() < 0.45) return grove(p);
+  const d = rise * 0.44;
+  p.oval(0, 0, 51, d, "#102023", "#3A5255");
+  p.oval(0, 0, 44, d * 0.82, "#0A161B", "#1B3438");
+  for (let i = 0; i < 14; i++) {
+    const a = p.random() * Math.PI * 2;
+    p.rect(Math.cos(a) * 27, Math.sin(a) * d * 0.6, p.random() * 10, 0.7, "#9EE9E643");
+  }
+  for (const side of [-1, 1]) {
+    tree(p, 34 * side, 0, 7);
+    tree(p, 44 * side, 5, 5);
+    lamp(p, side * 22, d);
   }
 }
 
@@ -57,9 +80,9 @@ export function streets(p: Paint, camera: Layout) {
       [project(a, -extent), project(a, extent)],
       [project(-extent, a), project(extent, a)],
     ]) {
-      p.line(road, "#1A2429", 24);
+      p.line(road, "#1B282E", 24);
       p.ctx.setLineDash([7, 12]);
-      p.line(road, "#66818566", 1.15);
+      p.line(road, "#8A9D9E88", 1.25);
       p.ctx.setLineDash([]);
     }
   }
@@ -79,11 +102,13 @@ export function streets(p: Paint, camera: Layout) {
         const d = r * rise / 100;
         return [[-r, -5], [-9, -d], [9, -d], [r, -5], [r, 5], [9, d], [-9, d], [-r, 5]];
       };
-      p.polygon(curb(74), "#0D1418", local ? "#3D535A" : "#253034", 1.3);
-      p.polygon(curb(69), local ? "#222E33" : "#151E22", "#364549");
+      p.polygon(curb(74), "#0D1418", local ? "#597175" : "#253034", 1.3);
+      p.polygon(curb(69), local ? "#2D4145" : "#151E22", "#364549");
       p.polygon(curb(60), "#131C20", "#0F171988");
       if (!local) {
-        outerBlock(p);
+        if ((col === DISTRICT_COLS && row >= -1 && row <= DISTRICT_ROWS) ||
+            (row === DISTRICT_ROWS && col >= -1 && col <= DISTRICT_COLS)) garden(p, rise);
+        else outerBlock(p);
         return;
       }
       if ((row + col) % 2 === 0) {
@@ -97,8 +122,8 @@ export function streets(p: Paint, camera: Layout) {
       }
       if (!plaza) {
         const side = (row + col) % 2 ? 1 : -1;
-        for (let i = 0; i < 3; i++) tree(p, side * (61 - i * 10), 1 + i * rise * 0.1, 4 + p.random() * 3.5);
-        lamp(p, -side * 57, 9);
+        for (let i = 0; i < 3; i++) tree(p, side * (64 - i * 11), 1 + i * rise * 0.1, 6 + p.random() * 4.5);
+        lamp(p, -side * 60, 9);
         p.oval(3, 4, 51, 25, "#04090EA8");
       }
     });
@@ -106,7 +131,7 @@ export function streets(p: Paint, camera: Layout) {
   // Recede into graphite around the playable blocks, not a detached slab.
   const shade = p.ctx.createRadialGradient(0, 0, 95, 0, 0, 800);
   shade.addColorStop(0, "#0D0D0D00");
-  shade.addColorStop(0.6, "#0D0D0D44");
-  shade.addColorStop(1, "#0D0D0DC9");
+  shade.addColorStop(0.58, "#0D0D0D65");
+  shade.addColorStop(1, "#0D0D0DE6");
   p.rect(left, top, w, h, shade);
 }

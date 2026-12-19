@@ -67,7 +67,7 @@ function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame) {
 export function createNightDistrict(canvas: HTMLCanvasElement, width: number, height: number) {
   const camera = districtLayout(width, height);
   const { scale, origin } = camera;
-  const density = Math.min(2, window.devicePixelRatio || 1);
+  const density = Math.min(2, Math.max(1.4, window.devicePixelRatio || 1));
   canvas.width = Math.round(width * density);
   canvas.height = Math.round(height * density);
   const ctx = canvas.getContext("2d")!;
@@ -112,7 +112,7 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
         const pool = poolFor(plot, strength);
         pools.push(pool);
         ctx.globalAlpha = strength;
-        p.glow(x, pool.y, pool.rx * 1.75, "#63EBD952", pool.ry / pool.rx);
+        p.glow(x, pool.y, pool.rx * 1.75, "#63EBD972", pool.ry / pool.rx);
         p.glow(x, y + 8, pool.rx * 1.35, "#54F5DCCB", 0.56);
         p.glow(x, y + 43, 14, "#80EDDD53", 2.9);
         ctx.globalAlpha = 1;
@@ -129,11 +129,7 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
       }
       while (next < actors.length) actors[next++].draw(p);
       drawDust(p, byId, frame);
-      ctx.translate(-origin[0] / scale, -origin[1] / scale);
-      const screenPools = pools.map(pool => ({
-        ...pool, x: pool.x + origin[0] / scale, y: pool.y + origin[1] / scale,
-      }));
-      drawRain(p, width / scale, height / scale, frame.nowMs, screenPools);
+      drawRain(p, camera, frame.nowMs, pools);
     }
     return { regions, draw };
   };

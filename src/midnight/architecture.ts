@@ -50,15 +50,18 @@ export function plaza(p: Paint, lit: boolean) {
 
 export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
   const { seed, neonEdge } = building;
-  const roof = lit ? "#527474" : "#2D3B43";
-  const rim = lit ? "#98D3C8" : "#51646C";
+  const roof = lit ? "#628783" : "#324650";
+  const rim = lit ? "#B6ECE4" : "#627E86";
   const face = lit ? "#224143" : "#14202A";
   const trim = seed % 7 === 0 ? green : teal;
-  const edge = lit ? trim : neonEdge ? trim + "B3" : "#496166";
-  const panes = lit ? "#6CF4DF" : "#488887";
+  const edge = lit ? trim : neonEdge ? trim + "CB" : "#547176";
+  const panes = lit ? "#9EFFEB" : "#60A4A3";
   const variant = seed % 6;
   const base = -10;
   const height = h + base;
+  // The paint stream resets per cached sprite. Offset the first window
+  // per block but keep the same panes occupied across lighting variants.
+  for (let i = 0; i < seed % 97; i++) p.random();
 
   // Recessed lobby with a projecting canopy and lit transom.
   p.block(w + 7, 25, 1, 5, roof, black, rim, 0.2);
@@ -67,14 +70,34 @@ export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
   for (let j = -6; j <= 6; j += 4) p.rect(j - 1, 10, 2.6, 8, panes);
   p.rect(-11, 10, 22, 2, edge);
   steps(p, 18, 8, 4);
-  p.glow(0, 21, 24, lit ? "#50FFE983" : "#48B5A039", 0.44);
+  p.glow(0, 21, 30, lit ? "#50FFE983" : "#48B5A04D", 0.44);
 
   function storey(y: number, width: number, depth: number, size: number, cut: number) {
     p.block(width, depth, y, size, roof, face, "#080E14", cut, panes);
     p.block(width + 1, depth + 1, y - size + 2, 2.5, roof, black, rim, cut);
   }
 
-  if (variant === 2) {
+  if (variant === 4 && height < 40) {
+    // Glass winter gardens along the low southern edge.
+    const y = -h + 13;
+    storey(base, w * 0.9, 17, base - y, 0.46);
+    const glass = p.ctx.createRadialGradient(-8, y - 14, 0, 0, y, 26);
+    glass.addColorStop(0, lit ? "#80D9BD" : "#386961");
+    glass.addColorStop(1, "#0B1B22");
+    p.oval(0, y, 24, 11, glass, edge, 1.5);
+    p.ctx.beginPath();
+    p.ctx.ellipse(0, y, 24, 19, 0, Math.PI, Math.PI * 2);
+    p.ctx.fillStyle = glass;
+    p.ctx.fill();
+    for (const r of [9, 17, 24]) {
+      p.ctx.beginPath();
+      p.ctx.ellipse(0, y, r, 19, 0, Math.PI, Math.PI * 2);
+      p.ctx.ellipse(0, y, r, 11, 0, 0, Math.PI);
+      p.ctx.strokeStyle = rim;
+      p.ctx.lineWidth = 1;
+      p.ctx.stroke();
+    }
+  } else if (variant === 2) {
     // Fluted roundhouse with concentric skylights.
     const r = w * 0.83;
     const wall = p.ctx.createLinearGradient(-r, 0, r, 0);
@@ -97,6 +120,12 @@ export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
     p.oval(0, -h, r, 17, roof, edge, 1.5);
     p.oval(0, -h, r - 6, 13, black, rim);
     p.oval(0, -h, r - 12, 10, face, edge);
+    for (let j = 0; j < 16; j++) {
+      const a = j * Math.PI / 8;
+      p.line([[(r - 11) * Math.cos(a), -h + 10 * Math.sin(a)],
+        [(r - 7) * Math.cos(a), -h + 13 * Math.sin(a)]], rim, 1.2);
+    }
+    p.oval(0, -h - 2, r * 0.38, 6, roof, black, 2);
   } else if (variant === 4) {
     // Split residential slabs and a glazed skywalk.
     for (const side of [-1, 1]) {
@@ -108,6 +137,7 @@ export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
       });
     }
     p.block(w * 0.38, 6, base - height * 0.28, 9, roof, black, edge, 0.7, panes);
+    p.line([[-12, base - height * 0.28 - 2], [12, base - height * 0.28 - 2]], trim, 1.5);
   } else if (variant === 1 || variant === 3) {
     // Vertical glass fins, offset penthouse and a thin illuminated cornice.
     const cut = variant === 1 ? 0.17 : 0.54;
@@ -141,8 +171,10 @@ export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
     for (let x = -7; x <= 7; x += 3) p.rect(x, -h - 7, 1.5, 6, black);
   }
   if (neonEdge && h > 48) {
-    p.rect(-12, -h - 21, 1.2, 22, rim);
-    p.rect(-14, -h - 10, 5, 1.5, rim);
-    p.beacon(-11.5, -h - 21, trim, 1.45);
+    const x = variant === 4 ? -w * 0.51 : -12;
+    p.rect(x - 2, -h - 9, 5, 8, black);
+    p.rect(x, -h - 22, 1.2, 19, rim);
+    p.rect(x - 2, -h - 12, 5, 1.5, rim);
+    p.beacon(x + 0.5, -h - 22, trim, 1.65);
   }
 }

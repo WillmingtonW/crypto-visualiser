@@ -51,7 +51,7 @@ export function MidnightStage({
   const hoveredIdRef = useRef<string | null>(null);
   const logoImageRef = useRef<CanvasImageSource | null>(null);
 
-  const [stageSize, setStageSize] = useState({ width: 960, height: 540 });
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
   const hovered = buildings.find(building => building.id === hoverSnap?.id);
 
@@ -82,7 +82,7 @@ export function MidnightStage({
     const el = containerRef.current;
     if (!el) return;
     const updateSize = () => {
-      const width = Math.max(1, el.clientWidth);
+      const width = el.clientWidth;
       const height = Math.max(240, el.clientHeight);
       setStageSize((prev) =>
         prev.width === width && prev.height === height ? prev : { width, height },
@@ -96,7 +96,9 @@ export function MidnightStage({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || stageSize.width < 100) return;
+    hoveredIdRef.current = null;
+    setHoverSnap(null);
     const snapshot = createNightDistrict(canvas, stageSize.width, stageSize.height);
     let current = sceneRef.current.buildings;
     let scene = snapshot(current);
@@ -106,6 +108,9 @@ export function MidnightStage({
     let vehicles = seedVehicles();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let clock = 0;
+    let lastScene: typeof sceneRef.current | null = null;
+    let lastHover: string | null = null;
+    let lastLogo: CanvasImageSource | null = null;
 
     let frame = 0;
     let last = performance.now();
@@ -113,6 +118,8 @@ export function MidnightStage({
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       if (now - last < 1000 / 30 - 1) return;
+      if (reduced.matches && lastScene === sceneRef.current &&
+          lastHover === hoveredIdRef.current && lastLogo === logoImageRef.current) return;
       const dt = Math.min(100, now - last);
       last = now;
       if (sceneRef.current.buildings !== current) {
@@ -127,13 +134,16 @@ export function MidnightStage({
         walkers = stepWalkers(walkers, dt);
         vehicles = stepVehicles(vehicles, dt);
       }
+      lastScene = sceneRef.current;
+      lastHover = hoveredIdRef.current;
+      lastLogo = logoImageRef.current;
       scene.draw({
         nowMs: clock,
         dust, walkers, vehicles,
-        uncoveredIds: sceneRef.current.uncoveredIds,
-        hoveredId: hoveredIdRef.current,
-        selectedId: sceneRef.current.selectedId,
-        logoImage: logoImageRef.current,
+        uncoveredIds: lastScene.uncoveredIds,
+        hoveredId: lastHover,
+        selectedId: lastScene.selectedId,
+        logoImage: lastLogo,
       });
     };
 

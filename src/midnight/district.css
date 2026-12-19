@@ -24,4 +24,17 @@
     font-size: clamp(9px, 2.8vw, 11px);
     padding-inline: 8px;
   }
+
+  .bsc-hover-card.is-midnight {
+    padding: 9px;
+  }
+
+  .bsc-hover-card.is-midnight .bsc-hover-grid {
+    margin: 5px 0;
+    row-gap: 5px;
+  }
+
+  .bsc-hover-card.is-midnight .bsc-hover-grid dd {
+    font-size: 11px;
+  }
 }
