@@ -1,5 +1,4 @@
-import type { Point } from "../bittensor/campus";
-import type { Paint } from "../bittensor/paint";
+import type { Paint, Point } from "../utils/paint";
 import { green, teal } from "./architecture";
 import { PLOT_PITCH } from "./demoData";
 import type { Layout } from "./district";

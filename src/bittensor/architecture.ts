@@ -1,5 +1,5 @@
 import { buildingScale, copper, performanceOf, teal, type Lab } from "./campus";
-import { dark, footprint, glass, Paint, rim, roof, steel } from "./paint";
+import { dark, footprint, glass, Paint, rim, roof, steel } from "../utils/paint";
 
 function aerial(p: Paint, x: number, y: number, height: number) {
   p.rect(x - 2, y - 5, 4, 7, dark);

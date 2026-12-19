@@ -1,5 +1,5 @@
 import { between, type Campus, copper, type Point, teal } from "./campus";
-import { Paint } from "./paint";
+import { Paint } from "../utils/paint";
 
 function walker(p: Paint, point: Point, phase: number, color: string) {
   const stride = Math.sin(phase * 6) * 2.2;

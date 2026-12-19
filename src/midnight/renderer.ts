@@ -1,4 +1,4 @@
-import { Paint } from "../bittensor/paint";
+import { Paint } from "../utils/paint";
 import { green, plaza, teal, tower } from "./architecture";
 import { districtLayout, plotFor, type Plot } from "./district";
 import { streets } from "./streets";

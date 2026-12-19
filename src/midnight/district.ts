@@ -1,4 +1,4 @@
-import type { Point } from "../bittensor/campus";
+import type { Point } from "../utils/paint";
 import { PLAZA_COL, PLAZA_ROW, PLOT_PITCH } from "./demoData";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "./types";
 

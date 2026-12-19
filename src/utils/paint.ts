@@ -1,4 +1,8 @@
-import { between, type Point } from "./campus";
+export type Point = [number, number];
+
+export function between([x, y]: Point, [u, v]: Point, t: number): Point {
+  return [x + t * (u - x), y + t * (v - y)];
+}
 
 type Ink = string | CanvasGradient;
 

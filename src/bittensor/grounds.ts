@@ -1,5 +1,5 @@
 import { between, type Campus, copper, labs, type Point, teal } from "./campus";
-import { dark, glass, Paint, roof, steel } from "./paint";
+import { dark, glass, Paint, roof, steel } from "../utils/paint";
 import { drawHub, drawLab } from "./architecture";
 
 const center: Point = [0, 0];

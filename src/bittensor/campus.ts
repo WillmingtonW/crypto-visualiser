@@ -1,3 +1,6 @@
+import type { Point } from "../utils/paint";
+export { between, type Point } from "../utils/paint";
+
 export const teal = "#00C9A7";
 export const green = "#76B900";
 export const copper = "#E07A3A";
@@ -15,7 +18,6 @@ export const labs = [
 ] as const;
 
 export type Lab = (typeof labs)[number];
-export type Point = [number, number];
 
 export function performanceOf(score: number) {
   if (score >= 90) return { color: green, tier: "High" };
@@ -33,10 +35,6 @@ export function targetSize(scale: number, lab?: Lab) {
   const top = (lab ? 126 : 168) * size;
   const width = Math.max(44, (lab ? 172 : 278) * size);
   return { width, height: Math.max(44, top + depth), depth, top };
-}
-
-export function between([x, y]: Point, [u, v]: Point, t: number): Point {
-  return [x + t * (u - x), y + t * (v - y)];
 }
 
 // Projection in screen-space world units. Reflow the eight spokes for portrait

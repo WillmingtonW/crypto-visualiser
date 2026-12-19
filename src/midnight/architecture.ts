@@ -1,4 +1,4 @@
-import { footprint, Paint } from "../bittensor/paint";
+import { footprint, Paint } from "../utils/paint";
 import type { Plot } from "./district";
 
 export const teal = "#00C9A7";

@@ -1,4 +1,4 @@
-import type { Paint } from "../bittensor/paint";
+import type { Paint } from "../utils/paint";
 import type { Layout, Plot } from "./district";
 
 export interface Pool {
