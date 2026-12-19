@@ -4,9 +4,8 @@ import { createRng, skylinePath, windowDots } from "./geometry";
 /** SVG scene for the Bitcoin tab: a hazy New York skyline with the Brooklyn Bridge across the river. */
 const W = 1600;
 const H = 414;
-/** The river line is lifted to 30% of the stage and the skyline scaled to fit, leaving room for the street district below. */
-const HORIZON_Y = 270;
-const SCENE_SCALE = 0.76;
+/** Keep the waterfront above the raised street grid, even on tall stages. */
+const HORIZON_Y = 176;
 const BRIDGE_TOWERS = [520, 1080] as const;
 const TOWER_TOP = 238;
 const DECK_Y = 396;
@@ -274,7 +273,7 @@ export function NewYorkScene() {
   }, []);
 
   return (
-    <svg className="bd-svg" viewBox={`0 0 ${W} 900`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <svg className="bd-svg" viewBox={`0 0 ${W} 900`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="bd-ny-haze" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" className="bd-stop-clear" />
@@ -318,7 +317,7 @@ export function NewYorkScene() {
       </g>
 
 
-      <g transform={`translate(800 ${HORIZON_Y}) scale(${SCENE_SCALE}) translate(-800 ${-H})`}>
+      <g transform={`translate(800 ${HORIZON_Y}) scale(.9 .45) translate(-800 ${-H})`}>
       <ellipse cx={800} cy={H - 10} rx={900} ry={190} fill="url(#bd-ny-glow)" />
 
       <path d={shapes.far} className="bd-fill-far" />

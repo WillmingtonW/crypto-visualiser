@@ -1,7 +1,7 @@
 import type { ThemeMode } from "../data/types";
 import { DISTRICT_COLS, DISTRICT_ROWS, PLOT_PITCH } from "./mapping";
+import { settlementCamera } from "./settlementCamera";
 import {
-  createIsoCamera,
   projectIso,
   ROAD_WORLD,
   WORLD_BOUNDS,
@@ -45,54 +45,54 @@ export interface ScenePalette {
 }
 
 export const NIGHT_PALETTE: ScenePalette = {
-  slabTop: "#12161B",
-  slabEdgeLeft: "#0B0E12",
-  slabEdgeRight: "#080A0D",
-  gridLine: "rgba(130, 165, 178, 0.085)",
-  plotBase: "#161C22",
-  plotBorder: "rgba(0, 201, 167, 0.14)",
-  roadSurface: "#111519",
-  roadCurb: "#232B33",
-  roadMarking: "rgba(0, 201, 167, 0.35)",
-  towerRoof: "#27303A",
-  towerLeft: "#1B222A",
-  towerRight: "#12171D",
-  towerEdge: "rgba(165, 198, 212, 0.16)",
+  slabTop: "#15232D",
+  slabEdgeLeft: "#0D171E",
+  slabEdgeRight: "#0D0D0D",
+  gridLine: "#7F949E",
+  plotBase: "#2C414A",
+  plotBorder: "#516B75",
+  roadSurface: "#101A22",
+  roadCurb: "#486169",
+  roadMarking: "#A2BDC4",
+  towerRoof: "#334954",
+  towerLeft: "#1D313C",
+  towerRight: "#0D1921",
+  towerEdge: "#72909D99",
   towerWindowOff: "rgba(7, 11, 15, 0.65)",
   shadowColor: "rgba(0, 0, 0, 0.52)",
-  gateSteel: "#1E262E",
-  gateSteelLight: "#313D49",
-  truckBodyLeft: "#202A33",
+  gateSteel: "#314654",
+  gateSteelLight: "#617E89",
+  truckBodyLeft: "#364B58",
   truckBodyRight: "#151C23",
-  truckRoof: "#2F3C47",
-  truckCab: "#3C4B58",
+  truckRoof: "#657F8D",
+  truckCab: "#9CB0B8",
   labelText: "#E6EEF3",
   labelMuted: "rgba(195, 214, 224, 0.62)",
   isNight: true,
 };
 
 export const DAY_PALETTE: ScenePalette = {
-  slabTop: "#D8BFB0",
-  slabEdgeLeft: "#9A6B62",
-  slabEdgeRight: "#76494F",
-  gridLine: "rgba(70, 34, 30, 0.12)",
-  plotBase: "#C9AB9E",
-  plotBorder: "rgba(80, 40, 30, 0.22)",
-  roadSurface: "#3A2F36",
-  roadCurb: "#8A6A66",
-  roadMarking: "rgba(255, 236, 214, 0.55)",
-  towerRoof: "#F1D9C4",
-  towerLeft: "#D2A58F",
-  towerRight: "#8C5C66",
-  towerEdge: "rgba(255, 236, 210, 0.5)",
-  towerWindowOff: "rgba(50, 25, 35, 0.5)",
-  shadowColor: "rgba(50, 20, 30, 0.3)",
-  gateSteel: "#5A4350",
-  gateSteelLight: "#84646E",
+  slabTop: "#65747E",
+  slabEdgeLeft: "#465763",
+  slabEdgeRight: "#293D4C",
+  gridLine: "#E5DABF",
+  plotBase: "#C6C6BA",
+  plotBorder: "#EBE9D8",
+  roadSurface: "#364450",
+  roadCurb: "#A7B3AF",
+  roadMarking: "#FAECD6",
+  towerRoof: "#E9E4D6",
+  towerLeft: "#A4B3B8",
+  towerRight: "#657D8B",
+  towerEdge: "#F8F2E2",
+  towerWindowOff: "#39515E",
+  shadowColor: "#15252F66",
+  gateSteel: "#4C6472",
+  gateSteelLight: "#B4C3C8",
   truckBodyLeft: "#EFD9C8",
   truckBodyRight: "#C4A090",
   truckRoof: "#FAEBDD",
-  truckCab: "#3A2A33",
+  truckCab: "#7895A2",
   labelText: "#2A1820",
   labelMuted: "rgba(50, 26, 32, 0.72)",
   isNight: false,
@@ -211,7 +211,7 @@ function drawPlatformSlab(
   pal: ScenePalette,
   nowMs: number,
 ): void {
-  const slabThick = 0.24;
+  const slabThick = 0.42;
   const x0 = WORLD_BOUNDS.minX;
   const x1 = WORLD_BOUNDS.maxX;
   const y0 = WORLD_BOUNDS.minY;
@@ -251,26 +251,27 @@ function drawPlatformSlab(
     1.1,
   );
 
-  // Crisp subtle isometric city grid across the top deck.
+  // The exposed asphalt between plots is a grid of local access streets.
   ctx.save();
+  ctx.setLineDash([cam.tileW * 0.11, cam.tileW * 0.13]);
   ctx.strokeStyle = pal.gridLine;
-  ctx.lineWidth = 1;
-  for (let gx = Math.ceil(x0); gx <= Math.floor(x1); gx += 0.62) {
-    const a = projectIso(cam, gx, y0 + 0.06, 0);
-    const b = projectIso(cam, gx, y1 - 0.06, 0);
-    ctx.beginPath();
+  ctx.lineWidth = Math.max(0.65, cam.tileW * 0.014);
+  ctx.beginPath();
+  for (let col = 0; col <= DISTRICT_COLS; col++) {
+    const gx = (col - 0.5) * PLOT_PITCH;
+    const a = projectIso(cam, gx, y0);
+    const b = projectIso(cam, gx, ROAD_WORLD.yCenter - ROAD_WORLD.halfWidth);
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
-    ctx.stroke();
   }
-  for (let gy = Math.ceil(y0); gy <= Math.floor(y1); gy += 0.62) {
-    const a = projectIso(cam, x0 + 0.06, gy, 0);
-    const b = projectIso(cam, x1 - 0.06, gy, 0);
-    ctx.beginPath();
+  for (let row = 0; row < DISTRICT_ROWS; row++) {
+    const gy = (row - 0.5) * PLOT_PITCH;
+    const a = projectIso(cam, x0, gy);
+    const b = projectIso(cam, x1, gy);
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
-    ctx.stroke();
   }
+  ctx.stroke();
   ctx.restore();
 
   // Plot foundations for the 5×3 district grid so every tower sits on an architectural plinth.
@@ -278,15 +279,46 @@ function drawPlatformSlab(
     for (let col = 0; col < DISTRICT_COLS; col++) {
       const gx = col * PLOT_PITCH;
       const gy = row * PLOT_PITCH;
-      const half = 0.49;
-      const pts = [
-        projectIso(cam, gx - half, gy - half, 0.005),
-        projectIso(cam, gx + half, gy - half, 0.005),
-        projectIso(cam, gx + half, gy + half, 0.005),
-        projectIso(cam, gx - half, gy + half, 0.005),
-      ];
-      drawPolygon(ctx, pts, pal.plotBase, pal.plotBorder, 0.85);
+      drawIsoPrism(ctx, cam, gx, gy, 0.48, 0.48, 0, 0.06,
+        pal.plotBase, pal.roadCurb, pal.slabEdgeRight, pal.plotBorder);
     }
+  }
+
+  // Recessed guide lights in the foundation, clear of the traffic lanes.
+  ctx.fillStyle = pal.isNight ? "#8DDCCF" : "#E4EBDA";
+  for (let i = 0; i < 16; i++) {
+    const t = (i + 0.5) / 16;
+    for (const lamp of [
+      projectIso(cam, x0 + t * (x1 - x0), y1, -slabThick / 2),
+      projectIso(cam, x1, y0 + t * (y1 - y0), -slabThick / 2),
+    ]) {
+      ctx.fillRect(lamp.x - 1.5, lamp.y - 0.8, 3, 1.6);
+    }
+  }
+
+  // Pocket gardens and path lights on the strip beside the service street.
+  const gardenX = x1 - 0.20;
+  for (let row = 0; row < DISTRICT_ROWS; row++) {
+    const y = row * PLOT_PITCH;
+    drawIsoPrism(ctx, cam, gardenX, y, 0.145, 0.48, 0, 0.09,
+      pal.isNight ? "#163531" : "#61866E", pal.towerLeft, pal.towerRight, pal.towerEdge);
+    for (let i = -1; i <= 1; i++) {
+      const tree = projectIso(cam, gardenX, y + i * 0.28, 0.15);
+      const r = cam.tileW * (i === 0 ? 0.135 : 0.107);
+      ctx.fillStyle = pal.towerRight;
+      ctx.fillRect(tree.x - 1, tree.y - r, 2, r);
+      ctx.beginPath();
+      ctx.ellipse(tree.x, tree.y - r * 1.52, r, r * 1.25, 0, 0, 2 * Math.PI);
+      ctx.fillStyle = pal.isNight ? "#165046" : "#2D6958";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(tree.x - r * 0.25, tree.y - r * 2, r * 0.69, 0, 2 * Math.PI);
+      ctx.fillStyle = pal.isNight ? "#367568" : "#659C77";
+      ctx.fill();
+    }
+    const light = projectIso(cam, gardenX, y + 0.46, 0.11);
+    ctx.fillStyle = "#C6FFEF";
+    ctx.fillRect(light.x - 1.4, light.y - 1.4, 2.8, 2.8);
   }
 
   // Settlement conduit line connecting the Settlement Gate directly to the Chain Tip plot (col 4, row 2).
@@ -310,7 +342,6 @@ function drawSettlementRoad(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
   pal: ScenePalette,
-  nowMs: number,
 ): void {
   const yTop = ROAD_WORLD.yCenter - ROAD_WORLD.halfWidth;
   const yBot = ROAD_WORLD.yCenter + ROAD_WORLD.halfWidth;
@@ -342,19 +373,36 @@ function drawSettlementRoad(
     pal.roadSurface,
   );
 
-  // Center dashed lane divider
-  const midStart = projectIso(cam, xStart + 0.15, ROAD_WORLD.yCenter, 0.02);
-  const midEnd = projectIso(cam, ROAD_WORLD.gateX - 0.12, ROAD_WORLD.yCenter, 0.02);
+  // Stationary paint keeps the speed of the trucks legible.
   ctx.save();
   ctx.strokeStyle = pal.roadMarking;
-  ctx.lineWidth = 1.4;
-  ctx.setLineDash([7, 7]);
-  ctx.lineDashOffset = -((nowMs * 0.018) % 14);
-  ctx.beginPath();
-  ctx.moveTo(midStart.x, midStart.y);
-  ctx.lineTo(midEnd.x, midEnd.y);
-  ctx.stroke();
+  ctx.lineWidth = Math.max(0.8, cam.tileW * 0.018);
+  for (const y of [yTop + 0.05, yBot - 0.05, ROAD_WORLD.yCenter]) {
+    const a = projectIso(cam, xStart, y, 0.02);
+    const b = projectIso(cam, xEnd, y, 0.02);
+    if (y === ROAD_WORLD.yCenter) ctx.setLineDash([cam.tileW * 0.14, cam.tileW * 0.12]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
   ctx.restore();
+  // An inset nameplate follows the angle of the approach instead of masking it.
+  if (cam.tileW > 40) {
+    const label = projectIso(cam, 2.2, WORLD_BOUNDS.maxY, -0.21);
+    ctx.save();
+    ctx.transform(1, cam.tileH / cam.tileW, 0, 1, label.x, label.y);
+    ctx.font = `600 ${Math.max(9, cam.tileW * 0.153)}px monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const text = "MEMPOOL APPROACH   →   SETTLEMENT GATE";
+    const w = ctx.measureText(text).width + 16;
+    ctx.fillStyle = pal.slabEdgeLeft;
+    ctx.fillRect(-w / 2, -cam.tileW * 0.105, w, cam.tileW * 0.21);
+    ctx.fillStyle = "#C4E5EB";
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
 
   // Settlement stop-line bar in front of the gate
   const stopA = projectIso(cam, ROAD_WORLD.gateX - 0.22, yTop + 0.07, 0.02);
@@ -518,6 +566,22 @@ function drawTruck(
     pal.truckCab,
   );
 
+  // Windscreen, tyres and running lights distinguish the cab from its container.
+  const screen = (side: number, z: number) => projectIso(cam, cabEnd, gy + side * halfWid * 0.74, z);
+  drawPolygon(ctx, [screen(-1, 0.17), screen(1, 0.17), screen(1, 0.1), screen(-1, 0.1)], "#132630");
+  for (const x of [cargoStart + 0.055, cabCx]) {
+    const wheel = projectIso(cam, x, gy + halfWid, 0.04);
+    ctx.fillStyle = "#070F14";
+    ctx.beginPath();
+    ctx.arc(wheel.x, wheel.y, cam.tileW * 0.034, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const side of [-1, 1]) {
+    const light = screen(side, 0.08);
+    ctx.fillStyle = "#EEFFFC";
+    ctx.fillRect(light.x - 1, light.y - 0.6, 2, 1.2);
+  }
+
   // Brake glow on queued trucks
   if (truck.queued) {
     const tailPt = projectIso(cam, cargoStart, gy, 0.08);
@@ -552,6 +616,9 @@ function drawSettlementGateBackPylon(
     pal.towerEdge,
   );
 }
+
+// Unmodified https://github.com/bitcoin-dot-org/Bitcoin.org/blob/0b95b598d37fe7daf9f33dc06765e6c66d1ff482/img/icons/logo_rss.png
+let bitcoinLogo: HTMLImageElement | undefined;
 
 function drawSettlementGateFrontAndBridge(
   ctx: CanvasRenderingContext2D,
@@ -618,8 +685,8 @@ function drawSettlementGateFrontAndBridge(
   );
 
   // Glowing LED status strip along gantry fascia
-  const stripA = projectIso(cam, gx - 0.16, yBack + 0.12, 1.07);
-  const stripB = projectIso(cam, gx - 0.16, yFront - 0.12, 1.07);
+  const stripA = projectIso(cam, gx + 0.16, yBack + 0.12, 1.07);
+  const stripB = projectIso(cam, gx + 0.16, yFront - 0.12, 1.07);
   const statusColor =
     mempoolProfile.pressureLevel === "congested"
       ? "#E07A3A"
@@ -637,103 +704,159 @@ function drawSettlementGateFrontAndBridge(
   ctx.lineTo(stripB.x, stripB.y);
   ctx.stroke();
 
-  // Bitcoin orange crest badge mounted at top-center of Settlement Gate
-  const badgeCenter = projectIso(cam, gx, bridgeCy, 1.5);
-  const badgeR = Math.max(11, cam.tileW * 0.175);
-  ctx.shadowColor = "rgba(247, 147, 26, 0.78)";
-  ctx.shadowBlur = pal.isNight ? 16 + gateFlash * 12 : 5;
-  ctx.fillStyle = "#16120E";
-  ctx.strokeStyle = "#F7931A";
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(badgeCenter.x, badgeCenter.y, badgeR, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#F7931A";
-  ctx.font = `700 ${Math.round(badgeR * 1.18)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("₿", badgeCenter.x, badgeCenter.y + 0.5);
+  if (!bitcoinLogo) {
+    bitcoinLogo = new Image();
+    bitcoinLogo.src = `${import.meta.env.BASE_URL}bitcoin.png`;
+  }
+  if (bitcoinLogo.complete && bitcoinLogo.naturalWidth) {
+    const mount = projectIso(cam, gx, bridgeCy, 1.22);
+    const r = Math.max(10, cam.tileW * 0.235);
+    const y = mount.y - r;
+    ctx.shadowColor = "#031015";
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = pal.slabEdgeLeft;
+    ctx.strokeStyle = pal.gateSteelLight;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(mount.x, y, r + 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.drawImage(bitcoinLogo, mount.x - r, y - r, 2 * r, 2 * r);
+  }
   ctx.restore();
 }
 
-function drawTowerWindows(
-  ctx: CanvasRenderingContext2D,
-  cam: IsoCamera,
-  cx: number,
-  cy: number,
-  hx: number,
-  hy: number,
-  z0: number,
-  z1: number,
-  density: number,
-  seed: number,
-  accentHex: string,
-  pal: ScenePalette,
-  riseProgress: number,
+// Each lot has its own architectural envelope. Height, number of setbacks,
+// occupancy, accent and roof equipment still come from the confirmed block.
+const LOT_FORMS = [
+  ["deco", "terrace", "glass", "drum", "loft"],
+  ["loft", "glass", "deco", "terrace", "glass"],
+  ["drum", "terrace", "loft", "glass", "deco"],
+] as const;
+type Form = (typeof LOT_FORMS)[number][number];
+interface Tier {
+  z0: number;
+  z1: number;
+  sx: number;
+  sy: number;
+}
+
+function tierGeometry(form: Form, tower: TowerBlueprint, base: number, height: number): Tier[] {
+  const half = tower.footprint * 0.43;
+  const split = form === "deco" ? 0.37 : form === "loft" ? 0.78 : 0.57;
+  const levels = tower.setbackTiers === 1 ? [1] : tower.setbackTiers === 2 ? [split, 1] : [split, (split + 1) / 2, 1];
+  return levels.map((level, i) => {
+    const setback = i * (form === "deco" ? 0.3 : form === "glass" ? 0.09 : 0.21);
+    return {
+      z0: base + (levels[i - 1] ?? 0) * height,
+      z1: base + level * height,
+      sx: half * (form === "terrace" ? 1 - setback * 0.35 : 1 - setback),
+      sy: half * (form === "glass" ? 0.73 - setback : 1 - setback),
+    };
+  });
+}
+
+function drawFacade(
+  ctx: CanvasRenderingContext2D, cam: IsoCamera, pal: ScenePalette,
+  tower: TowerBlueprint, tier: Tier, form: Form, rise: number, accent: string,
 ): void {
-  const tierH = z1 - z0;
-  if (tierH < 0.35) return;
-
-  const floors = Math.max(2, Math.floor(tierH / 0.27));
-  const cols = 4;
-
-  // Deterministic pseudo-random helper per window cell
-  const cellOn = (face: number, floor: number, col: number) => {
-    const h = ((seed ^ (face * 374761393) ^ (floor * 668265263) ^ (col * 2147483647)) >>> 0) % 1000;
-    return h / 1000 < density;
-  };
-
-  const litLeft = pal.isNight ? accentHex : "rgba(18, 34, 48, 0.62)";
-  const litRight = pal.isNight ? accentHex : "rgba(14, 28, 40, 0.72)";
-
-  for (let f = 0; f < floors; f++) {
-    // Sequential floor illumination during the construction rise animation
-    const floorFrac = (f + 0.5) / floors;
-    const floorLitAllowed = riseProgress >= 0.99 || floorFrac <= riseProgress * 1.05;
-
-    const wz0 = z0 + 0.1 + f * ((tierH - 0.18) / floors);
-    const wz1 = wz0 + Math.min(0.12, (tierH - 0.18) / floors * 0.52);
-
-    // Left facade (+gy)
-    for (let c = 0; c < cols; c++) {
-      const u0 = -hx + 0.08 + (c / cols) * (hx * 2 - 0.16);
-      const u1 = u0 + ((hx * 2 - 0.16) / cols) * 0.62;
-      const isLit = floorLitAllowed && cellOn(1, f, c);
-      const pts = [
-        projectIso(cam, cx + u0, cy + hy + 0.002, wz1),
-        projectIso(cam, cx + u1, cy + hy + 0.002, wz1),
-        projectIso(cam, cx + u1, cy + hy + 0.002, wz0),
-        projectIso(cam, cx + u0, cy + hy + 0.002, wz0),
-      ];
-      ctx.save();
-      if (isLit && pal.isNight) {
-        ctx.globalAlpha = 0.78;
+  const { gx, gy, seed, windowDensity } = tower;
+  const { sx, sy, z0, z1 } = tier;
+  const height = (z1 - z0) * cam.zScale;
+  if (height < 3) return;
+  const levels = Math.max(1, Math.round((z1 - z0) / (form === "terrace" ? 0.48 : 0.33)));
+  const floorH = height / levels;
+  const columns = form === "glass" ? 3 : form === "deco" ? 6 : 5;
+  for (const side of [-1, 1]) {
+    // Shear local facade coordinates along the two projected roof edges.
+    const origin = projectIso(cam, gx + (side < 0 ? -sx : sx), gy + sy, z1);
+    const width = (side < 0 ? sx : sy) * 2 * cam.tileW;
+    const bay = (width * 0.86) / columns;
+    ctx.save();
+    ctx.transform(1, -side * cam.tileH / cam.tileW, 0, 1, origin.x, origin.y);
+    ctx.fillStyle = pal.towerWindowOff;
+    ctx.fillRect(width * 0.06, 1, width * 0.88, height - 2);
+    for (let i = 0; i < levels; i++) {
+      const y = height - (i + 1) * floorH;
+      for (let j = 0; j < columns; j++) {
+        const n = ((seed ^ (side * 374761393) ^ (i * 668265263) ^ (j * 2654435761)) >>> 0) % 1000;
+        if (n >= windowDensity * 1000 || (i + 0.5) / levels > rise) continue;
+        const lit = pal.isNight ? (n % 5 === 0 ? "#BDE4DF" : accent) : "#C8EAEC";
+        ctx.fillStyle = lit + (side < 0 ? "94" : "64");
+        const fill = form === "loft" ? 0.55 : 0.82;
+        ctx.fillRect(width * 0.07 + bay * j, y + floorH * 0.26, bay * fill, floorH * 0.46);
       }
-      drawPolygon(ctx, pts, isLit ? litLeft : pal.towerWindowOff);
-      ctx.restore();
-    }
-
-    // Right facade (+gx)
-    for (let c = 0; c < cols; c++) {
-      const v0 = -hy + 0.08 + (c / cols) * (hy * 2 - 0.16);
-      const v1 = v0 + ((hy * 2 - 0.16) / cols) * 0.62;
-      const isLit = floorLitAllowed && cellOn(2, f, c);
-      const pts = [
-        projectIso(cam, cx + hx + 0.002, cy + v0, wz1),
-        projectIso(cam, cx + hx + 0.002, cy + v1, wz1),
-        projectIso(cam, cx + hx + 0.002, cy + v1, wz0),
-        projectIso(cam, cx + hx + 0.002, cy + v0, wz0),
-      ];
-      ctx.save();
-      if (isLit && pal.isNight) {
-        ctx.globalAlpha = 0.56;
+      if (form === "terrace" || form === "loft") {
+        ctx.fillStyle = pal.towerRoof;
+        ctx.fillRect(-0.7, y, width + 1.4, floorH * 0.2);
+        ctx.fillStyle = pal.towerEdge;
+        ctx.fillRect(-0.7, y, width + 1.4, 0.7);
       }
-      drawPolygon(ctx, pts, isLit ? litRight : pal.towerWindowOff);
-      ctx.restore();
     }
+    if (form === "deco" || form === "glass") {
+      for (let j = 0; j <= columns; j++) {
+        const x = width * 0.07 + bay * j - 0.85;
+        ctx.fillStyle = pal.towerRoof;
+        ctx.fillRect(x, 0, 1.7, height);
+        ctx.fillStyle = pal.towerEdge;
+        ctx.fillRect(x, 0, 0.7, height);
+      }
+    }
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0.09 * cam.zScale, width, Math.max(1.1, cam.tileW * 0.024));
+    ctx.restore();
+  }
+}
+
+/** Curved glass facades with illuminated floors, metal mullions and a recessed crown. */
+function drawDrum(
+  ctx: CanvasRenderingContext2D, cam: IsoCamera, pal: ScenePalette,
+  tower: TowerBlueprint, tier: Tier, rise: number, accent: string, edge: string,
+): void {
+  const top = projectIso(cam, tower.gx, tower.gy, tier.z1);
+  const rx = tier.sx * cam.tileW * Math.SQRT2;
+  const ry = tier.sy * cam.tileH * Math.SQRT2;
+  const h = (tier.z1 - tier.z0) * cam.zScale;
+  const glass = ctx.createLinearGradient(top.x - rx, 0, top.x + rx, 0);
+  glass.addColorStop(0, pal.towerRight);
+  glass.addColorStop(0.28, pal.towerRoof);
+  glass.addColorStop(0.7, pal.towerLeft);
+  glass.addColorStop(1, pal.towerRight);
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.ellipse(top.x, top.y + h, rx, ry, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.fillRect(top.x - rx, top.y, 2 * rx, h);
+  const floors = Math.max(1, Math.round((tier.z1 - tier.z0) / 0.35));
+  ctx.lineWidth = h / floors * 0.52;
+  for (let i = 0; i < floors; i++) {
+    const y = top.y + h - (i + 0.5) * h / floors;
+    ctx.beginPath();
+    ctx.ellipse(top.x, y, rx, ry, 0, 0, Math.PI);
+    ctx.strokeStyle = pal.towerWindowOff;
+    ctx.stroke();
+    if ((i + 0.5) / floors > rise) continue;
+    ctx.beginPath();
+    const offset = ((tower.seed + i * 73) % 100) / 100;
+    const start = offset * (1 - tower.windowDensity) * Math.PI;
+    ctx.ellipse(top.x, y, rx, ry, 0, start, start + tower.windowDensity * Math.PI);
+    ctx.strokeStyle = accent + "89";
+    ctx.stroke();
+  }
+  ctx.fillStyle = pal.towerLeft;
+  for (let n = 1; n < 14; n++) {
+    const a = Math.PI * n / 14;
+    ctx.fillRect(top.x + rx * Math.cos(a), top.y + ry * Math.sin(a), 1.4, h);
+  }
+  ctx.lineWidth = 1;
+  for (const scale of [1, 0.82]) {
+    ctx.beginPath();
+    ctx.ellipse(top.x, top.y, rx * scale, ry * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = scale === 1 ? pal.towerRoof : pal.towerLeft;
+    ctx.fill();
+    ctx.strokeStyle = scale === 1 ? edge : accent;
+    ctx.stroke();
   }
 }
 
@@ -751,12 +874,13 @@ function drawTower(
   const accent = ACCENT_HEX[tower.accentTier];
   const liftZ = hoverLift * 0.26;
   const fullHeight = tower.heightUnits * Math.max(0.06, riseProgress);
-  const hx = tower.footprint * 0.5;
-  const hy = tower.footprint * 0.5;
+  const form = LOT_FORMS[tower.row][tower.col];
+  const tiers = tierGeometry(form, tower, liftZ + 0.06, fullHeight);
+  const { sx: hx, sy: hy } = tiers[0];
 
   // Ground shadow (expands subtly as building lifts on hover)
-  const shadowGrow = 0.04 + hoverLift * 0.09;
-  const shadowOffset = 0.05 + hoverLift * 0.08;
+  const shadowGrow = 0.02 + hoverLift * 0.09;
+  const shadowOffset = 0.09 + hoverLift * 0.08;
   drawPolygon(
     ctx,
     [
@@ -792,74 +916,28 @@ function drawTower(
     ctx.restore();
   }
 
-  // Tier geometry breakdown (industrial monolithic setbacks)
-  const tiers: Array<{ z0: number; z1: number; sx: number; sy: number }> = [];
-  if (tower.setbackTiers === 1) {
-    tiers.push({ z0: liftZ, z1: liftZ + fullHeight, sx: hx, sy: hy });
-  } else if (tower.setbackTiers === 2) {
-    const split = fullHeight * 0.66;
-    tiers.push({ z0: liftZ, z1: liftZ + split, sx: hx, sy: hy });
-    tiers.push({ z0: liftZ + split, z1: liftZ + fullHeight, sx: hx * 0.74, sy: hy * 0.74 });
-  } else {
-    const s1 = fullHeight * 0.5;
-    const s2 = fullHeight * 0.82;
-    tiers.push({ z0: liftZ, z1: liftZ + s1, sx: hx, sy: hy });
-    tiers.push({ z0: liftZ + s1, z1: liftZ + s2, sx: hx * 0.78, sy: hy * 0.78 });
-    tiers.push({ z0: liftZ + s2, z1: liftZ + fullHeight, sx: hx * 0.56, sy: hy * 0.56 });
-  }
-
-  const edgeStroke =
-    isHovered || isSelected
-      ? accent
-      : pal.towerEdge;
-
-  for (let i = 0; i < tiers.length; i++) {
-    const t = tiers[i];
-    drawIsoPrism(
-      ctx,
-      cam,
-      tower.gx,
-      tower.gy,
-      t.sx,
-      t.sy,
-      t.z0,
-      t.z1,
-      pal.towerRoof,
-      pal.towerLeft,
-      pal.towerRight,
-      edgeStroke,
-    );
-
-    drawTowerWindows(
-      ctx,
-      cam,
-      tower.gx,
-      tower.gy,
-      t.sx,
-      t.sy,
-      t.z0,
-      t.z1,
-      tower.windowDensity,
-      tower.seed + i * 97,
-      accent,
-      pal,
-      riseProgress,
-    );
-
-    // Signature vertical accent conduit strip on the front corner spine of the base tier
-    if (i === 0) {
-      const spineTop = projectIso(cam, tower.gx + t.sx, tower.gy + t.sy, t.z1 - 0.06);
-      const spineBot = projectIso(cam, tower.gx + t.sx, tower.gy + t.sy, t.z0 + 0.06);
-      ctx.save();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = isHovered || isSelected || tower.isTip ? 2.2 : 1.3;
-      ctx.globalAlpha = pal.isNight ? (isHovered || tower.isTip ? 0.95 : 0.55) : 0.7;
-      ctx.beginPath();
-      ctx.moveTo(spineTop.x, spineTop.y);
-      ctx.lineTo(spineBot.x, spineBot.y);
-      ctx.stroke();
-      ctx.restore();
+  const edge = isHovered || isSelected ? accent : pal.towerEdge;
+  // Two illuminated plinth steps carry the fee/density colour down to the street.
+  const step = Math.min(0.08, fullHeight * 0.1);
+  const base = tiers[0].z0;
+  drawIsoPrism(ctx, cam, tower.gx, tower.gy, hx + 0.073, hy + 0.073, base, base + step,
+    pal.towerLeft, pal.towerRight, pal.towerRight, accent + "99");
+  drawIsoPrism(ctx, cam, tower.gx, tower.gy, hx + 0.04, hy + 0.04, base + step, base + step * 2,
+    pal.towerRoof, pal.towerLeft, pal.towerRight, edge);
+  tiers[0].z0 += step * 2;
+  for (const t of tiers) {
+    if (form === "drum") {
+      drawDrum(ctx, cam, pal, tower, t, riseProgress, accent, edge);
+      continue;
     }
+    drawIsoPrism(ctx, cam, tower.gx, tower.gy, t.sx, t.sy, t.z0, t.z1,
+      pal.towerRoof, pal.towerLeft, pal.towerRight, edge);
+    drawFacade(ctx, cam, pal, tower, t, form, riseProgress, accent);
+    // Metal parapet and a darker mechanical well on the roof.
+    drawIsoPrism(ctx, cam, tower.gx, tower.gy, t.sx * 1.03, t.sy * 1.03, t.z1 - 0.06, t.z1,
+      pal.towerRoof, pal.towerLeft, pal.towerRight, edge);
+    drawIsoPrism(ctx, cam, tower.gx, tower.gy, t.sx * 0.82, t.sy * 0.82, t.z1, t.z1 + 0.005,
+      pal.towerLeft, pal.towerRight, pal.towerRight);
   }
 
   // Rooftop industrial detail on top tier
@@ -872,24 +950,15 @@ function drawTower(
     ctx.globalAlpha = detailAlpha;
 
     if (tower.roofFeature === "beacon") {
-      // Chain Tip crown ring + glowing Bitcoin orange spire beacon
-      const crownHx = topTier.sx * 0.65;
-      const crownHy = topTier.sy * 0.65;
-      drawIsoPrism(
-        ctx,
-        cam,
-        tower.gx,
-        tower.gy,
-        crownHx,
-        crownHy,
-        roofZ,
-        roofZ + 0.14,
-        "#F7931A",
-        "#B96A0E",
-        "#8C4D07",
-      );
-      const mastBase = projectIso(cam, tower.gx, tower.gy, roofZ + 0.14);
-      const mastTip = projectIso(cam, tower.gx, tower.gy, roofZ + 0.72);
+      // A stepped, illuminated Art Deco crown singles out the latest block.
+      for (let i = 0; i < 3; i++) {
+        const r = topTier.sx * (0.72 - i * 0.19);
+        const z = roofZ + i * 0.18;
+        drawIsoPrism(ctx, cam, tower.gx, tower.gy, r, r, z, z + 0.18,
+          pal.gateSteelLight, pal.towerLeft, pal.towerRight, accent);
+      }
+      const mastBase = projectIso(cam, tower.gx, tower.gy, roofZ + 0.54);
+      const mastTip = projectIso(cam, tower.gx, tower.gy, roofZ + 1.24);
       ctx.strokeStyle = "#F7931A";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -897,7 +966,7 @@ function drawTower(
       ctx.lineTo(mastTip.x, mastTip.y);
       ctx.stroke();
 
-      const pulseR = 3.5 + 2.2 * Math.sin(nowMs * 0.0055);
+      const pulseR = Math.max(1.8, cam.tileW * (0.046 + 0.014 * Math.sin(nowMs * 0.0055)));
       ctx.fillStyle = "#F7931A";
       ctx.shadowColor = "#F7931A";
       ctx.shadowBlur = pal.isNight ? 14 : 4;
@@ -921,44 +990,46 @@ function drawTower(
       ctx.arc(mastTip.x, mastTip.y, 2.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (tower.roofFeature === "cooling") {
-      // Twin industrial HVAC / cooling modules
-      const modSize = topTier.sx * 0.28;
-      drawIsoPrism(
-        ctx,
-        cam,
-        tower.gx - modSize * 0.9,
-        tower.gy,
-        modSize,
-        modSize * 0.85,
-        roofZ,
-        roofZ + 0.14,
-        pal.towerRoof,
-        pal.towerLeft,
-        pal.towerRight,
-        pal.towerEdge,
-      );
-      drawIsoPrism(
-        ctx,
-        cam,
-        tower.gx + modSize * 0.9,
-        tower.gy,
-        modSize,
-        modSize * 0.85,
-        roofZ,
-        roofZ + 0.11,
-        pal.towerRoof,
-        pal.towerLeft,
-        pal.towerRight,
-        pal.towerEdge,
-      );
+      for (const side of [-1, 1]) {
+        const x = tower.gx + side * topTier.sx * 0.35;
+        const y = tower.gy - side * topTier.sy * 0.22;
+        const z = roofZ + (side < 0 && form === "deco" ? 0.53 : 0.17);
+        const r = Math.min(topTier.sx, topTier.sy) * 0.29;
+        drawIsoPrism(ctx, cam, x, y, r, r, roofZ, z, pal.gateSteelLight,
+          pal.towerLeft, pal.towerRight, pal.towerEdge);
+        const fan = projectIso(cam, x, y, z);
+        ctx.beginPath();
+        ctx.ellipse(fan.x, fan.y, cam.tileW * r, cam.tileH * r, 0, 0, 2 * Math.PI);
+        ctx.fillStyle = pal.towerRight;
+        ctx.fill();
+        ctx.strokeStyle = pal.towerEdge;
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      }
     } else if (tower.roofFeature === "helipad") {
-      const padPts = [
-        projectIso(cam, tower.gx - topTier.sx * 0.62, tower.gy - topTier.sy * 0.62, roofZ + 0.01),
-        projectIso(cam, tower.gx + topTier.sx * 0.62, tower.gy - topTier.sy * 0.62, roofZ + 0.01),
-        projectIso(cam, tower.gx + topTier.sx * 0.62, tower.gy + topTier.sy * 0.62, roofZ + 0.01),
-        projectIso(cam, tower.gx - topTier.sx * 0.62, tower.gy + topTier.sy * 0.62, roofZ + 0.01),
-      ];
-      drawPolygon(ctx, padPts, "rgba(0, 0, 0, 0.18)", accent, 1.1);
+      const center = projectIso(cam, tower.gx, tower.gy, roofZ + 0.02);
+      const r = Math.min(topTier.sx, topTier.sy) * cam.tileW;
+      ctx.translate(center.x, center.y);
+      ctx.scale(1, cam.tileH / cam.tileW);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, 2 * Math.PI);
+      ctx.fillStyle = pal.towerRight;
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.68, 0, 2 * Math.PI);
+      ctx.setLineDash([r * 0.2, r * 0.16]);
+      ctx.strokeStyle = pal.towerEdge;
+      ctx.stroke();
+      if (form === "drum") {
+        ctx.fillStyle = pal.isNight ? "#ACCDD8" : "#F6F7F5";
+        ctx.font = `bold ${r}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("H", 0, 0);
+      }
     }
 
     ctx.restore();
@@ -985,20 +1056,21 @@ function drawTower(
     ctx.restore();
   }
 
-  // Build crisp 6-vertex screen-space silhouette polygon for accurate pointer hit-testing.
-  const bTop = projectIso(cam, tower.gx - hx, tower.gy - hy, liftZ + fullHeight);
-  const rTop = projectIso(cam, tower.gx + hx, tower.gy - hy, liftZ + fullHeight);
-  const rBot = projectIso(cam, tower.gx + hx, tower.gy - hy, liftZ);
-  const fBot = projectIso(cam, tower.gx + hx, tower.gy + hy, liftZ);
-  const lBot = projectIso(cam, tower.gx - hx, tower.gy + hy, liftZ);
-  const lTop = projectIso(cam, tower.gx - hx, tower.gy + hy, liftZ + fullHeight);
-
+  // Trace the actual stepped silhouette. A full-width hit box at roof height
+  // would steal clicks from the narrower buildings in the row behind it.
+  const factor = form === "drum" ? Math.SQRT1_2 : 1;
+  const edgePoint = (t: Tier, sign: number, z: number) =>
+    projectIso(cam, tower.gx + sign * t.sx * factor, tower.gy - sign * t.sy * factor, z);
+  const right = tiers.slice().reverse().flatMap(t => [edgePoint(t, 1, t.z1), edgePoint(t, 1, t.z0)]);
+  const left = tiers.flatMap(t => [edgePoint(t, -1, t.z0), edgePoint(t, -1, t.z1)]);
+  const bTop = projectIso(cam, tower.gx - topTier.sx * factor, tower.gy - topTier.sy * factor, roofZ);
+  const fBot = projectIso(cam, tower.gx + tiers[0].sx, tower.gy + tiers[0].sy, 0);
   const anchor = projectIso(cam, tower.gx, tower.gy, liftZ + fullHeight + 0.35);
 
   return {
     height: tower.block.height,
     block: tower.block,
-    polygon: [bTop, rTop, rBot, fBot, lBot, lTop],
+    polygon: [bTop, ...right, fBot, ...left],
     anchor,
     depth: tower.gx + tower.gy,
   };
@@ -1026,7 +1098,7 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
   } = input;
 
   const pal = theme === "night" ? NIGHT_PALETTE : DAY_PALETTE;
-  const cam = createIsoCamera(width, height);
+  const cam = settlementCamera(width, height);
 
   // 1. Scenery (sky, skyline, water) is an SVG layer behind this transparent canvas.
   ctx.clearRect(0, 0, width, height);
@@ -1035,7 +1107,7 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
   drawPlatformSlab(ctx, cam, pal, nowMs);
 
   // 3. Foreground dual-lane Settlement Road
-  drawSettlementRoad(ctx, cam, pal, nowMs);
+  drawSettlementRoad(ctx, cam, pal);
 
   // 4. Confirmed Block Industrial Towers (sorted back-to-front by gx + gy)
   const sortedTowers = [...towers].sort((a, b) => a.gx + a.gy - (b.gx + b.gy));
@@ -1084,27 +1156,6 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
 
   // 7. Settlement Gate scan curtain, front pylon, overhead gantry & Bitcoin crest
   drawSettlementGateFrontAndBridge(ctx, cam, pal, nowMs, gateFlash, mempoolProfile);
-
-  // 8. Crisp in-world road callout pill placed cleanly along the foreground approach edge
-  const roadLabelPt = projectIso(cam, 1.55, WORLD_BOUNDS.maxY + 0.22, -0.05);
-  const labelText = "MEMPOOL APPROACH  →  SETTLEMENT GATE";
-  ctx.save();
-  ctx.font = `700 ${Math.max(10, Math.round(cam.tileW * 0.145))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-  const textW = ctx.measureText(labelText).width;
-  const pillX = Math.max(14, roadLabelPt.x - textW * 0.55);
-  const pillY = Math.min(height - 54, roadLabelPt.y);
-  ctx.fillStyle = pal.isNight ? "rgba(11, 15, 20, 0.78)" : "rgba(242, 247, 251, 0.88)";
-  ctx.strokeStyle = pal.isNight ? "rgba(0, 201, 167, 0.28)" : "rgba(28, 44, 60, 0.24)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(pillX - 9, pillY - 10, textW + 18, 20, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = pal.isNight ? "#B8D6DE" : "#1D2F40";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(labelText, pillX, pillY + 0.5);
-  ctx.restore();
 
   // Return hit regions front-to-back so pointer hit-testing picks foreground towers first.
   return hitRegions.sort((a, b) => b.depth - a.depth);
