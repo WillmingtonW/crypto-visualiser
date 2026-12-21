@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { buildings } from "../ethereum/architecture";
+import { buildings, chamber } from "../ethereum/architecture";
+import { crystal } from "../ethereum/crystal";
 import { district, traffic } from "../ethereum/district";
-import { activity, copper, green, labs, layout, logoHeight, logoTop, target, teal, type Hub } from "../ethereum/hub";
+import { activity, copper, green, labs, layout, target, teal, type Hub } from "../ethereum/hub";
 import { Paint } from "../utils/paint";
 import "../ethereum/hub.css";
 
@@ -29,13 +30,15 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
     buildings(layer(skyline.current!, hub, Math.min(2, Math.max(1.5, devicePixelRatio))), hub, tick);
   }, [hub, tick]);
   useEffect(() => {
-    const p = layer(street.current!, hub, Math.min(1.5, devicePixelRatio));
+    const p = layer(street.current!, hub, Math.min(1.5, Math.max(1.25, devicePixelRatio)));
     const render = () => {
       p.ctx.save();
       p.ctx.resetTransform();
       p.ctx.clearRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
       p.ctx.restore();
       traffic(p, hub, elapsed.current);
+      chamber(p);
+      crystal(p, elapsed.current);
     };
     render();
     if (paused) return;
@@ -57,11 +60,6 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
     <canvas ref={ground} aria-hidden="true" />
     <canvas ref={street} aria-hidden="true" />
     <canvas ref={skyline} aria-hidden="true" />
-    <img className="beacon-logo" alt="Ethereum" src="/ethereum.svg" draggable={false}
-      style={{
-        top: hub.origin[1] - logoTop * hub.scale, height: logoHeight * hub.scale,
-        animationPlayState: paused ? "paused" : "running",
-      }} />
   </>;
 }
 
@@ -146,7 +144,7 @@ export default function EthereumView() {
           const color = lab ? activity(i, tick).color : teal;
           return (
             <button key={i} className={`target${active === i ? " highlighted" : ""}`} style={{
-              left: hub.origin[0] + x * hub.scale, top: hub.origin[1] + y * hub.scale - size.top,
+              left: hub.origin[0] + x * hub.scale - size.width / 2, top: hub.origin[1] + y * hub.scale - size.top,
               width: size.width, height: size.height, "--light": color,
             } as CSSProperties}
               aria-label={lab ? `${lab.name} lab` : "Beacon Hub consensus status"}
