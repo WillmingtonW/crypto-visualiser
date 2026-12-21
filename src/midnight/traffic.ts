@@ -8,8 +8,8 @@ import { illumination, type Pool } from "./weather";
 
 function pedestrian(p: Paint, phase: number, umbrella: boolean, lit: boolean) {
   const stride = Math.sin(phase) * 2.8;
-  const edge = lit ? "#D3FFF1" : "#ACC2C7";
-  const coat = "#050B10";
+  const edge = lit ? "#EAFFF3" : "#ACC2C7";
+  const coat = lit ? "#083F39" : "#050B10";
   p.oval(0, 0, 5, 1.9, "#030608BD");
   p.ctx.lineCap = "round";
   for (const s of [-1, 1]) {
@@ -23,14 +23,14 @@ function pedestrian(p: Paint, phase: number, umbrella: boolean, lit: boolean) {
   if (umbrella) {
     p.rect(1.8, -16, 0.8, 7, edge);
     p.oval(0, -15, 6.5, 2, coat);
-    p.polygon([[-6.5, -15], [-4, -18], [0, -19.5], [4, -18], [6.5, -15], [0, -14]], "#14252D", edge, 0.9);
+    p.polygon([[-6.5, -15], [-4, -18], [0, -19.5], [4, -18], [6.5, -15], [0, -14]], lit ? "#1AC997" : "#14252D", edge, 0.9);
     p.line([[0, -19], [-2, -15], [1, -15]], "#618184", 0.85);
   }
 }
 
 function car(p: Paint, v: NightVehicle, rise: number, toward: number, lit: boolean) {
-  const edge = lit ? "#ACECE3" : "#99B6BE";
-  const paint = lit ? "#4E7477" : "#445861";
+  const edge = lit ? "#C0FFF3" : "#99B6BE";
+  const paint = lit ? "#3BA793" : "#445861";
   const ink = "#060D12";
   const lamp = v.tint === "green" ? green : teal;
   const pt = (x: number, y: number, z = 0): Point => [x - y, (x + y) * rise * toward / 100 - z];
@@ -54,7 +54,7 @@ function car(p: Paint, v: NightVehicle, rise: number, toward: number, lit: boole
   }
 }
 
-export function traffic(camera: Layout, walkers: NightWalker[], vehicles: NightVehicle[], pools: Pool[]) {
+export function traffic(camera: Layout, walkers: NightWalker[], vehicles: NightVehicle[], pools: Pool[], focus: number) {
   return [...walkers, ...vehicles].map(actor => {
     const { pathIndex, t } = actor;
     const path = LIFE_PATHS[pathIndex];
@@ -68,11 +68,15 @@ export function traffic(camera: Layout, walkers: NightWalker[], vehicles: NightV
       y,
       draw(p: Paint) {
         p.at(x, y, () => {
-          p.ctx.globalAlpha = fade * Math.min(1, 0.32 + streetLight * 0.65 + light * 0.75);
           const size = "lane" in actor && actor.lane > 0 ? 1 : 1.15;
           p.ctx.scale(Math.sign(dx - dy) * size, size);
-          if ("lane" in actor) pedestrian(p, t * 485, actor.lane < 0, light > 0.3);
-          else car(p, actor, camera.rise, Math.sign(dx + dy), light > 0.3);
+          function draw(lit: boolean, alpha: number) {
+            p.ctx.globalAlpha = fade * alpha;
+            if ("lane" in actor) pedestrian(p, t * 485, actor.lane < 0, lit);
+            else car(p, actor, camera.rise, Math.sign(dx + dy), lit);
+          }
+          if (light < 1) draw(false, (0.32 + streetLight * 0.65) * (1 - focus * 0.76));
+          if (light > 0) draw(true, light);
         });
       },
     };

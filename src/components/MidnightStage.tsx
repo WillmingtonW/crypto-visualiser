@@ -107,6 +107,7 @@ export function MidnightStage({
     let walkers = seedWalkers();
     let vehicles = seedVehicles();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let lastReduced = reduced.matches;
     let clock = 0;
     let lastScene: typeof sceneRef.current | null = null;
     let lastHover: string | null = null;
@@ -118,7 +119,7 @@ export function MidnightStage({
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       if (now - last < 1000 / 30 - 1) return;
-      if (reduced.matches && lastScene === sceneRef.current &&
+      if (reduced.matches && lastReduced && lastScene === sceneRef.current &&
           lastHover === hoveredIdRef.current && lastLogo === logoImageRef.current) return;
       const dt = Math.min(100, now - last);
       last = now;
@@ -135,10 +136,12 @@ export function MidnightStage({
         vehicles = stepVehicles(vehicles, dt);
       }
       lastScene = sceneRef.current;
+      lastReduced = reduced.matches;
       lastHover = hoveredIdRef.current;
       lastLogo = logoImageRef.current;
       scene.draw({
         nowMs: clock,
+        reducedMotion: reduced.matches,
         dust, walkers, vehicles,
         uncoveredIds: lastScene.uncoveredIds,
         hoveredId: lastHover,

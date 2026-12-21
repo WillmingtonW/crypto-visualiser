@@ -16,8 +16,8 @@ function steps(p: Paint, y: number, w: number, count: number) {
 // A dark stone medallion set into the crescent of the civic colonnade.
 // Its face is parallel to the screen so the supplied mark isn't distorted.
 export function plaza(p: Paint, lit: boolean) {
-  const stone = lit ? "#486865" : "#28383F";
-  const rim = lit ? "#A7FCE3" : "#506669";
+  const stone = lit ? "#23977E" : "#28383F";
+  const rim = lit ? "#BDFFDD" : "#506669";
   for (let i = 0; i < 3; i++) {
     const w = 79 - 5 * i;
     p.oval(0, 2 - i * 4, w, w * 0.48, black);
@@ -44,18 +44,18 @@ export function plaza(p: Paint, lit: boolean) {
   p.block(36, 12, -13, 4, stone, black, teal, 0.48);
   steps(p, -1, 10, 15);
   p.oval(0, -35, 32, 32, black, rim, 2);
-  p.oval(0, -35, 28, 28, p.gradient(-64, -6, "#17292E", black), "#3E585C");
-  if (lit) p.glow(0, -35, 56, "#00C9A738");
+  p.oval(0, -35, 28, 28, p.gradient(-64, -6, lit ? "#08372F" : "#17292E", black), lit ? "#4AFFB2" : "#3E585C");
+  if (lit) p.glow(0, 18, 58, "#66FFAC99", 0.4);
 }
 
 export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
   const { seed, neonEdge } = building;
-  const roof = lit ? "#628783" : "#324650";
-  const rim = lit ? "#B6ECE4" : "#627E86";
-  const face = lit ? "#224143" : "#14202A";
+  const roof = lit ? "#46CDAC" : "#324650";
+  const rim = lit ? "#BDFFE4" : "#627E86";
+  const face = lit ? "#116256" : "#14202A";
   const trim = seed % 7 === 0 ? green : teal;
-  const edge = lit ? trim : neonEdge ? trim + "CB" : "#547176";
-  const panes = lit ? "#9EFFEB" : "#60A4A3";
+  const edge = lit ? "#59FFAC" : neonEdge ? trim + "CB" : "#547176";
+  const panes = lit ? "#C0FFDC" : "#60A4A3";
   const variant = seed % 6;
   const base = -10;
   const height = h + base;
@@ -70,7 +70,7 @@ export function tower(p: Paint, { w, h, building }: Plot, lit: boolean) {
   for (let j = -6; j <= 6; j += 4) p.rect(j - 1, 10, 2.6, 8, panes);
   p.rect(-11, 10, 22, 2, edge);
   steps(p, 18, 8, 4);
-  p.glow(0, 21, 30, lit ? "#50FFE983" : "#48B5A04D", 0.44);
+  p.glow(0, 21, 30, lit ? "#65FFAECD" : "#48B5A04D", 0.44);
 
   function storey(y: number, width: number, depth: number, size: number, cut: number) {
     p.block(width, depth, y, size, roof, face, "#080E14", cut, panes);
