@@ -7,14 +7,26 @@ describe("Beacon Hub demo", () => {
     const faces = crystalFaces(0);
     expect(faces).toHaveLength(6);
     expect(faces[0].points).toEqual([[0, 0], [0, 287.958], [-127.962, 212.32]]);
-    expect(faces[2].points).toEqual([[0, 416.9066], [-127.962, 236.5866], [0, 312.1866]]);
+    expect(faces[2].points[0]).toEqual([0, 416.9066]);
+    expect(faces[2].points[1]).toEqual([-127.962, 236.5866]);
+    // A common projection for the two square rims rounds the split by <0.04 SVG units.
+    expect(faces[2].points[2][1]).toBeCloseTo(312.1866, 1);
     expect(faces[4].points[1]).toEqual([0, 154.158]);
-    for (const angle of [-0.235, 0.235]) {
-      const rotated = crystalFaces(angle);
-      expect(rotated).toHaveLength(6);
-      expect(rotated[2].points[0]).toEqual(faces[2].points[0]);
-      expect(rotated[0].points[1][0]).not.toBe(0);
-      expect(rotated[0].value).not.toBe(faces[0].value);
+  });
+
+  it("spins uniformly around the fixed tips without moving the rim off centre", () => {
+    for (let second = 0; second <= 32; second++) {
+      const faces = crystalFaces(second);
+      const points = faces.flatMap(face => face.points);
+      expect(points.some(([x, y]) => x === 0 && y === 0)).toBe(true);
+      expect(points.some(([x, y]) => x === 0 && y === 416.9066)).toBe(true);
+      const xs = points.map(([x]) => x);
+      expect(Math.min(...xs)).toBeCloseTo(-Math.max(...xs));
+      // Follow the same two perpendicular radii even when a side face turns away.
+      const [left, , front] = faces[faces.length - 2].points;
+      const angle = second * Math.PI / 16;
+      expect(left[0]).toBeCloseTo(-127.962 * Math.cos(angle));
+      expect(front[0]).toBeCloseTo(127.962 * Math.sin(angle));
     }
   });
 

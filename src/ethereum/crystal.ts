@@ -3,16 +3,21 @@ import type { Paint, Point } from "../utils/paint";
 type Vertex = [x: number, y: number, z: number];
 
 // Ethereum Foundation, Ethereum logo 2014 (CC BY 3.0), public/ethereum.svg.
-// Lift the SVG's 256 × 417 coordinates into two open pyramids. The viewer
-// looks down the Z axis at a slope of 1:2; undo that projection at the
-// front and rear ridges so the neutral pose recovers the original split.
-const ridge = (y: number, projected: number): Vertex => [0, y, 2 * (projected - y)];
+// The SVG's inner dark edge is inset. Using it as the back of the solid
+// would put the centre of the rim off-axis. Both rims are centred squares.
+const radius = 127.962;
+const upper = 212.32;
+const lower = 236.5866;
+const slope = (287.958 - upper) / radius;
+const secondsPerTurn = 32;
+
+function ring(y: number): Vertex[] {
+  return [[-radius, y, 0], [0, y, radius], [radius, y, 0], [0, y, -radius]];
+}
+
 const vertices: Vertex[] = [
-  [0, 0, 0],
-  [-127.962, 212.32, 0], ridge(212.32, 287.958), [127.962, 212.32, 0], ridge(212.32, 154.158),
-  [0, 416.9066, 0],
-  [-127.962, 236.5866, 0], ridge(236.5866, 312.1866), [128.037, 236.5866, 0],
-  ridge(236.5866, 236.5866 - (212.32 - 154.158)),
+  [0, 0, 0], ...ring(upper),
+  [0, 416.9066, 0], ...ring(lower),
 ];
 
 // Winding faces the camera. The two darker internal faces are visible
@@ -20,29 +25,33 @@ const vertices: Vertex[] = [
 const triangles = [
   [0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4],
   [5, 6, 7], [5, 7, 8], [5, 8, 9], [5, 9, 6],
-  [1, 4, 2], [2, 4, 3],
+  [1, 4, 2], [3, 2, 4],
 ];
 
-export function crystalFaces(yaw: number) {
+export function crystalFaces(time: number) {
+  const yaw = time * 2 * Math.PI / secondsPerTurn;
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   const rotated = vertices.map(([x, y, z]): Vertex => [x * cos + z * sin, y, z * cos - x * sin]);
-  const project = ([x, y, z]: Vertex): Point => [x, y + z / 2];
   return triangles.flatMap(([i, j, k], index) => {
     const a = rotated[i], b = rotated[j], c = rotated[k];
     const [ux, uy, uz] = b.map((n, axis) => n - a[axis]);
     const [vx, vy, vz] = c.map((n, axis) => n - a[axis]);
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    if (nz - ny / 2 <= 0) return [];
+    if (nz - ny * slope <= 0) return [];
     const light = (-0.65 * nx + 0.18 * ny + 0.74 * nz) / Math.hypot(nx, ny, nz);
-    const value = index >= 8 ? (index === 8 ? 35 : 16) : 41 + 54 * light;
+    const inside = index >= 8;
+    const value = inside ? 25.5 - 9.5 * a[0] / radius : 41 + 54 * light;
+    const project = ([x, y, z]: Vertex): Point => {
+      const depth = inside && z < 0 ? (upper - 154.158) / radius : slope;
+      return [x, y + z * depth];
+    };
     return [{ points: [a, b, c].map(project), value }];
   });
 }
 
 export function crystal(p: Paint, time: number) {
-  // A shallow turn around a fixed socket keeps the logo legible at all times.
   p.at(0, -295, () => {
-    for (const { points, value } of crystalFaces(Math.sin(time * 0.48) * 0.235)) {
+    for (const { points, value } of crystalFaces(time)) {
       const material = p.gradient(0, 417, `hsl(166 12% ${value + 6}%)`, `hsl(166 8% ${value - 4}%)`);
       p.polygon(points, material, "#ffffff60", 1.25);
     }
