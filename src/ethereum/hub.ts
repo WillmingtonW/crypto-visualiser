@@ -23,8 +23,7 @@ export function activity(index: number, tick: number) {
   return { score, label, color, size: 0.73 + score * 0.0034 };
 }
 
-export const logoHeight = 87;
-export const logoTop = 382;
+export const towerHeight = 289;
 
 // Same elevated projection as the campus, with more headroom above the tower.
 export function layout(width: number, height: number) {
@@ -34,7 +33,7 @@ export function layout(width: number, height: number) {
     [-inner, -y], [inner, -y], [x, -side], [x, side],
     [inner, y], [-inner, y], [-x, side], [-x, -side],
   ];
-  const top = Math.max(logoTop, y + 152);
+  const top = Math.max(towerHeight, y + 152);
   const inset = width < 640 && height > 400 ? 84 : portrait ? 65 : 16;
   const bottom = width < 640 && height > 400 ? 75 : 35;
   const scale = Math.min(width / (2 * x + 266), (height - inset - bottom) / (top + y + 75));
@@ -47,6 +46,6 @@ export type Hub = ReturnType<typeof layout>;
 export function target(scale: number, lab: boolean) {
   const width = Math.max(44, scale * (lab ? 174 : 207));
   const depth = scale * (lab ? 42 : 68);
-  const top = scale * (lab ? 124 : logoTop);
+  const top = scale * (lab ? 124 : towerHeight);
   return { width, depth, top, height: Math.max(44, depth + top) };
 }

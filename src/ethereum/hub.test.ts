@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { activity, copper, green, labs, layout, logoTop, target, teal } from "./hub";
+import { activity, copper, green, labs, layout, towerHeight, target, teal } from "./hub";
+import { crystalFaces } from "./crystal";
 
 describe("Beacon Hub demo", () => {
+  it("projects the original six facets, including both edges of the split", () => {
+    const faces = crystalFaces(0);
+    expect(faces).toHaveLength(6);
+    expect(faces[0].points).toEqual([[0, 0], [0, 287.958], [-127.962, 212.32]]);
+    expect(faces[2].points).toEqual([[0, 416.9066], [-127.962, 236.5866], [0, 312.1866]]);
+    expect(faces[4].points[1]).toEqual([0, 154.158]);
+    for (const angle of [-0.235, 0.235]) {
+      const rotated = crystalFaces(angle);
+      expect(rotated).toHaveLength(6);
+      expect(rotated[2].points[0]).toEqual(faces[2].points[0]);
+      expect(rotated[0].points[1][0]).not.toBe(0);
+      expect(rotated[0].value).not.toBe(faces[0].value);
+    }
+  });
+
   it("varies each workload and maps relative activity to size and light", () => {
     const samples = labs.flatMap((_, i) => {
       const series = Array.from({ length: 32 }, (_, tick) => activity(i, tick));
@@ -20,7 +36,7 @@ describe("Beacon Hub demo", () => {
   it.each([[1920, 1130], [1440, 830], [1024, 669], [768, 925], [390, 710], [320, 434], [844, 319]])(
     "fits the logo, labs and tap targets in a %i × %i stage", (width, height) => {
       const { scale, positions, origin } = layout(width, height);
-      expect(origin[1] - logoTop * scale).toBeGreaterThan(0);
+      expect(origin[1] - towerHeight * scale).toBeGreaterThan(0);
       expect(positions).toHaveLength(labs.length);
       const box = target(scale, true);
       expect(box.width).toBeGreaterThanOrEqual(44);

@@ -1,4 +1,5 @@
 import { between, footprint, Paint, type Point } from "../utils/paint";
+import { crystal } from "./crystal";
 import { activity, green, ink, labs, teal, type Hub } from "./hub";
 
 // Neutral structural materials. Only glazing, signals and trims carry colour.
@@ -109,6 +110,22 @@ function lab(p: Paint, index: number, tick: number) {
   staircase(p, 11, 23, 7);
 }
 
+// The original tower narrows towards its roof. Fit the sculpture and its
+// socket together between the buttresses, behind the front sill.
+export function mountedLogo(p: Paint, time: number) {
+  p.at(0, 36, () => {
+    p.rect(-56, -312, 112, 181, p.gradient(-310, -154, "#07100e", "#1b3730"));
+    p.glow(0, -222, 71, teal + "67", 1.46);
+    p.block(55, 18, -137, 17, steel, glass, teal);
+    p.block(34, 11, -154, 6, glass, steel, rim);
+    p.block(18, 7, -160, 4, ink, glass, teal);
+    p.glow(0, -164, 39, teal + "B0", 0.4);
+    crystal(p, time);
+    p.polygon([[-13, -161], [0, -166], [13, -161], [0, -151]], slab, teal);
+    p.beacon(0, -162, teal, 2);
+  }, 0.84);
+}
+
 function tower(p: Paint) {
   p.glow(0, 0, 200, teal + "55", 0.54);
   p.block(146, 65, 0, 9, steel, ink, rim);
@@ -153,13 +170,17 @@ function tower(p: Paint) {
       p.beacon(...spine[0], teal, 1.65);
     }
   }
+  // Open a window in the cached skyline onto the animated platform.
+  p.ctx.clearRect(-43, -223, 86, 144);
+  for (const side of [-1, 1]) {
+    p.line([[side * 43, -223], [side * 43, -88], [side * 22, -79], [0, -79]], steel, 5);
+    p.line([[side * 43, -223], [side * 43, -88], [side * 22, -79], [0, -79]], teal, 1.6);
+  }
   drum(p, 56, -241, 13, teal);
   drum(p, 45, -254, 10, rim);
   drum(p, 35, -264, 9, teal);
   p.oval(0, -273, 18, 8, teal, rim, 2);
   p.glow(0, -275, 73, teal + "9A", 0.48);
-  p.polygon([[-31, -273], [-18, -343], [18, -343], [31, -273]], p.gradient(-340, -273, "transparent", teal + "38"));
-  p.glow(0, -338, 82, teal + "45");
 
   floor(p, 69, -21, 29, teal, 0.64);
   p.block(48, 23, -50, 7, steel, ink, rim, 0.68);

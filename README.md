@@ -12,7 +12,7 @@ Use the zoom controls and drag the enlarged map to look around. The pause button
 
 Eight execution labs surround the consensus tower. Scores change locally every six seconds. Larger labs and brighter edges represent higher relative activity: green is high (82–100), teal is steady (50–81), and copper is low (0–49). Hover or focus to inspect a lab or the tower. Click or tap to pin, then select it again, click the ground, close the card or press Escape to dismiss it. Pause freezes the demo, traffic and logo; reduced-motion users start paused. No Ethereum API, wallet or live measurements are involved.
 
-Logo: [Ethereum logo 2014](https://commons.wikimedia.org/wiki/File:Ethereum_logo_2014.svg), Ethereum Foundation, [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). The [original SVG from Wikimedia Commons](https://upload.wikimedia.org/wikipedia/commons/0/05/Ethereum_logo_2014.svg) is served unchanged from `public/ethereum.svg`; CSS adds brightness, glow and rotation.
+Logo: [Ethereum logo 2014](https://commons.wikimedia.org/wiki/File:Ethereum_logo_2014.svg), Ethereum Foundation, [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). The [original SVG from Wikimedia Commons](https://upload.wikimedia.org/wikipedia/commons/0/05/Ethereum_logo_2014.svg) is preserved in `public/ethereum.svg`. The Beacon adapts its vertices and split facets into a 3D sculpture with shaded faces and a slight turn on a fixed pedestal.
 
 ## Midnight — Night District (demo)
 

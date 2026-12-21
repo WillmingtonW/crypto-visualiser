@@ -3,24 +3,13 @@
     radial-gradient(ellipse 34% 32% at top left, #0d0d0d 8%, transparent 95%),
     radial-gradient(ellipse 74% 74%, transparent 60%, #0d0d0dcc);
 }
-.beacon-logo {
-  position: absolute;
-  left: 50%;
-  pointer-events: none;
-  filter: brightness(2.15) drop-shadow(0 0 6px #00c9a7b3);
-  animation: beacon-turn 18s linear infinite;
-}
-@keyframes beacon-turn {
-  from { transform: translateX(-50%) perspective(360px) rotateY(0deg); }
-  to { transform: translateX(-50%) perspective(360px) rotateY(360deg); }
-}
 .beacon .eyebrow { color: var(--accent-teal); }
 .beacon .map-title span { color: #84918e; }
 .beacon .map-title small { font: inherit; }
 .beacon .target { -webkit-tap-highlight-color: transparent; }
 .beacon .target:last-of-type {
   /* Keep the space next to the crown available for the two rear labs. */
-  clip-path: polygon(34% 0, 66% 0, 66% 19%, 84% 30%, 100% 74%, 100% 100%, 0 100%, 0 74%, 16% 30%, 34% 19%);
+  clip-path: polygon(24% 0, 76% 0, 100% 65%, 100% 100%, 0 100%, 0 65%);
 }
 .beacon .target:last-of-type .outline { inset: auto 1% 1%; }
 .beacon .map-title p, .beacon .legend .eyebrow, .beacon .metric, .beacon .inspector p {
