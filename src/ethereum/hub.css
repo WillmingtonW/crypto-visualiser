@@ -3,28 +3,36 @@
     radial-gradient(ellipse 34% 32% at top left, #0d0d0d 8%, transparent 95%),
     radial-gradient(ellipse 74% 74%, transparent 60%, #0d0d0dcc);
 }
+.beacon-logo {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  filter: brightness(2.15) drop-shadow(0 0 6px #00c9a7b3);
+  animation: beacon-turn 18s linear infinite;
+}
+@keyframes beacon-turn {
+  from { transform: translateX(-50%) perspective(360px) rotateY(0deg); }
+  to { transform: translateX(-50%) perspective(360px) rotateY(360deg); }
+}
 .beacon .eyebrow { color: var(--accent-teal); }
 .beacon .map-title span { color: #84918e; }
 .beacon .map-title small { font: inherit; }
-/* Keep labels above neighbouring tap areas even when plots stack on phones. */
-.beacon .target { transform: none; -webkit-tap-highlight-color: transparent; }
+.beacon .target { -webkit-tap-highlight-color: transparent; }
 .beacon .target:last-of-type {
   /* Keep the space next to the crown available for the two rear labs. */
-  clip-path: polygon(45% 0, 55% 0, 88% 22%, 88% 48%, 100% 74%, 100% 100%, 0 100%, 0 74%, 12% 48%, 12% 22%);
+  clip-path: polygon(34% 0, 66% 0, 66% 19%, 84% 30%, 100% 74%, 100% 100%, 0 100%, 0 74%, 16% 30%, 34% 19%);
 }
 .beacon .target:last-of-type .outline { inset: auto 1% 1%; }
 .beacon .map-title p, .beacon .legend .eyebrow, .beacon .metric, .beacon .inspector p {
   color: #b2bfbc;
 }
 .beacon .identifier {
-  z-index: 1;
   font: 550 12px var(--font-sans);
   color: var(--text-primary);
   background: #0d0d0df2;
   padding: 5px 9px;
 }
 .beacon .inspector {
-  z-index: 2;
   background: #0d0d0dfa;
   border-color: #00c9a766;
   max-height: calc(100% - 24px);

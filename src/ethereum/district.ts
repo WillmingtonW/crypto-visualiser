@@ -1,221 +1,170 @@
-import { between, footprint, Paint, type Point } from "../utils/paint";
-import { copper, ink, teal, type Hub } from "./hub";
+import { between, Paint, type Point } from "../utils/paint";
+import { copper, green, ink, teal, type Hub } from "./hub";
 
-const curb = "#616c69";
-const pavement = "#303735";
-const asphalt = "#141817";
+const center: Point = [0, 0];
+const radius = (point: Point, t: number) => between(center, point, t);
+const curb = "#697471";
+const glass = "#15211f";
 
-// The same centre lines drive the road markings and street life.
-// The through boulevard changes direction at the interchange in the foreground.
-function buildStreets(portrait: boolean) {
-  const west: Point = portrait ? [-169, -33] : [-306, 30];
-  const east: Point = portrait ? [171, -18] : [224, 35];
-  const south: Point = portrait ? [-50, 147] : [-33, 152];
-  const upper: Point = portrait ? [107, -259] : [320, -153];
-  const lower: Point = portrait ? [-95, 231] : [-341, 200];
-  const north: Point = portrait ? [-104, -271] : [-306, -133];
-  const bend: Point = [-140, -58];
-  const fork: Point = portrait ? [-13, 447] : [-127, 301];
-  const crossing: Point = [327, 219];
-  const gates: Point = [-657, 9];
-  const routes: Point[][] = portrait ? [
-    [[-950, -400], west, [-132, 70], south, [65, 100], east, [376, -69], [970, -332]],
-    [[-950, 333], lower, south, [113, 234], [950, 622]],
-    [[-950, 671], [-297, 379], [-104, 405], fork, [950, 939]],
-    [[-950, -55], north, upper, [950, -598]],
-    [[-97, -991], [-28, -418], upper, [119, -127], east, [950, 255]],
-    [[-950, 305], west, [-102, -160], north],
-    [lower, [-21, 271], fork],
-  ] : [
-    [[-1250, -262], gates, west, south, east, [528, -20], [1250, -348]],
-    [[-1250, 590], lower, fork, [3, 389], crossing, [1250, -147]],
-    [[-1250, 274], gates, [-620, -180], north, bend, [-132, -316], [178, -716]],
-    [[-375, 825], fork, south, [4, 277], [1050, 745]],
-    [[-340, 805], lower, west, north, [-430, -216], [-672, -687]],
-    [[147, -675], [335, -293], upper, [324, -70], east, crossing, [1250, 590]],
-    [west, bend, [129, -75], upper, [1250, -571]],
-  ];
-  const junctions = [west, east, south, upper, lower, north, fork];
-  if (!portrait) junctions.push(crossing, bend, gates);
-  const paths = routes.map(path => {
-    const lengths = path.slice(1).map(([x, y], j) => Math.hypot(x - path[j][0], y - path[j][1]));
-    return { path, lengths, length: lengths.reduce((a, b) => a + b, 0) };
-  });
-  return { routes, junctions, paths };
+function tree(p: Paint, [x, y]: Point) {
+  const w = 4 + p.random() * 5;
+  p.oval(x + 2, y, w * 1.5, w * 0.58, ink + "96");
+  p.rect(x - 1, y - w, 2, w, curb);
+  for (let j = 0; j < 3; j++) {
+    const r = w * (1 - j * 0.22), base = y - w * (0.62 + j * 0.65);
+    const peak: Point = [x, base - r * 1.8], tip: Point = [x - r / 5, base + r * 0.35];
+    p.polygon([[x - r, base], peak, [x + r, base], tip], "#23332d", ink, 0.65);
+    p.polygon([[x - r, base], peak, tip], p.random() > 0.65 ? green + "52" : teal + "45");
+  }
 }
-
-const tall = buildStreets(true);
-const wide = buildStreets(false);
-export const streets = (portrait: boolean) => portrait ? tall : wide;
 
 function outskirts(p: Paint, hub: Hub) {
   const w = hub.width / hub.scale, h = hub.height / hub.scale;
   p.rect(-w, -h, w * 2, h * 2, ink);
-  p.glow(0, 0, 860, teal + "1E", 0.73);
-  for (let i = -h - w / 2; i < h + w / 2; i += 28) {
+  p.glow(0, 0, 920, teal + "2A", 0.73);
+  for (let i = -h - w / 2; i < h + w / 2; i += 23) {
     for (const sign of [-1, 1]) {
       p.line([[-w, i + sign * w / 2], [w, i - sign * w / 2]], "#ffffff12", 0.7);
     }
   }
-  const [rx, ry] = hub.portrait ? [387, 507] : [608, 353];
-  for (let row = -10; row <= 10; row++) {
-    for (let j = -7; j <= 7; j++) {
-      const x = j * 168 + row % 2 * 84, y = row * 67;
-      if (Math.abs(x) < rx && y > -ry && y < ry + 48) continue;
+  const rx = hub.positions[2][0] + 165, ry = hub.positions[4][1] + 115;
+  for (let row = -11; row <= 11; row++) {
+    for (let j = -8; j <= 8; j++) {
+      const x = j * 184 + row % 2 * 92, y = row * 68;
+      if (Math.hypot(x / rx, y / (ry + (y > 0 ? 48 : 0))) < 1.06) continue;
       p.at(x, y, () => {
-        const width = 29 + p.random() * 35, floors = 1 + Math.floor(p.random() * 5);
+        const width = 32 + p.random() * 35;
+        p.line([[-92, -68], [0, 0], [92, -68]], "#ffffff29", 6);
+        p.line([[-92, -68], [0, 0], [92, -68]], ink, 4);
+        const floors = 1 + Math.floor(p.random() * 5);
         for (let i = 0; i < floors; i++) {
-          p.block(width, width / 2, -i * 14, 13, pavement, ink, curb, 0.03, curb);
+          p.block(width, width / 2, -i * 14, 13, "#404643", ink, curb, 0.03, teal);
         }
         p.block(width * 0.45, width * 0.21, -floors * 14, 8, curb, ink, curb, 0.03);
       });
     }
   }
-  p.rect(-w, -h, w * 2, h * 2, ink + "98");
+  p.rect(-w, -h, w * 2, h * 2, ink + "A6");
 }
 
-function plaza(p: Paint, x: number, y: number, radius: number, hex: boolean) {
-  p.at(x, y, () => {
-    const cut = hex ? 0.48 : 0;
-    p.block(radius, radius * 0.48, 0, 4, "#232c29", ink, curb, cut);
-    for (const ratio of [0.88, 0.66, 0.42]) {
-      p.polygon(footprint(radius * ratio, radius * 0.48 * ratio, -4, cut), ink + "21", curb + "AC");
-    }
-    p.block(radius * 0.24, radius * 0.12, -4, 6, pavement, ink, teal + "94", cut);
-    p.beacon(0, -10, teal, 1.4);
-  });
+function road(p: Paint, path: Point[]) {
+  for (const [width, color] of [[34, ink], [31, curb], [29, "#39413f"], [21, ink], [19, "#1d2221"]] as const) {
+    p.line(path, color, width);
+  }
+  p.ctx.setLineDash([7, 9]);
+  p.line(path, "#cddad677", 1);
+  p.ctx.setLineDash([]);
 }
 
-function grove(p: Paint, x: number, y: number) {
-  p.at(x, y, () => {
-    p.block(57, 25, 0, 4, "#1c2822", ink, curb, 0.1);
-    for (let row = -1; row <= 1; row++) {
-      const count = row === 0 ? 5 : 3;
-      for (let i = 0; i < count; i++) {
-        const x = (i - (count - 1) / 2) * 16 + 3 * p.random(), y = row * 10 - 5;
-        const r = 5 + p.random() * 4;
-        p.oval(x, y, r, r / 2, ink + "A0");
-        p.rect(x - 1, y - 7, 2, 6, curb);
-        for (let j = 0; j < 2; j++) {
-          const base = y - 5 - j * r, w = r * (1 - j * 0.28);
-          const peak: Point = [x, base - w * 2], tip: Point = [x, base + w * 0.45];
-          p.polygon([[x - w, base], peak, [x + w, base], tip], "#172c23", ink);
-          p.polygon([[x - w, base], peak, tip], "#365644");
-        }
-      }
-    }
-  });
+function junctions(hub: Hub) {
+  return hub.positions.map((pt) => radius(pt, hub.portrait ? 0.68 : 0.72));
 }
 
-function crossroads(p: Paint, point: Point, routes: Point[][]) {
-  p.at(...point, () => {
-    p.polygon(footprint(36, 20, 0), asphalt);
-    p.polygon(footprint(16, 8, 0, 0), pavement, curb);
-    p.polygon(footprint(8, 4, 0, 0), asphalt, teal + "A6");
-    for (const route of routes) {
-      const i = route.indexOf(point);
-      if (i < 0) continue;
-      for (const end of [route[i - 1], route[i + 1]]) {
-        if (!end) continue;
-        p.at(0, 0, () => {
-          p.ctx.rotate(Math.atan2(end[1] - point[1], end[0] - point[0]));
-          for (let j = -8; j < 9; j += 4) p.rect(35, j - 1, 6, 1.8, "#a0aaa6");
-          p.rect(44, 1, 1, 8, curb);
-        });
-      }
+// Low, landscaped wedges leave the edge of each footpath visible.
+function gardens(p: Paint, portrait: boolean) {
+  for (const side of [-1, 1]) {
+    const corners: Point[] = portrait
+      ? [[12, 103], [74, 233], [12, 233]]
+      : [[210, 0], [325, -50], [325, 50]];
+    const [a, b, c] = corners.map(([x, y]): Point => [side * x, y]);
+    p.polygon([a, b, c], "#162923", curb);
+    for (let i = 0; i < 15; i++) {
+      const inner = between(b, c, 0.15 + p.random() * 0.7);
+      tree(p, between(a, inner, 0.25 + p.random() * 0.69));
     }
-    for (const side of [-1, 1]) {
-      p.rect(-1, side * 21 - 12, 2, 12, curb);
-      p.beacon(0, side * 21 - 12, teal, 1.4);
+    for (let i = 0; i <= 5; i++) {
+      const [x, y] = between(b, c, i / 5);
+      p.oval(x, y, 1.5, 1, teal);
     }
-  });
+  }
 }
 
 export function district(p: Paint, hub: Hub) {
   outskirts(p, hub);
-  const { routes, junctions } = streets(hub.portrait);
-  for (const [i, [x, y]] of hub.positions.entries()) {
-    p.at(x, y, () => {
-      p.block(123, 58, 4, 4, "#232c29", ink, curb, i % 2 ? 0.37 : 0.07);
-      p.polygon(footprint(113, 51, 0, i % 2 ? 0.37 : 0.07), "#17211e", curb);
-    });
-  }
-  plaza(p, 0, 5, 184, true);
-  const inlays: Point[] = hub.portrait
-    ? [[-315, -265], [230, -252], [-218, 194], [277, 408], [2, 222]]
-    : [[-226, -50], [207, -49], [558, 49], [-491, 212], [208, 132], [52, 183]];
-  inlays.forEach(([x, y], i) => plaza(p, x, y, i % 2 ? 45 : 56, i % 2 === 0));
-  const trees: Point[] = hub.portrait
-    ? [[-311, -104], [309, 42], [-158, 470], [259, 246], [297, -389]]
-    : [[-554, -247], [456, -275], [223, -159], [-205, 32], [-479, 323], [512, 221], [112, 118], [-234, 315]];
-  for (const [x, y] of trees) grove(p, x, y);
+  const { positions } = hub;
+  const ring = junctions(hub);
+  const outside = positions.map(point => radius(point, hub.portrait ? 1.47 : 1.32));
+  p.polygon(outside, teal + "0D", curb, 2);
+  road(p, [...outside, outside[0]]);
+  for (const point of positions) road(p, [center, radius(point, 1.7)]);
+  road(p, [...ring, ring[0]]);
+  gardens(p, hub.portrait);
 
-  // Paint each material across the entire network before the next, so
-  // asphalt joins at intersections instead of cutting through raised kerbs.
-  for (const [width, color] of [[40, ink], [37, curb], [35, pavement], [24, curb], [22, asphalt]] as const) {
-    for (const route of routes) p.line(route, color, width);
+  for (const [i, a] of positions.entries()) {
+    const b = positions[(i + 1) % positions.length];
+    const edge = (t: number, s: number) => radius(between(a, b, t), s);
+    const left = edge(0.28, 0.9), right = edge(0.72, 0.9);
+    const garden = [left, right, edge(0.77, 1.14), edge(0.23, 1.14)];
+    p.polygon(garden, "#192622", curb, 1.5);
+    p.line([left, right], teal + "70", 2);
+    for (let j = 0; j < 19; j++) tree(p, edge(0.29 + p.random() * 0.42, 0.92 + p.random() * 0.2));
+    for (const t of [0.22, 0.78, 0.5]) {
+      const [x, y] = edge(t, t === 0.5 ? (hub.portrait ? 0.79 : 0.84) : 1.2);
+      p.glow(x, y, 21, teal + "50", 0.5);
+      p.rect(x - 1, y - 16, 2, 16, curb);
+      p.beacon(x, y - 16, teal);
+    }
+    const length = Math.hypot(...a);
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 5; j++) {
+        const [x, y] = radius(a, 0.41 + j * 0.054);
+        p.oval(x + side * 14 * a[1] / length, y - side * 14 * a[0] / length, 1.4, 1, teal);
+      }
+    }
+    p.oval(...ring[i], 15, 8, "#222826", curb);
+    p.oval(...ring[i], 9, 4.5, ink, teal);
   }
-  p.ctx.setLineDash([8, 10]);
-  for (const route of routes) p.line(route, "#b8c4bf87", 1.1);
-  p.ctx.setLineDash([]);
-  for (const point of junctions) crossroads(p, point, routes);
 
-  for (const [a, b] of links(hub)) {
-    p.line([a, b], ink, 5);
-    p.line([a, b], teal + "9F", 1.15);
-    p.beacon(...b, teal, 1.65);
+  const rx = hub.portrait ? 154 : 193, ry = hub.portrait ? 91 : 99;
+  p.oval(0, 0, rx, ry, "#28302e", curb, 2);
+  p.oval(0, 0, rx - 8, ry - 5, p.gradient(-88, 90, ink, "#293c37"), teal + "9A", 2);
+  p.oval(0, 0, rx - 21, ry - 12, "#ffffff08", curb);
+  for (let i = 0; i < 144; i++) {
+    const angle = i * Math.PI / 72;
+    const point: Point = [rx * Math.cos(angle), ry * Math.sin(angle)];
+    p.line([radius(point, i % 6 ? 0.97 : 0.91), point], i % 6 ? curb : teal, 1);
   }
-}
-
-function links(hub: Hub): [Point, Point][] {
-  return hub.portrait ? [
-    [[-82, 52], [-23, 79]], [[-23, 79], [31, 79]], [[31, 79], [91, 52]],
-  ] : [
-    [[-117, 20], [-188, 52]], [[-188, 52], [-265, 18]],
-    [[124, 20], [160, 36]], [[160, 36], [193, 21]],
-  ];
+  for (const point of positions) {
+    const end = radius(point, 1 / Math.hypot(point[0] / rx, point[1] / ry));
+    p.line([center, end], ink, 13);
+    p.line([center, end], teal, 1.4);
+    p.beacon(...end, teal, 2);
+  }
 }
 
 function car(p: Paint, [x, y]: Point, angle: number) {
   p.at(x, y, () => {
     p.ctx.rotate(angle);
-    p.rect(-11, -4, 22, 10, ink);
-    p.rect(-10, -4, 20, 8, "#899592");
-    p.rect(-6, -3, 12, 6, asphalt);
-    p.rect(-4, -3, 6, 6, curb);
-    for (const d of [-3, 3]) {
-      p.oval(10, d, 1.5, 1, "#ffffff");
-      p.oval(-10, d, 1, 1, copper);
+    p.rect(-10, -4, 20, 9, ink);
+    p.rect(-9, -4, 18, 7, "#899592");
+    p.rect(-6, -3, 12, 5, glass);
+    p.rect(-4, -3, 6, 5, curb);
+    for (const d of [-3, 2]) {
+      p.oval(9, d, 1.5, 1, "#ffffff");
+      p.oval(-9, d, 1, 1, copper);
     }
   });
 }
 
-function walker(p: Paint, x: number, y: number, time: number) {
-  const step = Math.sin(time * 6) * 2.3;
-  p.oval(x, y, 4, 1.7, ink);
-  p.line([[x - step, y], [x, y - 5], [x + step, y]], "#85948f", 1.5);
-  p.rect(x - 1.8, y - 10, 3.6, 6, "#c3cecb");
-  p.oval(x, y - 12, 1.7, 1.8, "#b3bcb6");
-}
-
 export function traffic(p: Paint, hub: Hub, time: number) {
-  const { paths } = streets(hub.portrait);
-  for (const [i, { path, lengths, length }] of paths.entries()) {
-    let distance = (time * 38 + length * (0.37 + i * 0.142)) % (length * 1.25);
-    for (const [j, span] of lengths.entries()) {
-      const a = path[j], b = path[j + 1];
-      const dx = (b[0] - a[0]) / span, dy = (b[1] - a[1]) / span;
-      if (i < 4 && distance >= 0 && distance < span) {
-        const [x, y] = between(a, b, distance / span);
-        car(p, [x - dy * 5, y + dx * 5], Math.atan2(dy, dx));
-      }
-      distance -= span;
-      if (span < 100) continue;
-      const t = 0.12 + 0.76 * Math.abs(((time * 14 / span + i * 0.73 + j * 0.29) % 2) - 1);
+  const ring = junctions(hub);
+  for (const [i, a] of ring.entries()) {
+    const b = ring[(i + 1) % ring.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+    if (i % 2 === 0) {
+      const t = (time * 32 / length + i * 0.38) % 1.85;
+      if (t < 1) car(p, between(a, b, t), Math.atan2(dy, dx));
+    }
+    for (const s of [-1, 1]) {
+      const t = 0.1 + Math.abs(((time * 12 / length + i + s * 0.27 + 1) % 1.6) - 0.8);
       const [x, y] = between(a, b, t);
-      const offset = (i + j) % 2 ? 15 : -15;
-      walker(p, x - dy * offset, y + dx * offset, time + i + j);
+      const step = Math.sin(time * 6 + i) * 2;
+      p.at(x + s * dy * 13 / length, y - s * dx * 13 / length, () => {
+        p.oval(0, 0, 4, 1.7, ink);
+        p.line([[-step, 0], [0, -5], [step, 0]], "#85948f", 1.5);
+        p.rect(-1.8, -10, 3.6, 6, s > 0 ? "#c3cecb" : teal);
+        p.oval(0, -12, 1.7, 1.8, "#b3bcb6");
+      });
     }
   }
-  for (const [a, b] of links(hub)) p.beacon(...between(a, b, time * 0.25 % 1), teal, 1.6);
 }
