@@ -27,9 +27,11 @@ export function illumination(x: number, y: number, pools: Pool[]) {
   return Math.min(1, light);
 }
 
+const ambient = 0.008;
+
 // Only the penumbra catches the rain. A neighbouring halo must never
 // reintroduce streaks into an already disclosed plot.
-export function rainAlpha(x: number, y: number, pools: Pool[], ambient = 0.06) {
+export function rainAlpha(x: number, y: number, pools: Pool[]) {
   let halo = 0, clearance = 1;
   for (const pool of pools) {
     const d = distance(x, y, pool);
@@ -40,7 +42,7 @@ export function rainAlpha(x: number, y: number, pools: Pool[], ambient = 0.06) {
   return (ambient + halo * 0.7) * clearance;
 }
 
-export function drawRain(p: Paint, camera: Layout, now: number, pools: Pool[], focus: number) {
+export function drawRain(p: Paint, camera: Layout, now: number, pools: Pool[]) {
   const { ctx } = p;
   const { scale, origin } = camera;
   const width = camera.width / scale, height = camera.height / scale;
@@ -50,7 +52,6 @@ export function drawRain(p: Paint, camera: Layout, now: number, pools: Pool[], f
   ctx.save();
   ctx.strokeStyle = "#C9FCF2";
   ctx.lineWidth = Math.max(0.9, 0.48 / scale);
-  const ambient = 0.05 - 0.042 * focus;
   const dark = new Path2D();
   for (let i = 0; i < count; i++) {
     const speed = 0.19 + p.random() * 0.21;
@@ -58,7 +59,7 @@ export function drawRain(p: Paint, camera: Layout, now: number, pools: Pool[], f
     const x = p.random() * width - y * 0.115;
     const sx = (x + width) % width - origin[0] / scale;
     const len = speed * 39;
-    const alpha = rainAlpha(sx, y + len / 2, pools, ambient);
+    const alpha = rainAlpha(sx, y + len / 2, pools);
     if (alpha === 0) continue;
     if (alpha === ambient) {
       dark.moveTo(sx, y);

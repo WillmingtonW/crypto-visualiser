@@ -1,7 +1,7 @@
 import { Paint } from "../utils/paint";
 import { green, plaza, teal, tower } from "./architecture";
 import { districtLayout, plotFor, type Plot } from "./district";
-import { createSpotlight, spotlightTarget } from "./spotlight";
+import { createSpotlight } from "./spotlight";
 import { streets } from "./streets";
 import { traffic } from "./traffic";
 import type { DustParticle, NightDistrictBuilding, NightVehicle, NightWalker } from "./types";
@@ -13,9 +13,7 @@ interface Frame {
   dust: DustParticle[];
   walkers: NightWalker[];
   vehicles: NightVehicle[];
-  uncoveredIds: ReadonlySet<string>;
   hoveredId: string | null;
-  selectedId: string | null;
   logoImage: CanvasImageSource | null;
 }
 
@@ -28,12 +26,12 @@ function bitmap(width: number, height: number, density: number) {
   return new Paint(ctx);
 }
 
-function drawCore(p: Paint, plot: Plot, light: number, shade: number, frame: Frame) {
+function drawCore(p: Paint, plot: Plot, light: number, frame: Frame) {
   const { building, h } = plot;
   const { logoImage } = frame;
-  const ambient = 1 - 0.82 * shade;
+  const ambient = 0.18 + 0.82 * light;
   if (building.isPlaza && logoImage) {
-    p.ctx.globalAlpha = (0.57 + light * 0.43) * ambient;
+    p.ctx.globalAlpha = 0.22 + 0.78 * light;
     p.ctx.drawImage(logoImage, -27, -64, 54, 54);
     if (light > 0) {
       p.ctx.globalAlpha = light * 0.55;
@@ -56,7 +54,7 @@ function drawCore(p: Paint, plot: Plot, light: number, shade: number, frame: Fra
   }
 }
 
-function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame, focus: number, weights: Map<string, number>) {
+function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame, weights: ReadonlyMap<string, number>) {
   p.ctx.fillStyle = green;
   for (const particle of frame.dust) {
     const plot = plots.get(particle.buildingId);
@@ -65,7 +63,7 @@ function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame, focus: numbe
     const x = plot.x + Math.cos(theta) * (14 + particle.radius * 48);
     const y = plot.y - plot.h - 9 + Math.sin(theta) * 12;
     const light = weights.get(particle.buildingId) ?? 0;
-    p.ctx.globalAlpha = (0.28 + particle.life * 0.52) * (1 - focus * 0.86 + light);
+    p.ctx.globalAlpha = (0.28 + particle.life * 0.52) * (0.14 + light);
     const size = particle.size * 0.92;
     p.ctx.fillRect(x, y, size, size);
   }
@@ -81,15 +79,18 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
   canvas.width = Math.round(width * density);
   canvas.height = Math.round(height * density);
   const ctx = canvas.getContext("2d")!;
+  const shadow = "#050B11B0";
   const ground = bitmap(width, height, density);
   ground.ctx.translate(...origin);
   ground.ctx.scale(scale, scale);
   streets(ground, camera);
+  // The unlit district is permanent, including the very first frame.
+  ground.ctx.resetTransform();
+  ground.rect(0, 0, ground.ctx.canvas.width, ground.ctx.canvas.height, shadow);
   const sprites = new Map<string, HTMLCanvasElement>();
   const spotlight = createSpotlight();
-  const shadow = "#050B11B0";
 
-  function sprite(plot: Plot, variant: "normal" | "dim" | "lit") {
+  function sprite(plot: Plot, variant: "dim" | "lit") {
     const { building } = plot;
     const key = `${building.id}-${variant}-${building.neonEdge}`;
     const cached = sprites.get(key);
@@ -115,16 +116,9 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
     const regions = plots.map(plot => plot.hit).reverse();
 
     function draw(frame: Frame) {
-      const target = spotlightTarget(frame.hoveredId, frame.selectedId, frame.uncoveredIds);
-      const { weights, focus } = spotlight(target, frame.nowMs, frame.reducedMotion);
+      const weights = spotlight(frame.hoveredId, frame.nowMs, frame.reducedMotion);
       ctx.resetTransform();
       ctx.drawImage(ground.ctx.canvas, 0, 0, canvas.width, canvas.height);
-      if (focus > 0) {
-        ctx.globalAlpha = focus;
-        ctx.fillStyle = shadow;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.globalAlpha = 1;
-      }
       ctx.scale(density, density);
       ctx.translate(...origin);
       ctx.scale(scale, scale);
@@ -145,30 +139,23 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
         ctx.restore();
       }
       // The light catches drops in the open street, never over another facade.
-      const ambientRain = drawRain(p, camera, frame.nowMs, pools, focus);
-      const actors = traffic(camera, frame.walkers, frame.vehicles, pools, focus);
+      const ambientRain = drawRain(p, camera, frame.nowMs, pools);
+      const actors = traffic(camera, frame.walkers, frame.vehicles, pools);
       let next = 0;
       for (const plot of plots) {
         while (next < actors.length && actors[next].y < plot.y) actors[next++].draw(p);
         const light = weights.get(plot.building.id) ?? 0;
-        const shade = Math.max(0, focus - light);
         p.at(plot.x, plot.y, () => {
-          // Crossfade cached sprites in depth order; the selected sprite is
-          // never under a global scrim, even at the edges or above the halo.
-          if (focus < 1) ctx.drawImage(sprite(plot, "normal"), -84, -132, 168, 176);
-          if (shade > 0) {
-            ctx.globalAlpha = shade / (1 - light);
-            ctx.drawImage(sprite(plot, "dim"), -84, -132, 168, 176);
-          }
+          if (light < 1) ctx.drawImage(sprite(plot, "dim"), -84, -132, 168, 176);
           if (light > 0) {
             ctx.globalAlpha = light;
             ctx.drawImage(sprite(plot, "lit"), -84, -132, 168, 176);
           }
-          drawCore(p, plot, light, shade, frame);
+          drawCore(p, plot, light, frame);
         });
       }
       while (next < actors.length) actors[next++].draw(p);
-      drawDust(p, byId, frame, focus, weights);
+      drawDust(p, byId, frame, weights);
       ambientRain();
     }
     return { regions, draw };

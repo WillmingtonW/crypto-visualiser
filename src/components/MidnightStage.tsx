@@ -24,8 +24,6 @@ interface MidnightStageProps {
   onRetry: () => void;
   uncoveredIds: ReadonlySet<string>;
   onUncoveredChange: (next: Set<string>) => void;
-  selectedId: string | null;
-  onSelectBuilding: (id: string | null) => void;
 }
 
 interface HoverSnapshot {
@@ -42,8 +40,6 @@ export function MidnightStage({
   onRetry,
   uncoveredIds,
   onUncoveredChange,
-  selectedId,
-  onSelectBuilding,
 }: MidnightStageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -55,15 +51,12 @@ export function MidnightStage({
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
   const hovered = buildings.find(building => building.id === hoverSnap?.id);
 
-  const sceneRef = useRef({
-    buildings,
-    uncoveredIds,
-    selectedId,
-  });
+  // Click/tap disclosure belongs to the card, not to the hover lighting.
+  const buildingsRef = useRef(buildings);
 
   useEffect(() => {
-    sceneRef.current = { buildings, uncoveredIds, selectedId };
-  }, [buildings, uncoveredIds, selectedId]);
+    buildingsRef.current = buildings;
+  }, [buildings]);
 
   // Load the official Night logo once; remapped to teal-on-transparent for dark UI.
   useEffect(() => {
@@ -100,16 +93,15 @@ export function MidnightStage({
     hoveredIdRef.current = null;
     setHoverSnap(null);
     const snapshot = createNightDistrict(canvas, stageSize.width, stageSize.height);
-    let current = sceneRef.current.buildings;
+    let current = buildingsRef.current;
     let scene = snapshot(current);
     hitRegionsRef.current = scene.regions;
     let dust = seedDustField(current);
     let walkers = seedWalkers();
     let vehicles = seedVehicles();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let lastReduced = reduced.matches;
+    let lastReduced = false;
     let clock = 0;
-    let lastScene: typeof sceneRef.current | null = null;
     let lastHover: string | null = null;
     let lastLogo: CanvasImageSource | null = null;
 
@@ -119,12 +111,12 @@ export function MidnightStage({
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       if (now - last < 1000 / 30 - 1) return;
-      if (reduced.matches && lastReduced && lastScene === sceneRef.current &&
+      if (reduced.matches && lastReduced && current === buildingsRef.current &&
           lastHover === hoveredIdRef.current && lastLogo === logoImageRef.current) return;
       const dt = Math.min(100, now - last);
       last = now;
-      if (sceneRef.current.buildings !== current) {
-        current = sceneRef.current.buildings;
+      if (buildingsRef.current !== current) {
+        current = buildingsRef.current;
         scene = snapshot(current);
         hitRegionsRef.current = scene.regions;
         dust = seedDustField(current);
@@ -135,7 +127,6 @@ export function MidnightStage({
         walkers = stepWalkers(walkers, dt);
         vehicles = stepVehicles(vehicles, dt);
       }
-      lastScene = sceneRef.current;
       lastReduced = reduced.matches;
       lastHover = hoveredIdRef.current;
       lastLogo = logoImageRef.current;
@@ -143,9 +134,7 @@ export function MidnightStage({
         nowMs: clock,
         reducedMotion: reduced.matches,
         dust, walkers, vehicles,
-        uncoveredIds: lastScene.uncoveredIds,
         hoveredId: lastHover,
-        selectedId: lastScene.selectedId,
         logoImage: lastLogo,
       });
     };
@@ -182,11 +171,7 @@ export function MidnightStage({
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>) {
     const hit = hitTest(event.clientX, event.clientY);
-    if (!hit) {
-      onSelectBuilding(null);
-      return;
-    }
-    onSelectBuilding(hit.id);
+    if (!hit) return;
     onUncoveredChange(toggleUncover(uncoveredIds, hit.id));
   }
 

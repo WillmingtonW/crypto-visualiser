@@ -12,7 +12,6 @@ interface MidnightViewProps {
 export default function MidnightView({ onLiveMeta }: MidnightViewProps) {
   const live = useNightDemo(true);
   const [uncoveredIds, setUncoveredIds] = useState(() => createUncoveredSet());
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     onLiveMeta({
@@ -49,8 +48,6 @@ export default function MidnightView({ onLiveMeta }: MidnightViewProps) {
         onRetry={live.refresh}
         uncoveredIds={uncoveredIds}
         onUncoveredChange={onUncoveredChange}
-        selectedId={selectedId}
-        onSelectBuilding={setSelectedId}
       />
 
       <aside className="bsc-sidebar is-midnight" aria-label="Night District inspector">

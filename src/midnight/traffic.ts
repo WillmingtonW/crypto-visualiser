@@ -54,7 +54,7 @@ function car(p: Paint, v: NightVehicle, rise: number, toward: number, lit: boole
   }
 }
 
-export function traffic(camera: Layout, walkers: NightWalker[], vehicles: NightVehicle[], pools: Pool[], focus: number) {
+export function traffic(camera: Layout, walkers: NightWalker[], vehicles: NightVehicle[], pools: Pool[]) {
   return [...walkers, ...vehicles].map(actor => {
     const { pathIndex, t } = actor;
     const path = LIFE_PATHS[pathIndex];
@@ -75,7 +75,7 @@ export function traffic(camera: Layout, walkers: NightWalker[], vehicles: NightV
             if ("lane" in actor) pedestrian(p, t * 485, actor.lane < 0, lit);
             else car(p, actor, camera.rise, Math.sign(dx + dy), lit);
           }
-          if (light < 1) draw(false, (0.32 + streetLight * 0.65) * (1 - focus * 0.76));
+          if (light < 1) draw(false, (0.32 + streetLight * 0.65) * 0.24);
           if (light > 0) draw(true, light);
         });
       },

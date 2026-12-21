@@ -1,15 +1,5 @@
-/** Hover temporarily takes priority. Leave the disclosure set alone so that
- * moving away or re-covering the latest pin restores the previous pin. */
-export function spotlightTarget(hovered: string | null, selected: string | null, pins: ReadonlySet<string>) {
-  if (hovered !== null) return hovered;
-  if (selected !== null && pins.has(selected)) return selected;
-  let latest: string | null = null;
-  for (const id of pins) latest = id;
-  return latest;
-}
-
-/** Blend individual facades, not positions: a sweep across the map must not
- * light buildings between targets or briefly restore full ambient light. */
+/** Blend hovered facades, not positions. With no hover, all weights fade to
+ * zero regardless of which cards have been uncovered. */
 export function createSpotlight() {
   let target: string | null = null;
   let start = 0;
@@ -32,8 +22,6 @@ export function createSpotlight() {
       if (value > 0.001) weights.set(id, value);
     }
     if (target && ease > 0) weights.set(target, (weights.get(target) ?? 0) + ease);
-    let focus = 0;
-    for (const weight of weights.values()) focus += weight;
-    return { weights, focus: Math.min(1, focus) };
+    return weights;
   };
 }
