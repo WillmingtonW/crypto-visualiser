@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TrbLogo } from "./components/TrbLogo";
-import { campus, networks, type Network } from "./config/perf";
+import { beacon, campus, networks, type Network } from "./config/perf";
 import type { LiveMeta } from "./components/Header";
 import type { ThemeMode } from "./data/types";
 
 const BittensorView = lazy(() => import("./views/BittensorView").then(m => ({ default: m.BittensorView })));
 const BitcoinView = lazy(() => import("./views/BitcoinView"));
+const EthereumView = lazy(() => import("./views/EthereumView"));
 const CardanoView = lazy(() => import("./views/CardanoView"));
 const MidnightView = lazy(() => import("./views/MidnightView"));
 const HeaderActions = lazy(() => import("./components/Header"));
@@ -14,7 +15,7 @@ export function App({ initial = campus }: { initial?: Network }) {
   const [active, setActive] = useState<Network>(initial);
   const [theme, setTheme] = useState<ThemeMode>("night");
   const [meta, setMeta] = useState<LiveMeta | null>(null);
-  const isCampus = active.id === campus.id;
+  const isMap = active.id === campus.id || active.id === beacon.id;
 
   function select(network: Network) {
     if (network === active) return;
@@ -23,11 +24,11 @@ export function App({ initial = campus }: { initial?: Network }) {
   }
 
   useEffect(() => {
-    document.title = `Crypto Visualiser — ${active.name === "Ouroboros" ? "" : active.name + " "}${active.scene}`;
+    document.title = `Crypto Visualiser — ${active.name === "Cardano" ? "" : active.name + " "}${active.scene}`;
   }, [active]);
 
   return (
-    <div className={isCampus ? "visualiser" : "bsc-shell"} data-theme={isCampus ? undefined : theme}>
+    <div className={isMap ? "visualiser" : "bsc-shell"} data-theme={isMap ? undefined : theme}>
       <header>
         <div className="brand"><TrbLogo /> Crypto Visualiser</div>
         <nav role="tablist" aria-label="Network visualisers">
@@ -43,11 +44,11 @@ export function App({ initial = campus }: { initial?: Network }) {
                 select(next);
                 document.getElementById(`view-tab-${next.id}`)?.focus();
               }}>
-              {network.name}
+              {`${network.name} - ${network.scene}`}
             </button>
           ))}
         </nav>
-        {isCampus ? <span className="demo-mode"><i />Demo mode</span> : (
+        {isMap ? <span className="demo-mode"><i />Demo mode</span> : (
           <Suspense fallback={null}>
             <HeaderActions active={active} theme={theme} meta={meta}
               onToggleTheme={() => setTheme(current => current === "night" ? "day" : "night")} />
@@ -56,9 +57,9 @@ export function App({ initial = campus }: { initial?: Network }) {
       </header>
       {/* A fresh boundary unmounts the previous scene even while the next chunk is loading. */}
       <Suspense key={active.id} fallback={<main aria-busy="true" aria-label={active.scene} />}>
-        {active.id === "bittensor-research-campus" ? (
+        {isMap ? (
           <main role="tabpanel" id={`view-panel-${active.id}`} aria-labelledby={`view-tab-${active.id}`}>
-            <BittensorView />
+            {active.id === beacon.id ? <EthereumView /> : <BittensorView />}
           </main>
         ) : active.id === "bitcoin-settlement-city" ? (
           <BitcoinView theme={theme} onLiveMeta={setMeta} />

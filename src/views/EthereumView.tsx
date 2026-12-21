@@ -1,0 +1,191 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { buildings } from "../ethereum/architecture";
+import { district, traffic } from "../ethereum/district";
+import { activity, copper, green, labs, layout, logoHeight, logoTop, target, teal, type Hub } from "../ethereum/hub";
+import { Paint } from "../utils/paint";
+import "../ethereum/hub.css";
+
+function layer(canvas: HTMLCanvasElement, hub: Hub, density: number) {
+  canvas.width = Math.round(hub.width * density);
+  canvas.height = Math.round(hub.height * density);
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(density, density);
+  ctx.translate(...hub.origin);
+  ctx.scale(hub.scale, hub.scale);
+  return new Paint(ctx);
+}
+
+function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number }) {
+  const ground = useRef<HTMLCanvasElement>(null);
+  const street = useRef<HTMLCanvasElement>(null);
+  const skyline = useRef<HTMLCanvasElement>(null);
+  const elapsed = useRef(0);
+
+  // The static district and occasional score updates are outside the traffic loop.
+  useLayoutEffect(() => {
+    district(layer(ground.current!, hub, Math.min(1.5, devicePixelRatio)), hub);
+  }, [hub]);
+  useLayoutEffect(() => {
+    buildings(layer(skyline.current!, hub, Math.min(2, Math.max(1.5, devicePixelRatio))), hub, tick);
+  }, [hub, tick]);
+  useEffect(() => {
+    const p = layer(street.current!, hub, Math.min(1.5, devicePixelRatio));
+    const render = () => {
+      p.ctx.save();
+      p.ctx.resetTransform();
+      p.ctx.clearRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
+      p.ctx.restore();
+      traffic(p, hub, elapsed.current);
+    };
+    render();
+    if (paused) return;
+    let last = performance.now();
+    let frame: number;
+    const animate = (now: number) => {
+      if (now - last >= 40) {
+        elapsed.current += Math.min(now - last, 100) / 1000;
+        last = now;
+        render();
+      }
+      frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [hub, paused]);
+
+  return <>
+    <canvas ref={ground} aria-hidden="true" />
+    <canvas ref={street} aria-hidden="true" />
+    <canvas ref={skyline} aria-hidden="true" />
+    <img className="beacon-logo" alt="Ethereum" src="/ethereum.svg" draggable={false}
+      style={{
+        top: hub.origin[1] - logoTop * hub.scale, height: logoHeight * hub.scale,
+        animationPlayState: paused ? "paused" : "running",
+      }} />
+  </>;
+}
+
+function Inspector({ hub, index, tick, close }: {
+  hub: Hub; index: number; tick: number; close?: () => void;
+}) {
+  const lab = labs[index];
+  const [x, y] = hub.positions[index] ?? [0, 0];
+  const left = hub.origin[0] + x * hub.scale;
+  const offset = (lab ? 101 : 151) * hub.scale + 12;
+  const side = x > 0 ? left - offset - 268 : left + offset;
+  const top = hub.width < 640 ? (y < 0 ? hub.height - 234 : 12) : hub.origin[1] + y * hub.scale - 155;
+  const score = lab && activity(index, tick);
+  return (
+    <aside className={`inspector${close ? " pinned" : ""}`} style={{
+      left: Math.max(12, Math.min(hub.width - 280, side)),
+      top: Math.max(12, Math.min(hub.height - 234, top)),
+    }}>
+      {close && <button aria-label="Close inspector" onClick={close}>×</button>}
+      <div className="eyebrow">{lab ? "Execution layer" : "Consensus layer"}</div>
+      <h2>{lab?.name ?? "Beacon Hub"}</h2>
+      <p>{lab?.work ?? "Coordinates validators and finalises blocks across Ethereum."}</p>
+      {score && <>
+        <div className="metric">Activity <strong style={{ color: score.color }}>{score.label}</strong></div>
+        <div className="metric">Relative score <strong>{score.score}/100</strong></div>
+        <div className="meter"><div style={{ width: `${score.score}%`, background: score.color }} /></div>
+      </>}
+      <div className="metric">Beacon consensus <strong style={{ color: teal }}>Synced</strong></div>
+      {!lab && <>
+        <div className="metric">Demo slot <strong>{1 + Math.floor(tick / 2) % 32} / 32</strong></div>
+        <div className="metric">Execution labs <strong>{labs.length} active</strong></div>
+      </>}
+    </aside>
+  );
+}
+
+export default function EthereumView() {
+  const area = useRef<HTMLDivElement>(null);
+  const [[width, height], resize] = useState([0, 0]);
+  const hub = useMemo(() => layout(width, height), [width, height]);
+  const [paused, pause] = useState(true);
+  const [tick, advance] = useState(0);
+  const [hover, preview] = useState<number | null>(null);
+  const [pinned, pin] = useState<number | null>(null);
+  const active = pinned ?? hover;
+  function dismiss() {
+    pin(null);
+    preview(null);
+  }
+
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([{ contentRect: box }]) => resize([box.width, box.height]));
+    observer.observe(area.current!);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => pause(reduced.matches);
+    sync();
+    reduced.addEventListener("change", sync);
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") dismiss(); };
+    window.addEventListener("keydown", escape);
+    return () => {
+      observer.disconnect();
+      reduced.removeEventListener("change", sync);
+      window.removeEventListener("keydown", escape);
+    };
+  }, []);
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setInterval(() => advance(t => t + 1), 6000);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  return (
+    <div className="campus beacon" ref={area} onPointerDown={e => {
+      if (e.target === e.currentTarget) dismiss();
+    }}>
+      {width > 0 && height > 0 && <>
+        <Stage hub={hub} paused={paused} tick={tick} />
+        <div className="vignette" />
+        {[...hub.positions, [0, 0]].map(([x, y], i) => {
+          const lab = labs[i];
+          const size = target(hub.scale, !!lab);
+          const color = lab ? activity(i, tick).color : teal;
+          return (
+            <button key={i} className={`target${active === i ? " highlighted" : ""}`} style={{
+              left: hub.origin[0] + x * hub.scale, top: hub.origin[1] + y * hub.scale - size.top,
+              width: size.width, height: size.height, "--light": color,
+            } as CSSProperties}
+              aria-label={lab ? `${lab.name} lab` : "Beacon Hub consensus status"}
+              aria-pressed={pinned === i}
+              onPointerEnter={e => { if (e.pointerType === "mouse") preview(i); }}
+              onPointerLeave={() => preview(null)}
+              onFocus={e => { if (e.currentTarget.matches(":focus-visible")) preview(i); }}
+              onBlur={() => preview(null)}
+              onClick={() => { preview(null); pin(pinned === i ? null : i); }}>
+              <span className="outline" style={{ height: size.depth * 2 }} />
+              {lab && <span className="identifier"><i />{lab.name}</span>}
+            </button>
+          );
+        })}
+        {active !== null && <Inspector hub={hub} tick={tick} index={active}
+          close={pinned === null ? undefined : dismiss} />}
+      </>}
+      <section className="map-title">
+        <div className="eyebrow">Ethereum <span>/</span> ETH</div>
+        <h1>Beacon Hub</h1>
+        <p>{labs.length} execution labs<small><span>·</span> Consensus synced</small></p>
+      </section>
+      <div className="legend">
+        <div className="eyebrow">Execution activity</div>
+        <div className="levels">
+          <span><i style={{ background: green }} />High</span>
+          <span><i />Steady</span>
+          <span><i style={{ background: copper }} />Low</span>
+        </div>
+      </div>
+      <div className="controls">
+        <button aria-label={paused ? "Play simulation" : "Pause simulation"}
+          title={paused ? "Play simulation" : "Pause simulation"} onClick={() => pause(!paused)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7"
+            fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={paused ? "M7 4L19 12L7 20Z" : "M8 5V19M16 5V19"} />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}

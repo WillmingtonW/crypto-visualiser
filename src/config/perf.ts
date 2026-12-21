@@ -1,10 +1,12 @@
 // Metadata only. The shell imports a scene and its hooks when its tab is selected.
+export const campus = { id: "bittensor-research-campus", name: "Bittensor", scene: "Research Campus" } as const;
+export const beacon = { id: "ethereum-beacon-hub", name: "Ethereum", scene: "Beacon Hub" } as const;
 export const networks = [
-  { id: "bittensor-research-campus", name: "Bittensor", scene: "Research Campus" },
   { id: "bitcoin-settlement-city", name: "Bitcoin", scene: "Settlement City" },
-  { id: "ouroboros-city", name: "Ouroboros", scene: "Ouroboros City" },
+  beacon,
+  { id: "ouroboros-city", name: "Cardano", scene: "Ouroboros City" },
   { id: "midnight-night-district", name: "Midnight", scene: "Night District" },
+  campus,
 ] as const;
 
-export const campus = networks[0];
 export type Network = (typeof networks)[number];

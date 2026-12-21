@@ -8,6 +8,12 @@ Eight simulated subnet labs surround the TAO hub. Larger, taller labs with brigh
 
 Use the zoom controls and drag the enlarged map to look around. The pause button stops walking, network pulses and hub motion; reduced-motion users start paused. The campus uses a cached architectural canvas and a separate motion canvas capped near 30 fps. Switching tabs unmounts both and cancels animation.
 
+## Ethereum - Beacon Hub (demo)
+
+Eight execution labs surround the consensus tower. Scores change locally every six seconds. Larger labs and brighter edges represent higher relative activity: green is high (82–100), teal is steady (50–81), and copper is low (0–49). Hover or focus to inspect a lab or the tower. Click or tap to pin, then select it again, click the ground, close the card or press Escape to dismiss it. Pause freezes the demo, traffic and logo; reduced-motion users start paused. No Ethereum API, wallet or live measurements are involved.
+
+Logo: [Ethereum logo 2014](https://commons.wikimedia.org/wiki/File:Ethereum_logo_2014.svg), Ethereum Foundation, [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). The [original SVG from Wikimedia Commons](https://upload.wikimedia.org/wikipedia/commons/0/05/Ethereum_logo_2014.svg) is served unchanged from `public/ethereum.svg`; CSS adds brightness, glow and rotation.
+
 ## Midnight — Night District (demo)
 
 Select a building or the central plaza to clear precipitation and inspect its data. The demo generates local snapshots and supports manual refresh. The Night mark appears only when its plaza is uncovered.

@@ -28,7 +28,7 @@ const CONNECTION_LABELS: Record<ConnectionState, string> = {
 export default function HeaderActions({ active, meta, theme, onToggleTheme }: HeaderProps) {
   const { tipHeight = null, connection = "connecting", refreshing = false } = meta ?? {};
   const demo = active.name === "Midnight";
-  const cardano = active.name === "Ouroboros";
+  const cardano = active.name === "Cardano";
   const restLabel = demo ? "DEMO SIM" : cardano ? "LIVE API" : "LIVE REST";
   const tipTitle = demo ? "Latest Night District demo block height"
     : `Latest confirmed ${cardano ? "Cardano" : "Bitcoin"} block height`;

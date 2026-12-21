@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { App } from "../App";
-import { networks, type Network } from "./perf";
+import { beacon, campus, networks, type Network } from "./perf";
 
 async function render(initial?: Network) {
   const stream = await renderToReadableStream(createElement(App, { initial }));
@@ -11,15 +11,26 @@ async function render(initial?: Network) {
 }
 
 describe("Network routing", () => {
-  it("opens Bittensor with all four tabs selectable", async () => {
+  it("opens Bittensor with all five tabs in order", async () => {
     const html = await render();
     expect(html).toContain('id="view-panel-bittensor-research-campus"');
-    expect(html).toContain("Research Campus");
-    expect(html.match(/role="tab"/g)).toHaveLength(4);
+    expect([...html.matchAll(/role="tab"[^>]*>([^<]*)/g)].map(match => match[1])).toEqual([
+      "Bitcoin - Settlement City", "Ethereum - Beacon Hub", "Cardano - Ouroboros City",
+      "Midnight - Night District", "Bittensor - Research Campus",
+    ]);
     expect(html).not.toContain("bsc-header-actions");
   });
 
-  it.each(networks.slice(1))("renders only $name with active controls", async (active) => {
+  it("loads Ethereum alone with demo controls", async () => {
+    const html = await render(beacon);
+    expect(html).toContain('id="view-panel-ethereum-beacon-hub"');
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(1);
+    expect(html).toContain("Demo mode");
+    expect(html).not.toContain("bsc-header-actions");
+    expect(html).not.toContain("Subnet performance");
+  });
+
+  it.each(networks.filter(n => n !== campus && n !== beacon))("renders only $name with active controls", async (active) => {
     const html = await render(active);
     expect(html).toContain(`id="view-panel-${active.id}"`);
     expect(html.match(/role="tabpanel"/g)).toHaveLength(1);
@@ -27,6 +38,7 @@ describe("Network routing", () => {
     expect(html).toContain("bsc-header-actions");
     expect(html).toContain("Refresh");
     expect(html).toContain("Switch to day lighting");
+    if (active.name === "Cardano") expect(html).toContain("Refresh live Cardano data");
     expect(html.includes("Watch a real transaction")).toBe(active.name !== "Midnight");
   });
 });

@@ -21,25 +21,21 @@
   border-color: var(--border-subtle);
 }
 
-.bsc-shell nav { gap: clamp(16px, 2vw, 32px); }
 .bsc-shell nav button { color: var(--text-secondary); }
 .bsc-shell nav button:is(:hover, [aria-selected=true]) { color: var(--accent-teal); }
 
-@media (max-width: 1350px) {
+@media (max-width: 1670px) {
   .bsc-shell > header {
     grid-template-columns: 1fr auto;
-    grid-template-rows: 56px 38px;
+    grid-template-rows: auto auto;
     gap: 0;
   }
-  .bsc-shell nav {
-    grid-area: 2 / 1 / auto / -1;
-    justify-content: center;
-  }
+  .bsc-shell .brand { min-height: 52px; }
+  .bsc-shell nav { grid-area: 2 / 1 / auto / -1; }
+  .bsc-shell nav button { min-height: 42px; }
 }
 
 @media (max-width: 680px) {
-  .bsc-shell > header { grid-template-rows: 48px 38px; }
-  .bsc-shell nav { justify-content: space-between; gap: 0; }
   .bsc-header-actions .bsc-btn span { display: none; }
   .bsc-header-actions .bsc-btn { padding: 7px; }
   .bsc-shell .brand { font-size: 13px; gap: 6px; }
@@ -47,7 +43,8 @@
 }
 
 @media (max-width: 510px) {
-  .bsc-shell > header { grid-template-columns: 1fr; grid-template-rows: 38px 36px 40px; }
+  .bsc-shell > header { grid-template-columns: minmax(0, 1fr); grid-template-rows: 38px auto auto; }
+  .bsc-shell .brand { min-height: 0; }
   .bsc-shell nav { grid-row: 3; }
   .bsc-shell .bsc-header-actions { gap: 4px; }
   .bsc-shell .bsc-tip-chip, .bsc-shell .bsc-status-pill { padding: 5px; font-size: 10px; }
