@@ -1,5 +1,4 @@
 import { between, footprint, Paint, type Point } from "../utils/paint";
-import { crystal } from "./crystal";
 import { activity, green, ink, labs, teal, type Hub } from "./hub";
 
 // Neutral structural materials. Only glazing, signals and trims carry colour.
@@ -110,20 +109,19 @@ function lab(p: Paint, index: number, tick: number) {
   staircase(p, 11, 23, 7);
 }
 
-// The original tower narrows towards its roof. Fit the sculpture and its
-// socket together between the buttresses, behind the front sill.
-export function mountedLogo(p: Paint, time: number) {
-  p.at(0, 36, () => {
-    p.rect(-56, -312, 112, 181, p.gradient(-310, -154, "#07100e", "#1b3730"));
-    p.glow(0, -222, 71, teal + "67", 1.46);
-    p.block(55, 18, -137, 17, steel, glass, teal);
-    p.block(34, 11, -154, 6, glass, steel, rim);
-    p.block(18, 7, -160, 4, ink, glass, teal);
-    p.glow(0, -164, 39, teal + "B0", 0.4);
-    crystal(p, time);
-    p.polygon([[-13, -161], [0, -166], [13, -161], [0, -151]], slab, teal);
-    p.beacon(0, -162, teal, 2);
-  }, 0.84);
+const crownBase = -241;
+const crownRadius = 56;
+const pedestalTop = -63;
+
+// The roof's lower ellipse and the centre of the original circular pedestal
+// are the two contact points, in the same coordinates as the tower.
+export function logoMount({ origin, scale }: Hub) {
+  const underside = crownBase + crownRadius * 0.44;
+  return {
+    left: origin[0],
+    top: origin[1] + underside * scale,
+    height: (pedestalTop - underside) * scale,
+  };
 }
 
 function tower(p: Paint) {
@@ -170,13 +168,16 @@ function tower(p: Paint) {
       p.beacon(...spine[0], teal, 1.65);
     }
   }
-  // Open a window in the cached skyline onto the animated platform.
-  p.ctx.clearRect(-43, -223, 86, 144);
+  // Recess the chamber behind the pedestal, following the tower's taper.
+  p.polygon([[-43, -223], [43, -223], [55, -78], [-55, -78]],
+    p.gradient(-223, -78, "#07100e", "#1b3730"));
+  p.glow(0, -141, 57, teal + "67", 1.46);
   for (const side of [-1, 1]) {
-    p.line([[side * 43, -223], [side * 43, -88], [side * 22, -79], [0, -79]], steel, 5);
-    p.line([[side * 43, -223], [side * 43, -88], [side * 22, -79], [0, -79]], teal, 1.6);
+    const edge: Point[] = [[side * 43, -223], [side * 55, -78]];
+    p.line(edge, steel, 5);
+    p.line(edge, teal, 1.6);
   }
-  drum(p, 56, -241, 13, teal);
+  drum(p, crownRadius, crownBase, 13, teal);
   drum(p, 45, -254, 10, rim);
   drum(p, 35, -264, 9, teal);
   p.oval(0, -273, 18, 8, teal, rim, 2);
@@ -184,10 +185,10 @@ function tower(p: Paint) {
 
   floor(p, 69, -21, 29, teal, 0.64);
   p.block(48, 23, -50, 7, steel, ink, rim, 0.68);
-  drum(p, 30, -57, 6, teal);
-  p.oval(0, -63, 15, 7, steel, green, 1.6);
-  p.oval(0, -63, 9, 4, teal);
-  p.glow(0, -63, 42, teal + "78", 0.52);
+  drum(p, 30, pedestalTop + 6, 6, teal);
+  p.oval(0, pedestalTop, 15, 7, steel, green, 1.6);
+  p.oval(0, pedestalTop, 9, 4, teal);
+  p.glow(0, pedestalTop, 42, teal + "78", 0.52);
   for (let x = -24; x <= 24; x += 8) p.rect(x - 3, -9, 6, 26, teal + "AA");
   p.rect(-32, -13, 64, 5, glass);
   p.rect(-32, -13, 64, 2, teal);

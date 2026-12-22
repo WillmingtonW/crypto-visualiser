@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { buildings, mountedLogo } from "../ethereum/architecture";
+import { buildings, logoMount } from "../ethereum/architecture";
+import { crystal } from "../ethereum/crystal";
 import { district, traffic } from "../ethereum/district";
 import { activity, copper, green, labs, layout, target, teal, type Hub } from "../ethereum/hub";
 import { Paint } from "../utils/paint";
@@ -19,6 +20,7 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
   const ground = useRef<HTMLCanvasElement>(null);
   const street = useRef<HTMLCanvasElement>(null);
   const skyline = useRef<HTMLCanvasElement>(null);
+  const logo = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
 
   // The static district and occasional score updates are outside the traffic loop.
@@ -30,13 +32,14 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
   }, [hub, tick]);
   useEffect(() => {
     const p = layer(street.current!, hub, Math.min(1.5, Math.max(1.25, devicePixelRatio)));
+    const sculpture = new Paint(logo.current!.getContext("2d")!);
     const render = () => {
       p.ctx.save();
       p.ctx.resetTransform();
       p.ctx.clearRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
       p.ctx.restore();
       traffic(p, hub, elapsed.current);
-      mountedLogo(p, elapsed.current);
+      crystal(sculpture, elapsed.current);
     };
     render();
     if (paused) return;
@@ -58,6 +61,9 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
     <canvas ref={ground} aria-hidden="true" />
     <canvas ref={street} aria-hidden="true" />
     <canvas ref={skyline} aria-hidden="true" />
+    {/* The mark sits in front of the pedestal surface, not behind the skyline. */}
+    <canvas ref={logo} aria-hidden="true" width={256} height={417}
+      style={{ ...logoMount(hub), width: "auto", transform: "translateX(-50%)" }} />
   </>;
 }
 

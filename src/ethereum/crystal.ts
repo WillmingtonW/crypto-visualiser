@@ -48,11 +48,13 @@ export function crystalFaces(time: number) {
 }
 
 export function crystal(p: Paint, time: number) {
-  p.at(0, -295, () => {
+  const { width, height } = p.ctx.canvas;
+  p.ctx.clearRect(0, 0, width, height);
+  p.at(width / 2, 0, () => {
     for (const { points, value } of crystalFaces(time)) {
       const material = `hsl(166 10% ${value}%)`;
       // Extend each opaque fill across subpixel seams, without a wire outline.
       p.polygon(points, material, material, 1);
     }
-  }, 131 / 416.9066);
+  }, height / 416.9066);
 }

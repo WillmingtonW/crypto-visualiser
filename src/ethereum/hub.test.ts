@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { logoMount } from "./architecture";
 import { activity, copper, green, labs, layout, towerHeight, target, teal } from "./hub";
 import { crystalFaces } from "./crystal";
 
@@ -59,7 +60,12 @@ describe("Beacon Hub demo", () => {
 
   it.each([[1920, 1130], [1440, 830], [1024, 669], [768, 925], [390, 710], [320, 434], [844, 319]])(
     "fits the logo, labs and tap targets in a %i × %i stage", (width, height) => {
-      const { scale, positions, origin } = layout(width, height);
+      const hub = layout(width, height);
+      const { scale, positions, origin } = hub;
+      const mount = logoMount(hub);
+      expect(mount.left).toBe(origin[0]);
+      expect(mount.top).toBeCloseTo(origin[1] - 216.36 * scale);
+      expect(mount.top + mount.height).toBeCloseTo(origin[1] - 63 * scale);
       expect(origin[1] - towerHeight * scale).toBeGreaterThan(0);
       expect(positions).toHaveLength(labs.length);
       const box = target(scale, true);
