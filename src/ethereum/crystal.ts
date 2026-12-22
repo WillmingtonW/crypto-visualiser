@@ -7,6 +7,16 @@ type Vertex = [x: number, y: number, z: number];
 // of the axis rather than projecting an internal plane through the mark.
 const radius = 127.962;
 const secondsPerTurn = 32;
+const markHeight = 416.9066;
+// Chamber-filling size was too dominant; keep the mark at 70% and hover it.
+export const logoScale = 0.7;
+const hoverPeriod = 3.8;
+const hoverShare = 0.03;
+
+export function logoBob(time: number, height: number) {
+  return Math.sin(time * 2 * Math.PI / hoverPeriod) * height * hoverShare;
+}
+
 const vertices: Vertex[] = [
   [0, 0, 0],
   [-radius, 212.32, 0], [0, 154.158, 76], [radius, 212.32, 0], [0, 154.158, -76],
@@ -50,11 +60,13 @@ export function crystalFaces(time: number) {
 export function crystal(p: Paint, time: number) {
   const { width, height } = p.ctx.canvas;
   p.ctx.clearRect(0, 0, width, height);
-  p.at(width / 2, 0, () => {
+  const scale = (height / markHeight) * logoScale;
+  const restY = (height - markHeight * scale) / 2;
+  p.at(width / 2, restY + logoBob(time, height), () => {
     for (const { points, value } of crystalFaces(time)) {
       const material = `hsl(166 10% ${value}%)`;
       // Extend each opaque fill across subpixel seams, without a wire outline.
       p.polygon(points, material, material, 1);
     }
-  }, height / 416.9066);
+  }, scale);
 }

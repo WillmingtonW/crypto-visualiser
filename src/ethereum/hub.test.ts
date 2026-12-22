@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { logoMount } from "./architecture";
 import { pulseState } from "./geometry";
 import { activity, copper, green, labs, layout, towerHeight, towerScale, target, teal } from "./hub";
-import { crystalFaces } from "./crystal";
+import { crystalFaces, logoBob, logoScale } from "./crystal";
 
 describe("Beacon Hub demo", () => {
   it("releases the plaza nodes before fading them out and rebuilding the mesh", () => {
@@ -38,6 +38,17 @@ describe("Beacon Hub demo", () => {
       const xs = points.map(([x]) => x);
       expect(Math.min(...xs)).toBeCloseTo(-Math.max(...xs));
     }
+  });
+
+  it("keeps the diamond at 70% of the chamber and bobs it gently inside", () => {
+    expect(logoScale).toBe(0.7);
+    expect(logoBob(0, 417)).toBe(0);
+    const peak = Math.abs(logoBob(3.8 / 4, 417));
+    expect(peak).toBeGreaterThan(8);
+    expect(peak).toBeLessThan(16);
+    const rest = 417 * (1 - logoScale) / 2;
+    expect(rest - peak).toBeGreaterThan(0);
+    expect(rest + 417 * logoScale + peak).toBeLessThan(417);
   });
 
   it("culls back faces and shades the rigid facets as they turn under fixed light", () => {
