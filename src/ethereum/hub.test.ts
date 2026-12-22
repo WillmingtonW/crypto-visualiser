@@ -3,31 +3,43 @@ import { activity, copper, green, labs, layout, towerHeight, target, teal } from
 import { crystalFaces } from "./crystal";
 
 describe("Beacon Hub demo", () => {
-  it("projects the original six facets, including both edges of the split", () => {
+  it("preserves the six front facets and the original V-shaped split", () => {
     const faces = crystalFaces(0);
     expect(faces).toHaveLength(6);
-    expect(faces[0].points).toEqual([[0, 0], [0, 287.958], [-127.962, 212.32]]);
-    expect(faces[2].points[0]).toEqual([0, 416.9066]);
-    expect(faces[2].points[1]).toEqual([-127.962, 236.5866]);
-    // A common projection for the two square rims rounds the split by <0.04 SVG units.
-    expect(faces[2].points[2][1]).toBeCloseTo(312.1866, 1);
-    expect(faces[4].points[1]).toEqual([0, 154.158]);
+    const facets = faces.map(face => face.points);
+    expect(facets).toContainEqual([[0, 0], [0, 154.158], [-127.962, 212.32]]);
+    expect(facets).toContainEqual([[0, 287.958], [-127.962, 212.32], [0, 154.158]]);
+    expect(facets).toContainEqual([[0, 416.9066], [-127.962, 236.5866], [0, 312.1866]]);
   });
 
-  it("spins uniformly around the fixed tips without moving the rim off centre", () => {
+  it("keeps both solids aligned and turns their ridges together once every 32 seconds", () => {
     for (let second = 0; second <= 32; second++) {
       const faces = crystalFaces(second);
       const points = faces.flatMap(face => face.points);
       expect(points.some(([x, y]) => x === 0 && y === 0)).toBe(true);
       expect(points.some(([x, y]) => x === 0 && y === 416.9066)).toBe(true);
+      const angle = second * Math.PI / 16;
+      for (const [ridge, depth] of [[154.158, 76], [312.1866, 52]]) {
+        const xs = points.filter(([, y]) => y === ridge).map(([x]) => Math.abs(x));
+        expect(Math.max(...xs)).toBeCloseTo(depth * Math.abs(Math.sin(angle)));
+      }
       const xs = points.map(([x]) => x);
       expect(Math.min(...xs)).toBeCloseTo(-Math.max(...xs));
-      // Follow the same two perpendicular radii even when a side face turns away.
-      const [left, , front] = faces[faces.length - 2].points;
-      const angle = second * Math.PI / 16;
-      expect(left[0]).toBeCloseTo(-127.962 * Math.cos(angle));
-      expect(front[0]).toBeCloseTo(127.962 * Math.sin(angle));
     }
+  });
+
+  it("culls back faces and shades the rigid facets as they turn under fixed light", () => {
+    for (let time = 0; time < 32; time += 0.25) {
+      for (const { points: [[x, y], [u, v], [a, b]], value } of crystalFaces(time)) {
+        expect((u - x) * (b - y) - (v - y) * (a - x)).toBeGreaterThan(0);
+        expect(value).toBeGreaterThan(0);
+        expect(value).toBeLessThan(100);
+      }
+    }
+    const litFace = (time: number) => crystalFaces(time).find(
+      ({ points }) => points[0][1] === 0 && points[1][1] === 154.158,
+    )!.value;
+    expect(litFace(0)).not.toBeCloseTo(litFace(2));
   });
 
   it("varies each workload and maps relative activity to size and light", () => {
