@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { buildings, logoMount } from "../ethereum/architecture";
 import { crystal } from "../ethereum/crystal";
 import { district, traffic } from "../ethereum/district";
-import { activity, copper, green, labs, layout, target, teal, type Hub } from "../ethereum/hub";
+import { geometry, paving } from "../ethereum/geometry";
+import { activity, copper, green, labs, layout, target, teal, towerScale, type Hub } from "../ethereum/hub";
 import { Paint } from "../utils/paint";
 import "../ethereum/hub.css";
 
@@ -22,11 +23,14 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
   const skyline = useRef<HTMLCanvasElement>(null);
   const logo = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
+  const inlays = useMemo(() => paving(hub), [hub]);
 
   // The static district and occasional score updates are outside the traffic loop.
   useLayoutEffect(() => {
-    district(layer(ground.current!, hub, Math.min(1.5, devicePixelRatio)), hub);
-  }, [hub]);
+    const p = layer(ground.current!, hub, Math.min(1.5, devicePixelRatio));
+    district(p, hub);
+    inlays(p);
+  }, [hub, inlays]);
   useLayoutEffect(() => {
     buildings(layer(skyline.current!, hub, Math.min(2, Math.max(1.5, devicePixelRatio))), hub, tick);
   }, [hub, tick]);
@@ -38,6 +42,8 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
       p.ctx.resetTransform();
       p.ctx.clearRect(0, 0, p.ctx.canvas.width, p.ctx.canvas.height);
       p.ctx.restore();
+      inlays(p, elapsed.current);
+      geometry(p, hub, elapsed.current);
       traffic(p, hub, elapsed.current);
       crystal(sculpture, elapsed.current);
     };
@@ -55,7 +61,7 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [hub, paused]);
+  }, [hub, paused, inlays]);
 
   return <>
     <canvas ref={ground} aria-hidden="true" />
@@ -73,7 +79,7 @@ function Inspector({ hub, index, tick, close }: {
   const lab = labs[index];
   const [x, y] = hub.positions[index] ?? [0, 0];
   const left = hub.origin[0] + x * hub.scale;
-  const offset = (lab ? 101 : 151) * hub.scale + 12;
+  const offset = (lab ? 101 : 151 * towerScale) * hub.scale + 12;
   const side = x > 0 ? left - offset - 268 : left + offset;
   const top = hub.width < 640 ? (y < 0 ? hub.height - 234 : 12) : hub.origin[1] + y * hub.scale - 155;
   const score = lab && activity(index, tick);

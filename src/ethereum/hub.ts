@@ -23,7 +23,8 @@ export function activity(index: number, tick: number) {
   return { score, label, color, size: 0.73 + score * 0.0034 };
 }
 
-export const towerHeight = 289;
+export const towerScale = 1.08;
+export const towerHeight = 289 * towerScale;
 
 // Same elevated projection as the campus, with more headroom above the tower.
 export function layout(width: number, height: number) {
@@ -38,14 +39,18 @@ export function layout(width: number, height: number) {
   const bottom = width < 640 && height > 400 ? 75 : 35;
   const scale = Math.min(width / (2 * x + 266), (height - inset - bottom) / (top + y + 75));
   const origin: Point = [width / 2, (height + inset - bottom + (top - y - 75) * scale) / 2];
-  return { width, height, scale, origin, positions, portrait };
+  const plaza: Point = portrait ? [162, 91] : [193, 99];
+  const loop = (share: number) => positions.map(([x, y]): Point => [x * share, y * share]);
+  const ring = loop(portrait ? 0.68 : 0.72);
+  const perimeter = loop(portrait ? 1.47 : 1.32);
+  return { width, height, scale, origin, positions, portrait, plaza, ring, perimeter };
 }
 
 export type Hub = ReturnType<typeof layout>;
 
 export function target(scale: number, lab: boolean) {
-  const width = Math.max(44, scale * (lab ? 174 : 207));
-  const depth = scale * (lab ? 42 : 68);
+  const width = Math.max(44, scale * (lab ? 174 : 207 * towerScale));
+  const depth = scale * (lab ? 42 : 68 * towerScale);
   const top = scale * (lab ? 124 : towerHeight);
   return { width, depth, top, height: Math.max(44, depth + top) };
 }

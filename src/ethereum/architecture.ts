@@ -1,5 +1,5 @@
 import { between, footprint, Paint, type Point } from "../utils/paint";
-import { activity, green, ink, labs, teal, type Hub } from "./hub";
+import { activity, green, ink, labs, teal, towerScale, type Hub } from "./hub";
 
 // Neutral structural materials. Only glazing, signals and trims carry colour.
 const steel = "#303736";
@@ -119,8 +119,8 @@ export function logoMount({ origin, scale }: Hub) {
   const underside = crownBase + crownRadius * 0.44;
   return {
     left: origin[0],
-    top: origin[1] + underside * scale,
-    height: (pedestalTop - underside) * scale,
+    top: origin[1] + underside * scale * towerScale,
+    height: (pedestalTop - underside) * scale * towerScale,
   };
 }
 
@@ -207,5 +207,5 @@ function tower(p: Paint) {
 
 export function buildings(p: Paint, hub: Hub, tick: number) {
   hub.positions.forEach(([x, y], i) => p.at(x, y, () => lab(p, i, tick)));
-  tower(p);
+  p.at(0, 0, () => tower(p), towerScale);
 }

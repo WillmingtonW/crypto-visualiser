@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { logoMount } from "./architecture";
-import { activity, copper, green, labs, layout, towerHeight, target, teal } from "./hub";
+import { pulseState } from "./geometry";
+import { activity, copper, green, labs, layout, towerHeight, towerScale, target, teal } from "./hub";
 import { crystalFaces } from "./crystal";
 
 describe("Beacon Hub demo", () => {
+  it("releases the plaza nodes before fading them out and rebuilding the mesh", () => {
+    expect(pulseState(0)).toEqual({ spread: 0, opacity: 1, links: 1 });
+    const drifting = pulseState(3);
+    expect(drifting.spread).toBeGreaterThan(0);
+    expect(drifting.links).toBe(0);
+    expect(drifting.opacity).toBe(1);
+    expect(pulseState(5).opacity).toBeLessThan(0.1);
+    expect(pulseState(6)).toEqual(pulseState(0));
+  });
+
   it("preserves the six front facets and the original V-shaped split", () => {
     const faces = crystalFaces(0);
     expect(faces).toHaveLength(6);
@@ -64,8 +75,9 @@ describe("Beacon Hub demo", () => {
       const { scale, positions, origin } = hub;
       const mount = logoMount(hub);
       expect(mount.left).toBe(origin[0]);
-      expect(mount.top).toBeCloseTo(origin[1] - 216.36 * scale);
-      expect(mount.top + mount.height).toBeCloseTo(origin[1] - 63 * scale);
+      expect(mount.top).toBeCloseTo(origin[1] - 216.36 * scale * towerScale);
+      expect(mount.top + mount.height).toBeCloseTo(origin[1] - 63 * scale * towerScale);
+      expect(target(scale, false).top).toBeCloseTo(289 * scale * towerScale);
       expect(origin[1] - towerHeight * scale).toBeGreaterThan(0);
       expect(positions).toHaveLength(labs.length);
       const box = target(scale, true);

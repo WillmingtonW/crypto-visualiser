@@ -1,6 +1,7 @@
 .beacon .vignette {
   background:
-    radial-gradient(ellipse 34% 32% at top left, #0d0d0d 8%, transparent 95%),
+    radial-gradient(ellipse max(320px, 32%) 30% at top left, #0d0d0d 12%, #0d0d0db0 51%, transparent 96%),
+    radial-gradient(ellipse 270px 110px at bottom left, #0d0d0ded 5%, transparent),
     radial-gradient(ellipse 74% 74%, transparent 60%, #0d0d0dcc);
 }
 .beacon .eyebrow { color: var(--accent-teal); }
@@ -34,6 +35,12 @@
 .beacon .controls button { background: #0d0d0d; }
 @media (min-width: 640px) and (max-width: 1200px) {
   .beacon .map-title small { display: none; }
+}
+@media (max-width: 639px) {
+  .beacon .map-title {
+    background: radial-gradient(ellipse 78% 85%, #0d0d0de6 26%, transparent);
+    text-shadow: 0 1px 3px #0d0d0d;
+  }
 }
 @media (max-width: 780px), (max-height: 540px) {
   .beacon .identifier { font-size: 10px; padding: 3px 5px; }

@@ -27,24 +27,7 @@ function outskirts(p: Paint, hub: Hub) {
       p.line([[-w, i + sign * w / 2], [w, i - sign * w / 2]], "#ffffff12", 0.7);
     }
   }
-  const rx = hub.positions[2][0] + 165, ry = hub.positions[4][1] + 115;
-  for (let row = -11; row <= 11; row++) {
-    for (let j = -8; j <= 8; j++) {
-      const x = j * 184 + row % 2 * 92, y = row * 68;
-      if (Math.hypot(x / rx, y / (ry + (y > 0 ? 48 : 0))) < 1.06) continue;
-      p.at(x, y, () => {
-        const width = 32 + p.random() * 35;
-        p.line([[-92, -68], [0, 0], [92, -68]], "#ffffff29", 6);
-        p.line([[-92, -68], [0, 0], [92, -68]], ink, 4);
-        const floors = 1 + Math.floor(p.random() * 5);
-        for (let i = 0; i < floors; i++) {
-          p.block(width, width / 2, -i * 14, 13, "#404643", ink, curb, 0.03, teal);
-        }
-        p.block(width * 0.45, width * 0.21, -floors * 14, 8, curb, ink, curb, 0.03);
-      });
-    }
-  }
-  p.rect(-w, -h, w * 2, h * 2, ink + "A6");
+  p.rect(-w, -h, w * 2, h * 2, ink + "95");
 }
 
 function road(p: Paint, path: Point[]) {
@@ -56,39 +39,20 @@ function road(p: Paint, path: Point[]) {
   p.ctx.setLineDash([]);
 }
 
-function junctions(hub: Hub) {
-  return hub.positions.map((pt) => radius(pt, hub.portrait ? 0.68 : 0.72));
-}
-
-// Low, landscaped wedges leave the edge of each footpath visible.
-function gardens(p: Paint, portrait: boolean) {
-  for (const side of [-1, 1]) {
-    const corners: Point[] = portrait
-      ? [[12, 103], [74, 233], [12, 233]]
-      : [[210, 0], [325, -50], [325, 50]];
-    const [a, b, c] = corners.map(([x, y]): Point => [side * x, y]);
-    p.polygon([a, b, c], "#162923", curb);
-    for (let i = 0; i < 15; i++) {
-      const inner = between(b, c, 0.15 + p.random() * 0.7);
-      tree(p, between(a, inner, 0.25 + p.random() * 0.69));
-    }
-    for (let i = 0; i <= 5; i++) {
-      const [x, y] = between(b, c, i / 5);
-      p.oval(x, y, 1.5, 1, teal);
-    }
-  }
-}
-
 export function district(p: Paint, hub: Hub) {
   outskirts(p, hub);
-  const { positions } = hub;
-  const ring = junctions(hub);
-  const outside = positions.map(point => radius(point, hub.portrait ? 1.47 : 1.32));
+  const { positions, ring, perimeter: outside } = hub;
   p.polygon(outside, teal + "0D", curb, 2);
   road(p, [...outside, outside[0]]);
-  for (const point of positions) road(p, [center, radius(point, 1.7)]);
+  for (const [i, point] of positions.entries()) {
+    const end = radius(point, 1.7);
+    road(p, [center, end]);
+    const fade = p.ctx.createLinearGradient(...outside[i], ...end);
+    fade.addColorStop(0.18, ink + "00");
+    fade.addColorStop(1, ink);
+    p.line([outside[i], end], fade, 35);
+  }
   road(p, [...ring, ring[0]]);
-  gardens(p, hub.portrait);
 
   for (const [i, a] of positions.entries()) {
     const b = positions[(i + 1) % positions.length];
@@ -115,7 +79,7 @@ export function district(p: Paint, hub: Hub) {
     p.oval(...ring[i], 9, 4.5, ink, teal);
   }
 
-  const rx = hub.portrait ? 154 : 193, ry = hub.portrait ? 91 : 99;
+  const [rx, ry] = hub.plaza;
   p.oval(0, 0, rx, ry, "#28302e", curb, 2);
   p.oval(0, 0, rx - 8, ry - 5, p.gradient(-88, 90, ink, "#293c37"), teal + "9A", 2);
   p.oval(0, 0, rx - 21, ry - 12, "#ffffff08", curb);
@@ -147,7 +111,7 @@ function car(p: Paint, [x, y]: Point, angle: number) {
 }
 
 export function traffic(p: Paint, hub: Hub, time: number) {
-  const ring = junctions(hub);
+  const { ring } = hub;
   for (const [i, a] of ring.entries()) {
     const b = ring[(i + 1) % ring.length];
     const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
