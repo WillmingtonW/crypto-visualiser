@@ -17,7 +17,7 @@ export interface SupportNetworkConfig {
 export const SUPPORT_CONFIG: Record<SupportNetworkId, SupportNetworkConfig> = {
   bitcoin: {
     network: "bitcoin",
-    networkLabel: "Bitcoin (BTC) mainnet",
+    networkLabel: "Native SegWit",
     ticker: "BTC",
     address: "bc1qfe6a8lv99skejredlhszp3xq4rn26u3vw4pzge",
     uriScheme: "bitcoin",

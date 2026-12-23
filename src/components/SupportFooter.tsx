@@ -119,8 +119,8 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
             </div>
             <p className="bsc-support-copy">
               This visualiser is free educational content. Support is entirely optional and unlocks
-              nothing. Send only {support.ticker} on the {support.networkLabel.split(" ")[0]} network
-              to this address.
+              nothing. Send only {support.ticker} on {support.network === "bitcoin" ? support.networkLabel : `the ${support.networkLabel.split(" ")[0]} network`}
+              {" "}to this address.
             </p>
             <div className="bsc-support-row">
               <QrCode

@@ -7,6 +7,7 @@ describe("central donation config", () => {
       "bitcoin", "bittensor", "cardano", "ethereum", "midnight",
     ]);
     expect(SUPPORT_CONFIG.bitcoin.address).toBe("bc1qfe6a8lv99skejredlhszp3xq4rn26u3vw4pzge");
+    expect(SUPPORT_CONFIG.bitcoin.networkLabel).toBe("Native SegWit");
     expect(SUPPORT_CONFIG.ethereum.address).toBe("0xF38E95098f97F9E0232BB128F3436ccE1478E534");
     expect(SUPPORT_CONFIG.ethereum.networkLabel).toBe("Base Mainnet");
     expect(SUPPORT_CONFIG.cardano.address).toBe(
