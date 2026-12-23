@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { SceneBackdrop, SceneForeground } from "./backdrop/SceneBackdrop";
 import { createComet, stepComet, type CometState } from "../cardano/cometSim";
+import { DONATION_IMPACT_MS, useDonationImpact } from "../config/donationImpact";
 import { mapBlocksToRing, RING_SLOTS, RING_START_ANGLE, slotAngle } from "../cardano/ringMapping";
 import { createRingCamera, renderOuroborosCity, type RingHitRegion } from "../cardano/ringRenderer";
 import { epochProgress, estimateEpochSlot } from "../cardano/slots";
@@ -11,6 +12,7 @@ import type { ThemeMode } from "../data/types";
 import type { WatchedTx } from "../watch/types";
 import { CardanoHoverCard } from "./CardanoHoverCard";
 import { WatchedTxCard } from "./WatchedTxCard";
+import "../cardano/ouroboros.css";
 
 interface CardanoCityStageProps {
   blocks: CardanoBlock[];
@@ -56,6 +58,8 @@ export function CardanoCityStage({
   const rotationRef = useRef(0);
   const speedRef = useRef(ROTATION_SPEED);
   const cometRef = useRef<CometState | null>(null);
+  const donationCometRef = useRef<CometState | null>(null);
+  const donationHeightRef = useRef<number | null>(null);
   const watchCardRef = useRef<HTMLDivElement | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 960, height: 540 });
@@ -98,13 +102,27 @@ export function CardanoCityStage({
     cometRef.current = watchedId ? createComet(RING_START_ANGLE) : null;
   }, [watchedId]);
 
+  const { seq: donationSeq } = useDonationImpact();
+  const seenDonationSeq = useRef(donationSeq);
+  useEffect(() => {
+    if (donationSeq === seenDonationSeq.current) return;
+    seenDonationSeq.current = donationSeq;
+    donationCometRef.current = createComet(RING_START_ANGLE);
+    donationHeightRef.current = tipHeight;
+    const timer = window.setTimeout(() => {
+      donationCometRef.current = null;
+      donationHeightRef.current = null;
+    }, DONATION_IMPACT_MS);
+    return () => window.clearTimeout(timer);
+  }, [donationSeq]);
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      const width = Math.max(320, Math.round(rect.width));
-      const height = Math.max(240, Math.round(rect.height));
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (!width || !height) return;
       setStageSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
     updateSize();
@@ -119,14 +137,24 @@ export function CardanoCityStage({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // Blue mark masked from the first frame of the supplied Scene7_b5bc clip.
+    const logo = new Image();
+    logo.src = "/cardano-mark.png";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let rafId = 0;
     let lastTime = performance.now();
 
     const frame = (now: number) => {
+      // The rotating lots need redrawing, but their slow motion doesn't
+      // benefit from repainting the whole city at high refresh rates.
+      if (now - lastTime < 1000 / 30 - 1) {
+        rafId = window.requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.1, (now - lastTime) / 1000);
       lastTime = now;
 
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, Math.max(1.4, window.devicePixelRatio || 1));
       const targetW = Math.round(stageSize.width * dpr);
       const targetH = Math.round(stageSize.height * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -139,7 +167,7 @@ export function CardanoCityStage({
 
       const speedTarget = hovered !== null ? 0 : ROTATION_SPEED;
       speedRef.current += (speedTarget - speedRef.current) * Math.min(1, dt * 3);
-      rotationRef.current += speedRef.current * dt;
+      if (!reducedMotion.matches) rotationRef.current += speedRef.current * dt;
 
       const lifts = hoverLiftsRef.current;
       const lerpRate = Math.min(1, dt * 8);
@@ -163,6 +191,22 @@ export function CardanoCityStage({
         });
       }
 
+      if (donationCometRef.current) {
+        const donationBuilding =
+          donationHeightRef.current !== null
+            ? state.buildings.find((b) => b.block.height === donationHeightRef.current)
+            : state.buildings.find((b) => b.isTip) ?? state.buildings[0];
+        if (donationBuilding) donationHeightRef.current = donationBuilding.block.height;
+        donationCometRef.current = stepComet(
+          { ...donationCometRef.current, orbitTime: 12 },
+          dt,
+          {
+            angle: donationBuilding ? slotAngle(donationBuilding.slot, rotationRef.current) : null,
+            confirmed: true,
+          },
+        );
+      }
+
       const progress = state.tip ? epochProgress(estimateEpochSlot(state.tip, Date.now())) : 0;
 
       ctx.save();
@@ -172,6 +216,8 @@ export function CardanoCityStage({
         width: stageSize.width,
         height: stageSize.height,
         nowMs: now,
+        reducedMotion: reducedMotion.matches,
+        logo: logo.complete && logo.naturalWidth ? logo : null,
         theme: state.theme,
         buildings: state.buildings,
         rotation: rotationRef.current,
@@ -182,6 +228,8 @@ export function CardanoCityStage({
         risingBlocks: state.risingBlocks,
         comet: state.hasWatched ? cometRef.current : null,
         watchedHeight: state.watchedHeight,
+        donationComet: donationCometRef.current,
+        donationHeight: donationHeightRef.current,
       });
       ctx.restore();
       regionsRef.current = regions;

@@ -1,0 +1,51 @@
+.beacon .vignette {
+  background:
+    radial-gradient(ellipse max(320px, 32%) 30% at top left, #0d0d0d 12%, #0d0d0db0 51%, transparent 96%),
+    radial-gradient(ellipse 270px 110px at bottom left, #0d0d0ded 5%, transparent),
+    radial-gradient(ellipse 74% 74%, transparent 60%, #0d0d0dcc);
+}
+.beacon .eyebrow { color: var(--accent-teal); }
+.beacon .map-title span { color: #84918e; }
+.beacon .map-title small { font: inherit; }
+.beacon .target { -webkit-tap-highlight-color: transparent; }
+.beacon .target:last-of-type {
+  /* Keep the space next to the crown available for the two rear labs. */
+  clip-path: polygon(24% 0, 76% 0, 100% 65%, 100% 100%, 0 100%, 0 65%);
+}
+.beacon .target:last-of-type .outline { inset: auto 1% 1%; }
+.beacon .map-title p, .beacon .legend .eyebrow, .beacon .metric, .beacon .inspector p {
+  color: #b2bfbc;
+}
+.beacon .identifier {
+  font: 550 12px var(--font-sans);
+  color: var(--text-primary);
+  background: #0d0d0df2;
+  padding: 5px 9px;
+}
+.beacon .inspector {
+  background: #0d0d0dfa;
+  border-color: #00c9a766;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 16px;
+}
+.beacon .inspector button { font-size: 22px; }
+.beacon .inspector p { border-color: #ffffff22; padding-bottom: 12px; }
+.beacon .meter { margin-bottom: 0; }
+.beacon .controls button { background: #0d0d0d; }
+@media (min-width: 640px) and (max-width: 1200px) {
+  .beacon .map-title small { display: none; }
+}
+@media (max-width: 639px) {
+  .beacon .map-title {
+    background: radial-gradient(ellipse 78% 85%, #0d0d0de6 26%, transparent);
+    text-shadow: 0 1px 3px #0d0d0d;
+  }
+}
+@media (max-width: 780px), (max-height: 540px) {
+  .beacon .identifier { font-size: 10px; padding: 3px 5px; }
+}
+@media (max-height: 420px) {
+  .beacon .inspector { padding: 10px; }
+  .beacon .metric { margin-top: 6px; }
+}

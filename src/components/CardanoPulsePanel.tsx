@@ -1,7 +1,10 @@
 import { useNow } from "../hooks/useNow";
 import { EPOCH_SLOTS, epochProgress, estimateEpochSlot, formatCountdown, secondsToEpochEnd } from "../cardano/slots";
-import type { CardanoNetworkExtras, CardanoTip } from "../cardano/types";
+import type { CardanoConnection, CardanoNetworkExtras, CardanoTip } from "../cardano/types";
 import { formatAdaFromLovelace, formatCount, formatHeight, formatTimeAgo } from "../utils/format";
+import { SUPPORT_CONFIG } from "../config/support";
+import { DonationField } from "./DonationField";
+import { FeedStatus } from "./FeedStatus";
 
 interface CardanoPulsePanelProps {
   tip: CardanoTip | null;
@@ -9,6 +12,8 @@ interface CardanoPulsePanelProps {
   sourceLabel: string;
   error: string | null;
   hasBlocks: boolean;
+  demo?: boolean;
+  connection?: CardanoConnection;
 }
 
 function formatCompactAda(lovelace: number | null): string {
@@ -19,7 +24,9 @@ function formatCompactAda(lovelace: number | null): string {
   return formatAdaFromLovelace(lovelace);
 }
 
-export function CardanoPulsePanel({ tip, extras, sourceLabel, error, hasBlocks }: CardanoPulsePanelProps) {
+export function CardanoPulsePanel({
+  tip, extras, sourceLabel, error, hasBlocks, demo = false, connection = "connecting",
+}: CardanoPulsePanelProps) {
   const nowMs = useNow(1000);
   const epochSlot = tip ? estimateEpochSlot(tip, nowMs) : null;
   const progress = epochSlot !== null ? epochProgress(epochSlot) : 0;
@@ -42,6 +49,14 @@ export function CardanoPulsePanel({ tip, extras, sourceLabel, error, hasBlocks }
           Feed notice: {error}
         </div>
       ) : null}
+
+      <FeedStatus
+        mode={demo ? "demo" : connection === "error" ? "error" : tip ? "live" : "connecting"}
+        source={demo ? "Demo mode is on" : sourceLabel}
+        error={error}
+        detail={tip ? `Block ${tip.height} · epoch ${tip.epoch}` : "Waiting for the public Cardano tip"}
+      />
+      <DonationField support={SUPPORT_CONFIG.cardano} compact />
 
       <section className="bsc-card" aria-label="Network Pulse">
         <div className="bsc-card-head">

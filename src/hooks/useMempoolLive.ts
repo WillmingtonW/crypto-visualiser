@@ -44,7 +44,7 @@ const EMPTY_FEES: RecommendedFees = {
 const POLL_FALLBACK_MS = 45_000;
 const RECONNECT_BACKOFFS_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
 
-export function useMempoolLive(): LiveMempoolState {
+export function useMempoolLive(active = true): LiveMempoolState {
   const [blocks, setBlocks] = useState<ConfirmedBlock[]>([]);
   const [mempool, setMempool] = useState<MempoolStats>(EMPTY_MEMPOOL);
   const [fees, setFees] = useState<RecommendedFees>(EMPTY_FEES);
@@ -152,6 +152,11 @@ export function useMempoolLive(): LiveMempoolState {
 
   // Initial REST snapshot load + fallback polling when WS is disconnected.
   useEffect(() => {
+    if (!active) {
+      setLoading(false);
+      setConnection("rest");
+      return;
+    }
     void loadSnapshot(false);
     const pollId = window.setInterval(() => {
       if (!wsConnectedRef.current) {
@@ -163,10 +168,14 @@ export function useMempoolLive(): LiveMempoolState {
       window.clearInterval(pollId);
       abortRef.current?.abort();
     };
-  }, [loadSnapshot]);
+  }, [active, loadSnapshot]);
 
   // Live WebSocket stream with capped exponential backoff reconnection.
   useEffect(() => {
+    if (!active) {
+      wsConnectedRef.current = false;
+      return;
+    }
     let disposed = false;
     let socket: WebSocket | null = null;
     let reconnectTimer: number | null = null;
@@ -265,7 +274,7 @@ export function useMempoolLive(): LiveMempoolState {
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       socket?.close();
     };
-  }, [registerNewTip]);
+  }, [active, registerNewTip]);
 
   const refresh = useCallback(() => {
     void loadSnapshot(true);

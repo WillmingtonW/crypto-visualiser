@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { createIsoCamera, pointInPolygon, projectIso, type IsoCamera } from "../../city/projection";
+import { pointInPolygon, projectIso, ROAD_WORLD, WORLD_BOUNDS, type IsoCamera } from "../../city/projection";
+import { settlementCamera } from "../../city/settlementCamera";
 import type { ScreenPoint } from "../../city/types";
 import { createRng } from "./geometry";
 
@@ -16,8 +17,9 @@ interface Rect {
   y1: number;
 }
 
-const SLAB: Rect = { x0: -0.78, x1: 6.18, y0: -0.76, y1: 4.38 };
-const APPROACH = { yCenter: 3.62, halfWidth: 0.54 };
+const SLAB: Rect = {
+  x0: WORLD_BOUNDS.minX, x1: WORLD_BOUNDS.maxX, y0: WORLD_BOUNDS.minY, y1: WORLD_BOUNDS.maxY,
+};
 const SIDEWALK = 0.32;
 const STREET = 1.0;
 
@@ -40,8 +42,8 @@ function useStageSize(): [RefObject<HTMLDivElement | null>, Size] {
     if (!el) return;
     const update = () => {
       const rect = el.getBoundingClientRect();
-      const width = Math.max(320, Math.round(rect.width));
-      const height = Math.max(240, Math.round(rect.height));
+      const width = Math.max(1, Math.round(rect.width));
+      const height = Math.max(1, Math.round(rect.height));
       setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     };
     update();
@@ -64,6 +66,9 @@ interface Walker {
 }
 
 const WALKERS: Walker[] = [
+  { from: [-1.3, 5.96], to: [6.1, 5.96], duration: 52, delay: -33, reverse: true },
+  { from: [7.6, -0.8], to: [7.6, 4.48], duration: 47, delay: -17, reverse: false },
+  { from: [7.68, -0.8], to: [7.68, 4.48], duration: 55, delay: -12, reverse: true },
   { from: [-1.4, 5.8], to: [7.2, 5.8], duration: 64, delay: -9, reverse: false },
   { from: [-1.4, 5.94], to: [7.2, 5.94], duration: 78, delay: -41, reverse: true },
   { from: [-0.94, -0.95], to: [-0.94, 4.5], duration: 58, delay: -22, reverse: false },
@@ -169,23 +174,22 @@ function crosswalkD(cam: IsoCamera): string {
 }
 
 function buildLayout({ width, height }: Size): Layout {
-  const cam = createIsoCamera(width, height);
-  const backY = pt(cam, [SLAB.x0, SLAB.y0]).y;
-  const yq = Math.min(height * 0.45, Math.max(height * 0.375, backY - height * 0.012));
+  const cam = settlementCamera(width, height);
+  const yq = height * 0.245;
   const slab = rectPoints(cam, grow(SLAB, 0.06));
   const sidewalkOutPts = rectPoints(cam, SIDEWALK_OUT);
 
   const approachPts = [
-    pt(cam, [STREET_OUT.x0, APPROACH.yCenter - APPROACH.halfWidth]),
-    pt(cam, [SLAB.x0 + 0.04, APPROACH.yCenter - APPROACH.halfWidth]),
-    pt(cam, [SLAB.x0 + 0.04, APPROACH.yCenter + APPROACH.halfWidth]),
-    pt(cam, [STREET_OUT.x0, APPROACH.yCenter + APPROACH.halfWidth]),
+    pt(cam, [STREET_OUT.x0, ROAD_WORLD.yCenter - ROAD_WORLD.halfWidth]),
+    pt(cam, [SLAB.x0 + 0.04, ROAD_WORLD.yCenter - ROAD_WORLD.halfWidth]),
+    pt(cam, [SLAB.x0 + 0.04, ROAD_WORLD.yCenter + ROAD_WORLD.halfWidth]),
+    pt(cam, [STREET_OUT.x0, ROAD_WORLD.yCenter + ROAD_WORLD.halfWidth]),
   ];
 
   const mid = rectPoints(cam, STREET_MID);
-  const laneA = pt(cam, [STREET_OUT.x0, APPROACH.yCenter]);
-  const laneB = pt(cam, [SLAB.x0, APPROACH.yCenter]);
-  const laneMid = polyD(mid) + `M${laneA.x.toFixed(1)} ${laneA.y.toFixed(1)}L${laneB.x.toFixed(1)} ${laneB.y.toFixed(1)}`;
+  const laneA = pt(cam, [STREET_OUT.x0, ROAD_WORLD.yCenter]);
+  const laneB = pt(cam, [SLAB.x0, ROAD_WORLD.yCenter]);
+  const laneMid = polyD(mid) + `M${laneA.x} ${laneA.y}L${laneB.x} ${laneB.y}`;
 
   const rand = createRng(2718);
   const inVisible = (p: ScreenPoint, margin: number) => p.x > -margin && p.x < width + margin && p.y > yq + 10 && p.y < height * 0.9;
@@ -193,11 +197,12 @@ function buildLayout({ width, height }: Size): Layout {
     gx < SIDEWALK_OUT.x0 - 0.35 || gx > SIDEWALK_OUT.x1 + 0.35 || gy < SIDEWALK_OUT.y0 - 0.35 || gy > SIDEWALK_OUT.y1 + 0.35;
 
   const trees: TreeSpot[] = [];
-  const baseR = cam.tileW * 0.34;
+  const baseR = cam.tileW * 0.27;
   const place = (gx: number, gy: number, scale: number, kind: TreeSpot["kind"]) => {
     const p = pt(cam, [gx, gy]);
     if (!inVisible(p, 16)) return;
     const r = baseR * scale;
+    if (p.y < yq + 3.25 * r + cam.tileH * 0.8) return;
     const crown = { x: p.x, y: p.y - r * 2.1 };
     const frontOfPad = gy > SLAB.y1 || gx > SLAB.x1;
     if (frontOfPad && [pt(cam, [gx, gy]), crown, { x: p.x - r, y: crown.y }, { x: p.x + r, y: crown.y }, { x: p.x, y: crown.y - r }].some((q) => pointInPolygon(q.x, q.y, slab))) return;
@@ -205,11 +210,11 @@ function buildLayout({ width, height }: Size): Layout {
     trees.push({ x: p.x, y: p.y, r, kind, delay: -rand() * 9, duration: 6 + rand() * 4 });
   };
 
-  for (let i = 0; i < 520 && trees.length < 40; i++) {
+  for (let i = 0; i < 1400 && trees.length < 80; i++) {
     const gx = -9 + rand() * 24;
     const gy = -9 + rand() * 24;
     if (!outsideSidewalk(gx, gy)) continue;
-    place(gx, gy, 0.8 + rand() * 0.75, rand() < 0.22 ? "tall" : "round");
+    place(gx, gy, 0.62 + rand() * 0.75, rand() < 0.3 ? "tall" : "round");
   }
   const streetTrees: World[] = [];
   for (let gx = -1.2; gx < 7.4; gx += 1.7) streetTrees.push([gx, SIDEWALK_OUT.y1 - SIDEWALK / 2]);
@@ -270,23 +275,22 @@ function buildLayout({ width, height }: Size): Layout {
 
 function Tree({ spot }: { spot: TreeSpot }) {
   const { x, y, r, kind } = spot;
-  const trunkH = r * 0.95;
   return (
-    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${r})`}>
+      <ellipse rx="1.2" ry=".45" fill="#051217" opacity="0.35" />
       <g className="bd-sway" style={{ animationDelay: `${spot.delay}s`, animationDuration: `${spot.duration}s` }}>
-        <rect x={-r * 0.1} y={-trunkH} width={r * 0.2} height={trunkH} className="bd-d-trunk" />
+        <rect x="-.1" y="-.95" width=".2" height=".95" className="bd-d-trunk" />
         <g className="bd-sway-crown" style={{ animationDelay: `${spot.delay * 0.6}s` }}>
           {kind === "round" ? (
             <>
-              <circle cx={0} cy={-trunkH - r * 0.62} r={r * 0.78} className="bd-d-tree" />
-              <circle cx={-r * 0.62} cy={-trunkH - r * 0.2} r={r * 0.55} className="bd-d-tree" />
-              <circle cx={r * 0.62} cy={-trunkH - r * 0.22} r={r * 0.58} className="bd-d-tree" />
-              <circle cx={r * 0.18} cy={-trunkH - r * 1.0} r={r * 0.5} className="bd-d-tree-hi" />
+              <path d="M-1 -1.5L-.5 -2.55L.42 -2.55L1 -1.5L.65 -.6L-.52 -.6Z" className="bd-d-tree" />
+              <path d="M-1 -1.5L-.5 -2.55L.42 -2.55L0 -1.33Z" className="bd-d-tree-hi" />
+              <path d="M0 -1.33L.42 -2.55L1 -1.5L.65 -.6L-.52 -.6Z" fill="#05172066" />
             </>
           ) : (
             <>
-              <ellipse cx={0} cy={-trunkH - r * 0.95} rx={r * 0.52} ry={r * 1.25} className="bd-d-tree" />
-              <ellipse cx={-r * 0.14} cy={-trunkH - r * 0.7} rx={r * 0.34} ry={r * 0.8} className="bd-d-tree-hi" />
+              <path d="M0 -3.2L.73 -.84L0 -.47L-.73 -.84Z" className="bd-d-tree" />
+              <path d="M0 -3.2V-.47L-.73 -.84Z" className="bd-d-tree-hi" />
             </>
           )}
         </g>
@@ -296,13 +300,13 @@ function Tree({ spot }: { spot: TreeSpot }) {
 }
 
 function Lamp({ p, tw }: { p: ScreenPoint; tw: number }) {
-  const h = tw * 0.62;
+  const h = tw * 0.36;
   return (
     <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
       <ellipse cx={0} cy={0} rx={tw * 0.5} ry={tw * 0.2} className="bd-d-pool" />
       <rect x={-0.7} y={-h} width="1.4" height={h} className="bd-d-pole" />
       <path d={`M0 ${-h}Q${tw * 0.1} ${-h - tw * 0.08} ${tw * 0.2} ${-h + 1}`} className="bd-d-pole" fill="none" strokeWidth="1.2" />
-      <circle cx={tw * 0.2} cy={-h + 1.5} r={tw * 0.26} className="bd-d-lamp-glow" />
+      <circle cx={tw * 0.2} cy={-h + 1.5} r={tw * 0.23} fill="url(#btc-lamp-glow)" />
       <circle cx={tw * 0.2} cy={-h + 1.5} r={Math.max(1.3, tw * 0.035)} className="bd-d-lamp" />
     </g>
   );
@@ -343,7 +347,7 @@ function Bench({ p, tw }: { p: ScreenPoint; tw: number }) {
 
 /** A small walking silhouette with a briefcase; faces right and is mirrored for the other direction. */
 function Walker({ w, tw }: { w: Layout["walkers"][number]; tw: number }) {
-  const k = Math.max(0.55, tw / 62);
+  const k = Math.max(0.72, tw / 51);
   const style = { "--dx": `${w.dx.toFixed(1)}px`, "--dy": `${w.dy.toFixed(1)}px`, animationDuration: `${w.duration}s`, animationDelay: `${w.delay}s` } as CSSProperties;
   return (
     <g transform={`translate(${w.x.toFixed(1)} ${w.y.toFixed(1)})`}>
@@ -352,7 +356,7 @@ function Walker({ w, tw }: { w: Layout["walkers"][number]; tw: number }) {
           <g className="bd-step" style={{ animationDelay: `${w.delay}s` }}>
             <circle cx="0" cy="-9.4" r="1.5" className="bd-d-ped" />
             <path d="M-2 -7.8H2L2.6 -3.2H-2.6Z" className="bd-d-ped" />
-            <path d="M-1.7 -3.2L-2.2 0M1.7 -3.2L2.2 0" className="bd-d-ped" fill="none" strokeWidth="1.3" strokeLinecap="round" />
+            <path d="M-1.7 -3.2L-2.2 0M1.7 -3.2L2.2 0" className="bd-d-ped btc-stride" fill="none" strokeWidth="1.3" strokeLinecap="round" />
             <path d="M1.2 -7L2.8 -4.4" className="bd-d-ped" fill="none" strokeWidth="1" strokeLinecap="round" />
             <rect x="2.2" y="-4.5" width="3.3" height="2.4" rx="0.4" className="bd-d-case" />
           </g>
@@ -391,12 +395,16 @@ function Ground({ layout, size }: { layout: Layout; size: Size }) {
         ))}
         <path d={g.sidewalkOut} className="bd-d-walk" />
         <path d={g.streetOut} className="bd-d-street" />
-        <path d={g.laneMid} className="bd-d-lane" fill="none" strokeWidth="1.3" strokeDasharray={`${(tw * 0.34).toFixed(1)} ${(tw * 0.3).toFixed(1)}`} />
         <path d={g.sidewalkIn} className="bd-d-walk" />
-        <path d={g.approach} className="bd-d-street" />
-        <path d={g.crosswalks} className="bd-d-cross" />
         <path d={g.curbOut} className="bd-d-curb" fill="none" strokeWidth="1.2" />
         <path d={g.curbIn} className="bd-d-curb" fill="none" strokeWidth="1.2" />
+        <path d={g.approach} className="bd-d-street" />
+        <path d={g.laneMid} className="bd-d-lane" fill="none" strokeWidth="1.3" strokeDasharray={`${(tw * 0.34).toFixed(1)} ${(tw * 0.3).toFixed(1)}`} />
+        <path d={g.crosswalks} className="bd-d-cross" />
+        {/* Join the far approaches to a cross street behind the waterfront rail. */}
+        <rect x="0" y={yq} width={size.width} height={cam.tileH * 0.88} className="bd-d-street" />
+        <path d={`M0 ${yq + cam.tileH * 0.5}H${size.width}`} className="bd-d-lane" strokeDasharray="9 14" />
+        <rect x="0" y={yq} width={size.width} height={cam.tileH * 0.2} className="bd-d-walk" />
         <rect x="0" y={yq} width={size.width} height={Math.max(36, size.height * 0.07)} fill="url(#bd-district-haze)" opacity="0.7" />
       </g>
       <rect x="0" y={yq - 1} width={size.width} height="4" className="bd-d-wall" />
@@ -405,7 +413,33 @@ function Ground({ layout, size }: { layout: Layout; size: Size }) {
   );
 }
 
-/** Street furniture, pedestrians and swaying trees: the only animated part of the district. */
+/** Street traffic stays on the perimeter, separate from the live mempool lanes. */
+function Sedan({ cam, right, delay }: { cam: IsoCamera; right: boolean; delay: number }) {
+  const start = pt(cam, right ? [STREET_MID.x1 + 0.22, STREET_MID.y0] : [STREET_MID.x0, STREET_MID.y1 - 0.22]);
+  const end = pt(cam, right ? [STREET_MID.x1 + 0.22, STREET_MID.y1] : [STREET_MID.x1, STREET_MID.y1 - 0.22]);
+  const style = {
+    "--dx": `${end.x - start.x}px`, "--dy": `${end.y - start.y}px`,
+    animationDuration: right ? "21s" : "26s", animationDelay: `${delay}s`,
+  } as CSSProperties;
+  return (
+    <g transform={`translate(${start.x} ${start.y})`}>
+      <g className="btc-sedan" style={style}>
+        <g transform={`scale(${(right ? -1 : 1) * cam.tileW / 100} ${cam.tileH / 55})`}>
+          <path d="M-31 -5L-12 -16L30 6L12 17Z" fill="#06141B" opacity=".65" />
+          <path d="M-27 -16L-10 -24L27 -5V4L10 13L-27 -6Z" fill="#344A55" />
+          <path d="M-27 -16L-10 -24L27 -5L10 4Z" fill={right ? "#78919B" : "#B1A37E"} />
+          <path d="M-19 -13L-14 -19L-3 -25L9 -18L17 -10L2 -2Z" fill="#132532" />
+          <path d="M-14 -19L-3 -25L9 -18L-2 -12Z" fill="#9DABB1" />
+          <circle cx="-18" cy="-1" r="3.5" fill="#091118" />
+          <circle cx="3" cy="10" r="3.5" fill="#091118" />
+          <path d="M11 6L15 4M21 1L26 -2" stroke="#EEFFFC" strokeWidth="2.5" />
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Street furniture, pedestrians, passing cars and swaying trees. */
 function Life({ layout, size }: { layout: Layout; size: Size }) {
   const tw = layout.cam.tileW;
   const things = useMemo(() => {
@@ -421,11 +455,19 @@ function Life({ layout, size }: { layout: Layout; size: Size }) {
   return (
     <svg className="bd-svg bd-district-svg" width={size.width} height={size.height} viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true" focusable="false">
       <defs>
+        <radialGradient id="btc-lamp-glow">
+          <stop stopColor="var(--bd-lamp)" stopOpacity=".42" />
+          <stop offset="1" stopColor="var(--bd-lamp)" stopOpacity="0" />
+        </radialGradient>
         <clipPath id="bd-district-life-clip">
           <rect x="0" y={layout.yq} width={size.width} height={size.height - layout.yq + 40} />
         </clipPath>
       </defs>
-      <g clipPath="url(#bd-district-life-clip)">{things}</g>
+      <g clipPath="url(#bd-district-life-clip)">
+        <Sedan cam={layout.cam} right delay={-4} />
+        <Sedan cam={layout.cam} right={false} delay={-10} />
+        {things}
+      </g>
     </svg>
   );
 }

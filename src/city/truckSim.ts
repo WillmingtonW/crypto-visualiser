@@ -22,6 +22,8 @@ export interface CargoTruck {
   alpha: number;
   /** True for the single user-watched transaction truck (Bright Copper, priority lane). */
   watched?: boolean;
+  /** True for the donation truck that glows Bitcoin orange and drives through the city. */
+  donation?: boolean;
 }
 
 const WATCHED_CRUISE_SPEED = 0.62;
@@ -30,8 +32,8 @@ const WATCHED_TRUCK_LENGTH = 0.46;
 const WATCHED_HOLD_OFFSET = 1.05;
 
 /** World-space lateral offset of a truck from the road centre line. */
-export function truckLaneOffset(truck: Pick<CargoTruck, "lane" | "watched">): number {
-  return truck.watched ? 0 : ROAD_WORLD.laneOffsets[truck.lane];
+export function truckLaneOffset(truck: Pick<CargoTruck, "lane" | "watched" | "donation">): number {
+  return truck.watched || truck.donation ? 0 : ROAD_WORLD.laneOffsets[truck.lane];
 }
 
 export class TruckTrafficSim {
@@ -43,6 +45,7 @@ export class TruckTrafficSim {
   private watchedTruck: CargoTruck | null = null;
   private watchedId: string | null = null;
   private watchedReleaseRequested = false;
+  private donationTruck: CargoTruck | null = null;
 
   constructor() {
     this.seedInitialFleet(12, {
@@ -86,11 +89,31 @@ export class TruckTrafficSim {
 
   /** Ambient fleet plus the optional watched truck, for rendering and hit-testing. */
   get renderTrucks(): CargoTruck[] {
-    return this.watchedTruck ? [...this.trucks, this.watchedTruck] : this.trucks;
+    const extra: CargoTruck[] = [];
+    if (this.watchedTruck) extra.push(this.watchedTruck);
+    if (this.donationTruck) extra.push(this.donationTruck);
+    return extra.length ? [...this.trucks, ...extra] : this.trucks;
   }
 
   get watchedTruckState(): CargoTruck | null {
     return this.watchedTruck;
+  }
+
+  /** Spawn a Bitcoin-orange donation truck that drives through the settlement gate. */
+  startDonation(): void {
+    this.donationTruck = {
+      id: -2,
+      lane: 0,
+      x: ROAD_WORLD.startX + 0.05,
+      speed: WATCHED_CRUISE_SPEED * 0.7,
+      maxSpeed: WATCHED_CRUISE_SPEED,
+      length: WATCHED_TRUCK_LENGTH,
+      feeClass: "express",
+      queued: false,
+      clearing: true,
+      alpha: 0,
+      donation: true,
+    };
   }
 
   /**
@@ -127,6 +150,23 @@ export class TruckTrafficSim {
     }
 
     if (status === "confirmed") this.watchedReleaseRequested = true;
+  }
+
+  private stepDonationTruck(dt: number): void {
+    const truck = this.donationTruck;
+    if (!truck) return;
+    const targetSpeed = truck.maxSpeed * 1.05;
+    truck.speed += (targetSpeed - truck.speed) * Math.min(1, dt * 3);
+    truck.x += truck.speed * dt;
+    truck.alpha =
+      truck.x < ROAD_WORLD.startX + 0.65
+        ? Math.max(0, Math.min(1, (truck.x - ROAD_WORLD.startX) / 0.65))
+        : Math.min(1, truck.alpha + dt * 2.5);
+    if (truck.x > ROAD_WORLD.gateX + 0.08) {
+      const fadeDist = Math.max(0.01, ROAD_WORLD.endX - (ROAD_WORLD.gateX + 0.08));
+      truck.alpha = Math.max(0, 1 - ((truck.x - (ROAD_WORLD.gateX + 0.08)) / fadeDist) * 1.25);
+    }
+    if (truck.x >= ROAD_WORLD.endX || truck.alpha <= 0.02) this.donationTruck = null;
   }
 
   private stepWatchedTruck(dt: number): void {
@@ -206,6 +246,7 @@ export class TruckTrafficSim {
   ): void {
     const dt = Math.min(0.05, Math.max(0.001, dtSec));
     this.stepWatchedTruck(dt);
+    this.stepDonationTruck(dt);
 
     if (settlementPulseSeq > this.lastPulseSeq) {
       this.lastPulseSeq = settlementPulseSeq;

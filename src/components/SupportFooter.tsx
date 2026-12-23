@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
-  isPlaceholderAddress,
   qrPayload,
   type SupportNetworkConfig,
 } from "../config/support";
 import type { WatchController } from "../watch/types";
+import { useDonationImpact } from "../config/donationImpact";
 import { QrCode } from "./QrCode";
 
 interface SupportFooterProps {
@@ -18,6 +18,7 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [copied, setCopied] = useState(false);
+  const { trigger } = useDonationImpact();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement | null>(null);
 
@@ -33,7 +34,6 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const placeholder = isPlaceholderAddress(support.address);
   const watching = watch.phase !== "idle";
 
   function submit(event: FormEvent) {
@@ -42,6 +42,7 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
   }
 
   function copyAddress() {
+    trigger();
     if (!navigator.clipboard) return;
     void navigator.clipboard.writeText(support.address).then(() => {
       setCopied(true);
@@ -121,8 +122,8 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
             </div>
             <p className="bsc-support-copy">
               This visualiser is free educational content. Support is entirely optional and unlocks
-              nothing. Send only {support.ticker} on the {support.networkLabel.split(" ")[0]} network
-              to this address.
+              nothing. Send only {support.ticker} on {support.network === "bitcoin" ? support.networkLabel : `the ${support.networkLabel.split(" ")[0]} network`}
+              {" "}to this address.
             </p>
             <div className="bsc-support-row">
               <QrCode
@@ -136,11 +137,6 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
                 <button type="button" className="bsc-btn" onClick={copyAddress}>
                   {copied ? "Copied" : "Copy address"}
                 </button>
-                {placeholder ? (
-                  <p className="bsc-support-warn">
-                    Placeholder address. Set the real one in <code>src/config/support.ts</code>.
-                  </p>
-                ) : null}
               </div>
             </div>
           </div>

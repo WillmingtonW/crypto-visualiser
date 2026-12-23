@@ -1,10 +1,13 @@
+import { lazy, Suspense } from "react";
 import type { ThemeMode } from "../../data/types";
 import { Birds } from "./Birds";
-import { CityDistrict } from "./CityDistrict";
-import { NewYorkScene } from "./NewYorkScene";
-import { OuroborosForeground, OuroborosScene } from "./OuroborosScene";
 import { backdropStyle, type SceneId } from "./themes";
 import "./backdrop.css";
+
+const CityDistrict = lazy(() => import("./CityDistrict").then(m => ({ default: m.CityDistrict })));
+const NewYorkScene = lazy(() => import("./NewYorkScene").then(m => ({ default: m.NewYorkScene })));
+const OuroborosScene = lazy(() => import("./OuroborosScene").then(m => ({ default: m.OuroborosScene })));
+const OuroborosForeground = lazy(() => import("./OuroborosScene").then(m => ({ default: m.OuroborosForeground })));
 
 interface SceneProps {
   scene: SceneId;
@@ -17,14 +20,9 @@ export function SceneBackdrop({ scene, theme }: SceneProps) {
     <div className="bd-root" data-scene={scene} data-mode={theme} style={backdropStyle(scene, theme)} aria-hidden="true">
       <div className="bd-sky" />
       <div className="bd-sun" />
-      {scene === "bitcoin" ? (
-        <>
-          <NewYorkScene />
-          <CityDistrict />
-        </>
-      ) : (
-        <OuroborosScene />
-      )}
+      <Suspense fallback={null}>
+        {scene === "bitcoin" ? <><NewYorkScene /><CityDistrict /></> : <OuroborosScene />}
+      </Suspense>
       <div className="bd-glimmer" />
       <Birds scene={scene} />
       <div className="bd-scrim" />
@@ -37,7 +35,7 @@ export function SceneForeground({ scene, theme }: SceneProps) {
   if (scene === "bitcoin") return null;
   return (
     <div className="bd-fore-root" data-scene={scene} data-mode={theme} style={backdropStyle(scene, theme)} aria-hidden="true">
-      <OuroborosForeground />
+      <Suspense fallback={null}><OuroborosForeground /></Suspense>
     </div>
   );
 }

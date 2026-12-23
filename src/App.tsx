@@ -1,175 +1,75 @@
-import { useState } from "react";
-import { CityStage } from "./components/CityStage";
-import { Header, type CryptoViewTab } from "./components/Header";
-import { TelemetrySidebar } from "./components/TelemetrySidebar";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { DemoModeToggle } from "./components/DemoModeToggle";
+import { TrbLogo } from "./components/TrbLogo";
+import { beacon, campus, networks, type Network } from "./config/perf";
+import type { LiveMeta } from "./components/Header";
 import type { ThemeMode } from "./data/types";
-import { SupportFooter } from "./components/SupportFooter";
-import { SUPPORT_CONFIG } from "./config/support";
-import { CardanoBlockPanel } from "./components/CardanoBlockPanel";
-import { CardanoCityStage } from "./components/CardanoCityStage";
-import { CardanoPulsePanel } from "./components/CardanoPulsePanel";
-import { useBitcoinWatch } from "./hooks/useBitcoinWatch";
-import { useCardanoLive } from "./hooks/useCardanoLive";
-import { useCardanoWatch } from "./hooks/useCardanoWatch";
-import { useMempoolLive } from "./hooks/useMempoolLive";
 
-/**
- * Multi-crypto tab registry for Crypto Visualiser.
- * Additional networks can be added here as sibling views alongside Bitcoin Settlement City.
- */
-const CRYPTO_VIEWS = [
-  {
-    id: "bitcoin-settlement-city",
-    symbol: "₿",
-    label: "Bitcoin Settlement City",
-    network: "MAINNET",
-    accent: "btc",
-  },
-  {
-    id: "ouroboros-city",
-    symbol: "₳",
-    label: "Ouroboros City",
-    network: "MAINNET",
-    accent: "teal",
-  },
-] as const satisfies readonly CryptoViewTab[];
+const BittensorView = lazy(() => import("./views/BittensorView").then(m => ({ default: m.BittensorView })));
+const BitcoinView = lazy(() => import("./views/BitcoinView"));
+const EthereumView = lazy(() => import("./views/EthereumView"));
+const CardanoView = lazy(() => import("./views/CardanoView"));
+const MidnightView = lazy(() => import("./views/MidnightView"));
+const HeaderActions = lazy(() => import("./components/Header"));
 
-type ViewId = (typeof CRYPTO_VIEWS)[number]["id"];
-
-const BITCOIN_WATCH_BLURB =
-  "Paste a transaction id or address and watch a real transaction move through the city as a copper truck, from the mempool queue to a confirmed block. Read-only, no accounts.";
-const CARDANO_WATCH_BLURB =
-  "Paste a transaction id or address and watch a real transaction travel the ring as a copper marker until its block is built. Cardano has no public mempool feed, so it appears once a block includes it. Read-only, no accounts.";
-
-export function App() {
-  const [activeView, setActiveView] = useState<ViewId>("bitcoin-settlement-city");
+export function App({ initial = campus }: { initial?: Network }) {
+  const [active, setActive] = useState<Network>(initial);
   const [theme, setTheme] = useState<ThemeMode>("night");
-  const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
-  const [selectedAdaHeight, setSelectedAdaHeight] = useState<number | null>(null);
+  const [meta, setMeta] = useState<LiveMeta | null>(null);
+  const isMap = active.id === campus.id || active.id === beacon.id;
 
-  const isCardano = activeView === "ouroboros-city";
-
-  const live = useMempoolLive();
-  const tipHeight = live.blocks[0]?.height ?? null;
-  const btcWatch = useBitcoinWatch(tipHeight);
-
-  const ada = useCardanoLive(isCardano);
-  const adaTipHeight = ada.tip?.height ?? null;
-  const adaWatch = useCardanoWatch(adaTipHeight);
-
-  function toggleTheme() {
-    setTheme((curr) => (curr === "night" ? "day" : "night"));
+  function select(network: Network) {
+    if (network === active) return;
+    setMeta(null);
+    setActive(network);
   }
 
+  useEffect(() => {
+    document.title = `Crypto Visualiser — ${active.name === "Cardano" ? "" : active.name + " "}${active.scene}`;
+  }, [active]);
+
   return (
-    <div className="bsc-shell" data-theme={theme}>
-      <Header
-        views={CRYPTO_VIEWS}
-        activeViewId={activeView}
-        onSelectView={(id) => setActiveView(id as ViewId)}
-        tipHeight={isCardano ? adaTipHeight : tipHeight}
-        connection={isCardano ? ada.connection : live.connection}
-        theme={theme}
-        refreshing={isCardano ? ada.refreshing : live.refreshing}
-        onToggleTheme={toggleTheme}
-        onRefresh={isCardano ? ada.refresh : live.refresh}
-        tipTitle={isCardano ? "Latest confirmed Cardano block height" : undefined}
-        refreshLabel={isCardano ? "Refresh live Cardano data" : undefined}
-        restLabel={isCardano ? "LIVE API" : undefined}
-      />
-
-      {isCardano ? (
-        <main
-          id="view-panel-ouroboros-city"
-          role="tabpanel"
-          aria-labelledby="view-tab-ouroboros-city"
-          className="bsc-main is-ada"
-        >
-          <CardanoPulsePanel
-            tip={ada.tip}
-            extras={ada.extras}
-            sourceLabel={ada.sourceLabel}
-            error={ada.error}
-            hasBlocks={ada.blocks.length > 0}
-          />
-
-          <CardanoCityStage
-            blocks={ada.blocks}
-            tip={ada.tip}
-            theme={theme}
-            selectedHeight={selectedAdaHeight ?? adaTipHeight}
-            risingBlocks={ada.risingBlocks}
-            loading={ada.loading}
-            error={ada.error}
-            onSelectBlock={setSelectedAdaHeight}
-            onRetry={ada.refresh}
-            watchedTx={adaWatch.cityTx}
-            onDismissWatch={adaWatch.stop}
-          />
-
-          <CardanoBlockPanel
-            tip={ada.tip}
-            blocks={ada.blocks}
-            selectedHeight={selectedAdaHeight}
-            lastUpdatedMs={ada.lastUpdatedMs}
-            sourceLabel={ada.sourceLabel}
-            onSelectBlock={setSelectedAdaHeight}
-          />
-        </main>
-      ) : (
-        <main
-          id="view-panel-bitcoin-settlement-city"
-          role="tabpanel"
-          aria-labelledby="view-tab-bitcoin-settlement-city"
-          className="bsc-main"
-        >
-          <CityStage
-            blocks={live.blocks}
-            mempool={live.mempool}
-            fees={live.fees}
-            projectedBlocks={live.projectedBlocks}
-            theme={theme}
-            selectedHeight={selectedHeight ?? tipHeight}
-            risingBlocks={live.risingBlocks}
-            settlementPulseSeq={live.settlementPulseSeq}
-            loading={live.loading}
-            error={live.error}
-            onSelectBlock={setSelectedHeight}
-            onRetry={live.refresh}
-            watchedTx={btcWatch.cityTx}
-            onDismissWatch={btcWatch.stop}
-          />
-
-          <TelemetrySidebar
-            blocks={live.blocks}
-            mempool={live.mempool}
-            fees={live.fees}
-            projectedBlocks={live.projectedBlocks}
-            selectedHeight={selectedHeight}
-            lastUpdatedMs={live.lastUpdatedMs}
-            error={live.error}
-            onSelectBlock={setSelectedHeight}
-          />
-        </main>
-      )}
-
-      {isCardano ? (
-        <SupportFooter
-          key="cardano"
-          support={SUPPORT_CONFIG.cardano}
-          watch={adaWatch}
-          watchPlaceholder="Paste a Cardano txid or address"
-          watchBlurb={CARDANO_WATCH_BLURB}
-        />
-      ) : (
-        <SupportFooter
-          key="bitcoin"
-          support={SUPPORT_CONFIG.bitcoin}
-          watch={btcWatch}
-          watchPlaceholder="Paste a Bitcoin txid or address"
-          watchBlurb={BITCOIN_WATCH_BLURB}
-        />
-      )}
+    <div className={isMap ? "visualiser" : "bsc-shell"} data-theme={isMap ? undefined : theme}>
+      <header>
+        <div className="brand"><TrbLogo /> Crypto Visualiser</div>
+        <nav role="tablist" aria-label="Network visualisers">
+          {networks.map((network, index) => (
+            <button key={network.id} role="tab" title={network.scene}
+              id={`view-tab-${network.id}`} aria-controls={`view-panel-${network.id}`}
+              aria-selected={active === network} tabIndex={active === network ? 0 : -1}
+              onClick={() => select(network)}
+              onKeyDown={(event) => {
+                const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                if (!step) return;
+                const next = networks[(index + step + networks.length) % networks.length];
+                select(next);
+                document.getElementById(`view-tab-${next.id}`)?.focus();
+              }}>
+              {`${network.name} - ${network.scene}`}
+            </button>
+          ))}
+        </nav>
+        {isMap ? <DemoModeToggle /> : (
+          <Suspense fallback={null}>
+            <HeaderActions active={active} theme={theme} meta={meta}
+              onToggleTheme={() => setTheme(current => current === "night" ? "day" : "night")} />
+          </Suspense>
+        )}
+      </header>
+      {/* A fresh boundary unmounts the previous scene even while the next chunk is loading. */}
+      <Suspense key={active.id} fallback={<main aria-busy="true" aria-label={active.scene} />}>
+        {isMap ? (
+          <main role="tabpanel" id={`view-panel-${active.id}`} aria-labelledby={`view-tab-${active.id}`}>
+            {active.id === beacon.id ? <EthereumView /> : <BittensorView />}
+          </main>
+        ) : active.id === "bitcoin-settlement-city" ? (
+          <BitcoinView theme={theme} onLiveMeta={setMeta} />
+        ) : active.id === "ouroboros-city" ? (
+          <CardanoView theme={theme} onLiveMeta={setMeta} />
+        ) : (
+          <MidnightView onLiveMeta={setMeta} />
+        )}
+      </Suspense>
     </div>
   );
 }
