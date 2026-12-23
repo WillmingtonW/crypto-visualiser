@@ -21,8 +21,8 @@ describe("Network routing", () => {
     const html = await render();
     expect(html).toContain('id="view-panel-bittensor-research-campus"');
     expect([...html.matchAll(/role="tab"[^>]*>([^<]*)/g)].map(match => match[1])).toEqual([
-      "Bitcoin - Settlement City", "Ethereum - Beacon Hub", "Cardano - Ouroboros City",
-      "Midnight - Night District", "Bittensor - Research Campus",
+      "Bittensor - Research Campus", "Midnight - Night District", "Cardano - Ouroboros City",
+      "Ethereum - Beacon Hub", "Bitcoin - Settlement City",
     ]);
     expect(html).not.toContain("bsc-header-actions");
   });
