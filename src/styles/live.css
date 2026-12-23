@@ -45,7 +45,12 @@ button.demo-mode { cursor: pointer; }
   font: 500 11px/1.4 var(--font-mono, ui-monospace, monospace);
   color: #e7f3f1;
 }
-.donation-copy {
+.donation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.donation-copy, .donation-impact {
   justify-self: start;
   border: 1px solid #9ebbc440;
   border-radius: 8px;
@@ -53,7 +58,8 @@ button.demo-mode { cursor: pointer; }
   background: #152026;
   color: #d5e4ea;
 }
-.donation-copy:hover { background: #223138; color: white; }
+.donation-copy:hover, .donation-impact:hover { background: #223138; color: white; }
+.donation-impact { font-size: 11px; line-height: 1.3; text-align: left; }
 
 .map-rail {
   position: absolute;

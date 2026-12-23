@@ -1,3 +1,4 @@
+import { DONATION_GLOW } from "../config/donationImpact";
 import { Paint } from "../utils/paint";
 import { green, plaza, teal, tower } from "./architecture";
 import { districtLayout, plotFor, type Plot } from "./district";
@@ -15,6 +16,8 @@ interface Frame {
   vehicles: NightVehicle[];
   hoveredId: string | null;
   logoImage: CanvasImageSource | null;
+  donationId?: string | null;
+  donationProgress?: number;
 }
 
 function bitmap(width: number, height: number, density: number) {
@@ -157,6 +160,33 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
       while (next < actors.length) actors[next++].draw(p);
       drawDust(p, byId, frame, weights);
       ambientRain();
+      const donationId = frame.donationId ?? null;
+      const donationProgress = frame.donationProgress ?? 0;
+      if (donationId && donationProgress > 0 && donationProgress < 1) {
+        const plot = byId.get(donationId);
+        if (plot) {
+          const travel = Math.min(1, donationProgress / 0.42);
+          const glow = donationProgress < 0.32 ? 0 : Math.min(1, (donationProgress - 0.32) / 0.18);
+          const fade = donationProgress > 0.82 ? Math.max(0, (1 - donationProgress) / 0.18) : 1;
+          const x = plot.x * travel;
+          const y = plot.y * travel;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = fade;
+          p.line([[0, 0], [x, y]], DONATION_GLOW.midnight, 2.2);
+          p.glow(x, y, 16, `${DONATION_GLOW.midnight}CC`);
+          if (glow > 0) {
+            ctx.globalAlpha = 0.7 * glow * fade;
+            p.glow(plot.x, plot.y - plot.h * 0.35, 42, `${DONATION_GLOW.midnight}DD`);
+            ctx.strokeStyle = DONATION_GLOW.midnight;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(plot.x, plot.y, 28, 12, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
     }
     return { regions, draw };
   };

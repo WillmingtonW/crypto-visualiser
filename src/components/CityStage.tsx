@@ -6,6 +6,7 @@ import { settlementCamera } from "../city/settlementCamera";
 import "../styles/bitcoin.css";
 import { renderSettlementCity } from "../city/renderer";
 import { TruckTrafficSim } from "../city/truckSim";
+import { useDonationImpact } from "../config/donationImpact";
 import type { ScreenPoint, TowerHitRegion } from "../city/types";
 import type {
   ConfirmedBlock,
@@ -102,6 +103,14 @@ export function CityStage({
   useEffect(() => {
     truckSimRef.current.setWatched(watchedId, watchedStatus);
   }, [watchedId, watchedStatus]);
+
+  const { seq: donationSeq } = useDonationImpact();
+  const seenDonationSeq = useRef(donationSeq);
+  useEffect(() => {
+    if (donationSeq === seenDonationSeq.current) return;
+    seenDonationSeq.current = donationSeq;
+    truckSimRef.current.startDonation();
+  }, [donationSeq]);
 
   // Observe container dimensions for crisp DPR-scaled Canvas rendering.
   useEffect(() => {

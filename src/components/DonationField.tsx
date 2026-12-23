@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DONATION_IMPACT_LABEL, useDonationImpact } from "../config/donationImpact";
 import type { SupportNetworkConfig } from "../config/support";
 
 export function DonationField({
@@ -9,8 +10,10 @@ export function DonationField({
   compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const { trigger } = useDonationImpact();
 
   function copyAddress() {
+    trigger();
     if (!navigator.clipboard) return;
     void navigator.clipboard.writeText(support.address).then(() => {
       setCopied(true);
@@ -27,9 +30,19 @@ export function DonationField({
       <code className="donation-address" data-testid={`donation-${support.network}`}>
         {support.address}
       </code>
-      <button type="button" className="donation-copy" onClick={copyAddress}>
-        {copied ? "Copied" : "Copy"}
-      </button>
+      <div className="donation-actions">
+        <button type="button" className="donation-copy" onClick={copyAddress}>
+          {copied ? "Copied" : "Copy"}
+        </button>
+        <button
+          type="button"
+          className="donation-impact"
+          data-testid={`donation-impact-${support.network}`}
+          onClick={trigger}
+        >
+          {DONATION_IMPACT_LABEL}
+        </button>
+      </div>
     </section>
   );
 }

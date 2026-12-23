@@ -4,6 +4,7 @@ import type { BittensorLiveSnapshot } from "../bittensor/api";
 import { CampusStage } from "../components/CampusStage";
 import { DonationField } from "../components/DonationField";
 import { FeedStatus } from "../components/FeedStatus";
+import { useDonationImpactClock } from "../config/donationImpact";
 import { SUPPORT_CONFIG } from "../config/support";
 import { useBittensorLive } from "../hooks/useBittensorLive";
 import { formatCount } from "../utils/format";
@@ -72,6 +73,7 @@ export function BittensorView() {
   const [pinned, pin] = useState<number | null>(null);
   const active = pinned ?? hover;
   const feed = useBittensorLive(true);
+  const impactStartedAt = useDonationImpactClock();
   const drag = useRef<Point | null>(null);
 
   useLayoutEffect(() => {
@@ -152,7 +154,7 @@ export function BittensorView() {
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
           cursor: view.zoom > 1 ? "grab" : "default",
         }} onPointerDown={dismiss}>
-          <CampusStage camera={camera} paused={paused} />
+          <CampusStage camera={camera} paused={paused} impactStartedAt={impactStartedAt} />
         </div>
         <div className="vignette" />
         {[...camera.positions, [0, 0] as Point].map((point, index) => {

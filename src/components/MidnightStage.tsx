@@ -9,6 +9,7 @@ import {
   stepWalkers,
 } from "../midnight/lifeSim";
 import { MIDNIGHT_LOGO_SRC, prepareNightLogoForDarkUi } from "../midnight/logo";
+import { donationImpactProgress, useDonationImpactClock } from "../config/donationImpact";
 import { createNightDistrict } from "../midnight/renderer";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "../midnight/types";
 import { isUncovered, rainClearedFor, toggleUncover } from "../midnight/uncover";
@@ -50,6 +51,12 @@ export function MidnightStage({
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
   const hovered = buildings.find(building => building.id === hoverSnap?.id);
+  const impactStartedAt = useDonationImpactClock();
+  const impactStartedAtRef = useRef(impactStartedAt);
+  impactStartedAtRef.current = impactStartedAt;
+  const donationId = buildings.find((building) => !building.isPlaza)?.id ?? buildings[0]?.id ?? null;
+  const donationIdRef = useRef(donationId);
+  donationIdRef.current = donationId;
 
   // Click/tap disclosure belongs to the card, not to the hover lighting.
   const buildingsRef = useRef(buildings);
@@ -112,7 +119,8 @@ export function MidnightStage({
       frame = requestAnimationFrame(loop);
       if (now - last < 1000 / 30 - 1) return;
       if (reduced.matches && lastReduced && current === buildingsRef.current &&
-          lastHover === hoveredIdRef.current && lastLogo === logoImageRef.current) return;
+          lastHover === hoveredIdRef.current && lastLogo === logoImageRef.current &&
+          impactStartedAtRef.current === null) return;
       const dt = Math.min(100, now - last);
       last = now;
       if (buildingsRef.current !== current) {
@@ -130,12 +138,15 @@ export function MidnightStage({
       lastReduced = reduced.matches;
       lastHover = hoveredIdRef.current;
       lastLogo = logoImageRef.current;
+      const startedAt = impactStartedAtRef.current;
       scene.draw({
         nowMs: clock,
         reducedMotion: reduced.matches,
         dust, walkers, vehicles,
         hoveredId: lastHover,
         logoImage: lastLogo,
+        donationId: startedAt === null ? null : donationIdRef.current,
+        donationProgress: donationImpactProgress(startedAt, performance.now()),
       });
     };
 

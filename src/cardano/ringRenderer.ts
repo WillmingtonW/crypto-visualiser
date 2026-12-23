@@ -22,6 +22,8 @@ const TAU = Math.PI * 2;
 const ADA_BLUE = "#0033AD";
 const ADA_BLUE_SOFT = "#3A6FE0";
 const COPPER = "#E07A3A";
+const DONATION_NAVY = "#001F6B";
+const DONATION_NAVY_RIM = "#4A6FBF";
 const ACCENT_HEX: Record<RingAccent, string> = {
   tip: "#76B900",
   teal: "#00C9A7",
@@ -105,6 +107,8 @@ export interface RingRenderInput {
   risingBlocks: Record<number, number>;
   comet: CometState | null;
   watchedHeight: number | null;
+  donationComet?: CometState | null;
+  donationHeight?: number | null;
 }
 
 export interface RingRenderResult {
@@ -509,7 +513,7 @@ function drawBuilding(
   building: RingBuilding,
   rotation: number,
   nowMs: number,
-  flags: { hovered: boolean; selected: boolean; watched: boolean; docked: boolean },
+  flags: { hovered: boolean; selected: boolean; watched: boolean; docked: boolean; donated: boolean },
   lift: number,
   progress: number,
 ): RingHitRegion | null {
@@ -554,8 +558,8 @@ function drawBuilding(
     pal.shadow,
   );
 
-  if (building.isTip || flags.selected || flags.hovered || flags.watched) {
-    const ringColor = flags.watched ? COPPER : accent;
+  if (building.isTip || flags.selected || flags.hovered || flags.watched || flags.donated) {
+    const ringColor = flags.donated ? DONATION_NAVY_RIM : flags.watched ? COPPER : accent;
     ctx.save();
     ctx.strokeStyle = ringColor;
     ctx.lineWidth = flags.selected || flags.hovered || flags.watched ? 2.2 : 1.5;
@@ -571,8 +575,8 @@ function drawBuilding(
     ctx.restore();
   }
 
-  const edge = flags.watched ? COPPER : active ? accent : pal.edge;
-  const edgeWidth = Math.min(1, cam.tileW / 85) * (flags.watched || active ? 1.25 : 0.75);
+  const edge = flags.donated ? DONATION_NAVY_RIM : flags.watched ? COPPER : active ? accent : pal.edge;
+  const edgeWidth = Math.min(1, cam.tileW / 85) * (flags.donated || flags.watched || active ? 1.25 : 0.75);
   const style: PrismStyle = { edge, edgeWidth };
 
   // Keep the footprint in the hit region as the building lifts away from it.
@@ -721,6 +725,25 @@ function drawBuilding(
     sealAlpha,
   );
 
+  if (flags.donated) {
+    const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.006);
+    ctx.save();
+    ctx.strokeStyle = DONATION_NAVY_RIM;
+    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 0.45 + 0.45 * pulse;
+    if (pal.isNight) {
+      ctx.shadowColor = DONATION_NAVY_RIM;
+      ctx.shadowBlur = 18;
+    }
+    const glow = projectIso(cam, cx, cy, roofZ * 0.45);
+    ctx.beginPath();
+    ctx.ellipse(glow.x, glow.y, cam.tileW * 0.42, cam.tileW * 0.22, 0, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = rgba(DONATION_NAVY, 0.28 + 0.18 * pulse);
+    ctx.fill();
+    ctx.restore();
+  }
+
   if (flags.docked) {
     const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.006);
     ctx.save();
@@ -758,6 +781,8 @@ function drawComet(
   pal: RingPalette,
   comet: CometState,
   nowMs: number,
+  color = COPPER,
+  highlight = "#FFD3B3",
 ): ScreenPoint {
   const z = 0.3;
   const head = ground(cam, comet.radius, comet.angle, z);
@@ -767,35 +792,35 @@ function drawComet(
   if (!docked) {
     for (let k = 14; k >= 1; k--) {
       const p = ground(cam, comet.radius, comet.angle - k * 0.055, z);
-      ctx.fillStyle = rgba(COPPER, 0.5 * (1 - k / 15));
+      ctx.fillStyle = rgba(color, 0.5 * (1 - k / 15));
       ctx.beginPath();
       ctx.arc(p.x, p.y, 4.6 * (1 - k / 17), 0, TAU);
       ctx.fill();
     }
   }
   const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.007);
-  ctx.strokeStyle = rgba(COPPER, 0.35 + 0.35 * pulse);
+  ctx.strokeStyle = rgba(color === COPPER ? COPPER : DONATION_NAVY_RIM, 0.35 + 0.35 * pulse);
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(head.x, head.y, 11 + pulse * 3, 0, TAU);
   ctx.stroke();
 
-  ctx.fillStyle = COPPER;
+  ctx.fillStyle = color === COPPER ? COPPER : DONATION_NAVY_RIM;
   if (pal.isNight) {
-    ctx.shadowColor = COPPER;
+    ctx.shadowColor = color === COPPER ? COPPER : DONATION_NAVY_RIM;
     ctx.shadowBlur = 20;
   }
   ctx.beginPath();
   ctx.arc(head.x, head.y, 6.2, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = "#FFD3B3";
+  ctx.fillStyle = highlight;
   ctx.shadowBlur = 0;
   ctx.beginPath();
   ctx.arc(head.x - 1.4, head.y - 1.4, 2.1, 0, TAU);
   ctx.fill();
 
   const markerY = head.y - 22 - 2 * Math.sin(nowMs * 0.005);
-  ctx.fillStyle = COPPER;
+  ctx.fillStyle = color === COPPER ? COPPER : DONATION_NAVY_RIM;
   ctx.beginPath();
   ctx.moveTo(head.x, markerY + 8);
   ctx.lineTo(head.x - 6, markerY);
@@ -825,6 +850,8 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
     risingBlocks,
     comet,
     watchedHeight,
+    donationComet = null,
+    donationHeight = null,
   } = input;
   const pal = theme === "night" ? NIGHT : DAY;
   const cam = createRingCamera(width, height);
@@ -859,6 +886,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
         hovered: hoveredHeight === blockHeight,
         selected: selectedHeight === blockHeight,
         watched: watchedHeight === blockHeight,
+        donated: donationHeight === blockHeight,
         docked: watchedHeight === blockHeight && comet?.phase === "docked",
       },
       hoverLifts.get(blockHeight) ?? 0,
@@ -868,6 +896,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
   }
 
   const cometAnchor = comet ? drawComet(ctx, cam, pal, comet, nowMs) : null;
+  if (donationComet) drawComet(ctx, cam, pal, donationComet, nowMs, DONATION_NAVY, "#9BB4E8");
 
   regions.sort((a, b) => b.depth - a.depth);
   return { regions, cometAnchor };

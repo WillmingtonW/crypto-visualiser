@@ -114,6 +114,7 @@ const TRUCK_ACCENT_HEX: Record<TruckFeeClass, string> = {
 };
 
 const WATCHED_ACCENT_HEX = "#E07A3A";
+const DONATION_ACCENT_HEX = "#F7931A";
 
 const RISE_DURATION_MS = 1850;
 
@@ -350,6 +351,35 @@ function drawSettlementRoad(
   ctx.restore();
 }
 
+function drawDonationHalo(
+  ctx: CanvasRenderingContext2D,
+  cam: IsoCamera,
+  truck: CargoTruck,
+  gy: number,
+  nowMs: number,
+  isNight: boolean,
+): void {
+  const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.005);
+  const center = projectIso(cam, truck.x, gy, 0.02);
+  const rx = cam.tileW * (0.68 + pulse * 0.1);
+  const ry = rx * 0.5;
+
+  ctx.save();
+  const glow = ctx.createRadialGradient(center.x, center.y, 2, center.x, center.y, rx);
+  glow.addColorStop(0, `rgba(247, 147, 26, ${(isNight ? 0.5 : 0.34) + pulse * 0.14})`);
+  glow.addColorStop(1, "rgba(247, 147, 26, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(center.x, center.y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(247, 147, 26, ${0.6 + pulse * 0.3})`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(center.x, center.y, rx * 0.74, ry * 0.74, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawWatchedHalo(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
@@ -411,12 +441,18 @@ function drawTruck(
   const halfLen = truck.length * 0.5;
   const halfWid = 0.125;
   const bodyH = 0.19;
-  const accent = truck.watched ? WATCHED_ACCENT_HEX : TRUCK_ACCENT_HEX[truck.feeClass];
+  const accent = truck.donation
+    ? DONATION_ACCENT_HEX
+    : truck.watched
+      ? WATCHED_ACCENT_HEX
+      : TRUCK_ACCENT_HEX[truck.feeClass];
 
   ctx.save();
   ctx.globalAlpha = truck.alpha;
 
-  if (truck.watched) {
+  if (truck.donation) {
+    drawDonationHalo(ctx, cam, truck, gy, nowMs, pal.isNight);
+  } else if (truck.watched) {
     drawWatchedHalo(ctx, cam, truck, gy, nowMs, pal.isNight);
   }
 
@@ -463,9 +499,9 @@ function drawTruck(
     halfWid,
     0.04,
     0.04 + bodyH,
-    truck.watched ? "#F0904F" : pal.truckRoof,
-    truck.watched ? "#C2652B" : pal.truckBodyLeft,
-    truck.watched ? "#93491F" : pal.truckBodyRight,
+    truck.donation ? "#F7B24A" : truck.watched ? "#F0904F" : pal.truckRoof,
+    truck.donation ? "#F7931A" : truck.watched ? "#C2652B" : pal.truckBodyLeft,
+    truck.donation ? "#C56E0C" : truck.watched ? "#93491F" : pal.truckBodyRight,
     pal.isNight ? "rgba(255,255,255,0.08)" : "rgba(18,28,38,0.18)",
   );
 
@@ -1081,10 +1117,10 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
     return da - db;
   });
   for (const truck of sortedTrucks) {
-    if (!truck.watched) drawTruck(ctx, cam, truck, pal, nowMs);
+    if (!truck.watched && !truck.donation) drawTruck(ctx, cam, truck, pal, nowMs);
   }
   for (const truck of sortedTrucks) {
-    if (truck.watched) drawTruck(ctx, cam, truck, pal, nowMs);
+    if (truck.watched || truck.donation) drawTruck(ctx, cam, truck, pal, nowMs);
   }
 
   // 7. Settlement Gate scan curtain, front pylon, overhead gantry & Bitcoin crest

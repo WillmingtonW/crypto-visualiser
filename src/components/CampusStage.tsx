@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import type { Campus } from "../bittensor/campus";
 import { drawCampus } from "../bittensor/grounds";
 import { drawMotion } from "../bittensor/motion";
+import { DONATION_GLOW, donationImpactProgress } from "../config/donationImpact";
+import { drawDonationPulse } from "../utils/donationPulse";
 
 function prepare(canvas: HTMLCanvasElement, camera: Campus, density: number) {
   const { width, height, scale, origin } = camera;
@@ -17,12 +19,15 @@ function prepare(canvas: HTMLCanvasElement, camera: Campus, density: number) {
 interface Props {
   camera: Campus;
   paused: boolean;
+  impactStartedAt?: number | null;
 }
 
-export function CampusStage({ camera, paused }: Props) {
+export function CampusStage({ camera, paused, impactStartedAt = null }: Props) {
   const art = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const clock = useRef(0);
+  const impactStartedAtRef = useRef(impactStartedAt);
+  impactStartedAtRef.current = impactStartedAt;
 
   // One cached bitmap for all architecture and landscaping. Never repaint it
   // for an animation frame, hover, selection or camera translation.
@@ -43,9 +48,20 @@ export function CampusStage({ camera, paused }: Props) {
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
       drawMotion(ctx, camera, clock.current);
+      const startedAt = impactStartedAtRef.current;
+      if (startedAt !== null) {
+        const dest = camera.positions[0] ?? [0, 0];
+        drawDonationPulse(
+          ctx,
+          [0, 0],
+          dest,
+          donationImpactProgress(startedAt, performance.now()),
+          DONATION_GLOW.bittensor,
+        );
+      }
     };
     render();
-    if (paused) return;
+    if (paused && impactStartedAt === null) return;
     let previous = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -58,7 +74,7 @@ export function CampusStage({ camera, paused }: Props) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [camera, paused]);
+  }, [camera, paused, impactStartedAt]);
 
   return (
     <>
