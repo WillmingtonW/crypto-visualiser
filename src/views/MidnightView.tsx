@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { DonationField } from "../components/DonationField";
+import { FeedStatus } from "../components/FeedStatus";
 import { MidnightStage } from "../components/MidnightStage";
+import { SUPPORT_CONFIG } from "../config/support";
 import { useNightDemo, type NightLiveMeta } from "../hooks/useNightDemo";
 import { createUncoveredSet } from "../midnight/uncover";
 
@@ -86,11 +89,19 @@ export default function MidnightView({ onLiveMeta }: MidnightViewProps) {
           <div className="bsc-card-head">
             <h2 className="bsc-card-title">Data</h2>
           </div>
+          <FeedStatus
+            mode={live.live ? "live" : live.connection === "connecting" ? "connecting" : "demo"}
+            source={live.snapshot.sourceLabel}
+            error={live.error}
+            detail={`Tip ${live.snapshot.tipHeight}`}
+          />
           <p className="bsc-empty-note">
-            {live.snapshot.sourceLabel}. Tip {live.snapshot.tipHeight}. Swap{" "}
-            <code>fetchNightDistrictSnapshot</code> for a real explorer later.
+            {live.live
+              ? "Tip height and recent transaction activity come from the public Midnight indexer. District lighting and selective disclosure stay local."
+              : "Demo state: no live Midnight snapshot is active. Spotlight and selective disclosure still work."}
           </p>
         </section>
+        <DonationField support={SUPPORT_CONFIG.midnight} />
       </aside>
     </main>
   );

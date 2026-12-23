@@ -1,6 +1,8 @@
 import type { ConnectionState, ThemeMode } from "../data/types";
 import type { Network } from "../config/perf";
+import { useDemoMode } from "../config/demoMode";
 import { formatHeight } from "../utils/format";
+import { DemoModeToggle } from "./DemoModeToggle";
 import { MoonIcon, RefreshIcon, SunIcon } from "./TrbLogo";
 import "../styles/app.css";
 
@@ -26,13 +28,17 @@ const CONNECTION_LABELS: Record<ConnectionState, string> = {
 };
 
 export default function HeaderActions({ active, meta, theme, onToggleTheme }: HeaderProps) {
+  const { demo: forcedDemo } = useDemoMode();
   const { tipHeight = null, connection = "connecting", refreshing = false } = meta ?? {};
-  const demo = active.name === "Midnight";
+  const midnight = active.name === "Midnight";
+  const demo = forcedDemo || (midnight && connection !== "rest" && connection !== "live");
   const cardano = active.name === "Cardano";
-  const restLabel = demo ? "DEMO SIM" : cardano ? "LIVE API" : "LIVE REST";
-  const tipTitle = demo ? "Latest Night District demo block height"
+  const restLabel = demo ? "DEMO SIM" : cardano || midnight ? "LIVE API" : "LIVE REST";
+  const tipTitle = midnight
+    ? `${demo ? "Demo" : "Live"} Night District block height`
     : `Latest confirmed ${cardano ? "Cardano" : "Bitcoin"} block height`;
-  const refreshLabel = demo ? "Refresh Night District demo data"
+  const refreshLabel = midnight
+    ? `Refresh ${demo ? "Night District demo" : "live Midnight"} data`
     : `Refresh live ${cardano ? "Cardano" : "mempool.space"} data`;
 
   return (
@@ -51,6 +57,8 @@ export default function HeaderActions({ active, meta, theme, onToggleTheme }: He
         <span className="bsc-status-dot" aria-hidden="true" />
         <span>{connection === "rest" ? restLabel : CONNECTION_LABELS[connection]}</span>
       </div>
+
+      <DemoModeToggle />
 
       <button
         type="button"

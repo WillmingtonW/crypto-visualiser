@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { CityStage } from "../components/CityStage";
+import { DonationField } from "../components/DonationField";
+import { FeedStatus } from "../components/FeedStatus";
 import type { LiveMeta } from "../components/Header";
 import { SupportFooter } from "../components/SupportFooter";
 import { TelemetrySidebar } from "../components/TelemetrySidebar";
+import { useDemoMode } from "../config/demoMode";
 import { SUPPORT_CONFIG } from "../config/support";
 import type { ThemeMode } from "../data/types";
 import { useBitcoinWatch } from "../hooks/useBitcoinWatch";
@@ -15,7 +18,8 @@ export function BitcoinView({
   theme, onLiveMeta,
 }: { theme: ThemeMode; onLiveMeta: (meta: LiveMeta) => void }) {
   const [selectedHeight, setSelectedHeight] = useState<number | null>(null);
-  const live = useMempoolLive();
+  const { demo } = useDemoMode();
+  const live = useMempoolLive(!demo);
   const tipHeight = live.blocks[0]?.height ?? null;
   const btcWatch = useBitcoinWatch(tipHeight);
 
@@ -53,16 +57,25 @@ export function BitcoinView({
           onDismissWatch={btcWatch.stop}
         />
 
-        <TelemetrySidebar
-          blocks={live.blocks}
-          mempool={live.mempool}
-          fees={live.fees}
-          projectedBlocks={live.projectedBlocks}
-          selectedHeight={selectedHeight}
-          lastUpdatedMs={live.lastUpdatedMs}
-          error={live.error}
-          onSelectBlock={setSelectedHeight}
-        />
+        <div className="bsc-sidebar-stack">
+          <FeedStatus
+            mode={demo ? "demo" : live.connection === "error" ? "error" : live.blocks.length ? "live" : "connecting"}
+            source={demo ? "Demo mode is on · Bitcoin live feed paused" : "mempool.space public API"}
+            error={live.error}
+            detail={tipHeight !== null ? `${demo ? "Last" : "Live"} Bitcoin tip ${tipHeight}` : "Waiting for the Bitcoin tip"}
+          />
+          <DonationField support={SUPPORT_CONFIG.bitcoin} />
+          <TelemetrySidebar
+            blocks={live.blocks}
+            mempool={live.mempool}
+            fees={live.fees}
+            projectedBlocks={live.projectedBlocks}
+            selectedHeight={selectedHeight}
+            lastUpdatedMs={live.lastUpdatedMs}
+            error={live.error}
+            onSelectBlock={setSelectedHeight}
+          />
+        </div>
       </main>
 
       <SupportFooter

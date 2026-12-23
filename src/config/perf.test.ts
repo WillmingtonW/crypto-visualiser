@@ -10,6 +10,12 @@ async function render(initial?: Network) {
   return new Response(stream).text();
 }
 
+it("keeps a Demo mode toggle on the default campus tab", async () => {
+  const html = await render();
+  expect(html).toContain("Live mode");
+  expect(html).toContain("demo-mode-toggle");
+});
+
 describe("Network routing", () => {
   it("opens Bittensor with all five tabs in order", async () => {
     const html = await render();
@@ -25,7 +31,7 @@ describe("Network routing", () => {
     const html = await render(beacon);
     expect(html).toContain('id="view-panel-ethereum-beacon-hub"');
     expect(html.match(/role="tabpanel"/g)).toHaveLength(1);
-    expect(html).toContain("Demo mode");
+    expect(html).toContain("Live mode");
     expect(html).not.toContain("bsc-header-actions");
     expect(html).not.toContain("Subnet performance");
   });

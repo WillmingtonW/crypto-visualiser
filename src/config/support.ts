@@ -2,11 +2,13 @@
  * Voluntary-support configuration (the only place addresses live).
  *
  * Replace each `address` below with a receiving address you control. While the value still
- * contains "REPLACE", the support panel shows a placeholder warning so nobody sends funds
+ * contains "REPLACE", the support field shows a placeholder warning so nobody sends funds
  * to a non-address by mistake.
  */
+export type SupportNetworkId = "bitcoin" | "ethereum" | "cardano" | "midnight" | "bittensor";
+
 export interface SupportNetworkConfig {
-  network: "bitcoin" | "cardano";
+  network: SupportNetworkId;
   /** Human label, always shown next to the address so donors never mix networks. */
   networkLabel: string;
   ticker: string;
@@ -15,7 +17,7 @@ export interface SupportNetworkConfig {
   uriScheme: string | null;
 }
 
-export const SUPPORT_CONFIG: Record<"bitcoin" | "cardano", SupportNetworkConfig> = {
+export const SUPPORT_CONFIG: Record<SupportNetworkId, SupportNetworkConfig> = {
   bitcoin: {
     network: "bitcoin",
     networkLabel: "Bitcoin (BTC) mainnet",
@@ -23,11 +25,32 @@ export const SUPPORT_CONFIG: Record<"bitcoin" | "cardano", SupportNetworkConfig>
     address: "bc1q-REPLACE-WITH-TRB-BITCOIN-ADDRESS",
     uriScheme: "bitcoin",
   },
+  ethereum: {
+    network: "ethereum",
+    networkLabel: "Ethereum (ETH) mainnet",
+    ticker: "ETH",
+    address: "0xREPLACE-WITH-TRB-ETHEREUM-ADDRESS",
+    uriScheme: null,
+  },
   cardano: {
     network: "cardano",
     networkLabel: "Cardano (ADA) mainnet",
     ticker: "ADA",
     address: "addr1-REPLACE-WITH-TRB-CARDANO-ADDRESS",
+    uriScheme: null,
+  },
+  midnight: {
+    network: "midnight",
+    networkLabel: "Midnight (NIGHT) mainnet",
+    ticker: "NIGHT",
+    address: "mn_addr-REPLACE-WITH-TRB-MIDNIGHT-ADDRESS",
+    uriScheme: null,
+  },
+  bittensor: {
+    network: "bittensor",
+    networkLabel: "Bittensor (TAO) mainnet",
+    ticker: "TAO",
+    address: "5REPLACE-WITH-TRB-BITTENSOR-ADDRESS",
     uriScheme: null,
   },
 };

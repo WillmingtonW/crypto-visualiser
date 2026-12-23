@@ -153,8 +153,11 @@ function createBlockchairSource(): CardanoSource {
       await Promise.all([worker(), worker()]);
       return out.sort((a, b) => b.height - a.height);
     },
-    async fetchExtras() {
-      return {};
+    async fetchExtras(signal) {
+      const parsed = normalizeBlockchairStats(
+        await fetchCardanoJson(`${BLOCKCHAIR_BASE}/stats`, { signal }),
+      );
+      return parsed?.extras ?? {};
     },
   };
 }

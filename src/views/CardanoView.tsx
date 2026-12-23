@@ -3,6 +3,7 @@ import { CardanoBlockPanel } from "../components/CardanoBlockPanel";
 import { CardanoCityStage } from "../components/CardanoCityStage";
 import { CardanoPulsePanel } from "../components/CardanoPulsePanel";
 import { SupportFooter } from "../components/SupportFooter";
+import { useDemoMode } from "../config/demoMode";
 import { SUPPORT_CONFIG } from "../config/support";
 import type { ThemeMode } from "../data/types";
 import { useCardanoLive, type LiveCardanoState } from "../hooks/useCardanoLive";
@@ -26,7 +27,8 @@ export function CardanoView({
   onLiveMeta?: (meta: CardanoLiveMeta) => void;
 }) {
   const [selectedAdaHeight, setSelectedAdaHeight] = useState<number | null>(null);
-  const ada = useCardanoLive(true);
+  const { demo } = useDemoMode();
+  const ada = useCardanoLive(!demo);
   const adaTipHeight = ada.tip?.height ?? null;
   const adaWatch = useCardanoWatch(adaTipHeight);
 
@@ -53,6 +55,8 @@ export function CardanoView({
           sourceLabel={ada.sourceLabel}
           error={ada.error}
           hasBlocks={ada.blocks.length > 0}
+          demo={demo}
+          connection={ada.connection}
         />
 
         <CardanoCityStage

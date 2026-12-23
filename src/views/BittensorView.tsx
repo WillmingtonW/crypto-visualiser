@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { labs, layout, performanceOf, targetSize, type Lab, type Point, teal } from "../bittensor/campus";
+import type { BittensorLiveSnapshot } from "../bittensor/api";
 import { CampusStage } from "../components/CampusStage";
+import { DonationField } from "../components/DonationField";
+import { FeedStatus } from "../components/FeedStatus";
+import { SUPPORT_CONFIG } from "../config/support";
+import { useBittensorLive } from "../hooks/useBittensorLive";
+import { formatCount } from "../utils/format";
 
 const hub = labs.length;
 const home = { zoom: 1, x: 0, y: 0 };
@@ -16,25 +22,41 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-function Inspector({ index, style, close }: { index: number; style: CSSProperties; close?: () => void }) {
+function Inspector({ index, style, close, live }: {
+  index: number; style: CSSProperties; close?: () => void; live: BittensorLiveSnapshot | null;
+}) {
   const lab = labs[index];
-  const { color, tier } = lab ? performanceOf(lab.score) : { color: teal, tier: null };
-  const rank = lab && 1 + labs.filter((other) => other.score > lab.score).length;
+  const liveLab = lab ? live?.labs.find((row) => row.id === lab.id) : undefined;
+  const score = liveLab?.score ?? lab?.score ?? 0;
+  const { color, tier } = lab ? performanceOf(score) : { color: teal, tier: null };
+  const rank = lab && live
+    ? 1 + live.labs.filter((other) => other.score > score).length
+    : lab && 1 + labs.filter((other) => other.score > lab.score).length;
+  const emission = liveLab?.emissionPercent ?? lab?.emissions;
   return (
     <aside className={`inspector${close ? " pinned" : ""}`} style={style} aria-live="polite">
       {close && <button aria-label="Close inspector" onClick={close}><Icon path="M6 6L18 18M6 18L18 6" /></button>}
       <div className="eyebrow" style={{ color }}>{lab ? `Subnet ${subnet(lab)}` : "Network status"}</div>
-      <h2>{lab ? lab.name : "TAO Hub"}</h2>
+      <h2>{lab ? (liveLab?.name ?? lab.name) : "TAO Hub"}</h2>
       <p>{lab ? lab.work : "Bittensor · Research Campus"}</p>
       {lab ? <>
-        <div className="metric">Performance <strong style={{ color }}>{tier} · {lab.score}/100</strong></div>
-        <div className="meter"><div style={{ width: `${lab.score}%`, background: color }} /></div>
+        <div className="metric">Performance <strong style={{ color }}>{tier} · {score}/100</strong></div>
+        <div className="meter"><div style={{ width: `${score}%`, background: color }} /></div>
         <div className="metric">Campus rank <strong>{rank} of {labs.length}</strong></div>
-        <div className="metric">Emission share <strong>{lab.emissions}%</strong></div>
+        <div className="metric">Emission share <strong>{emission !== undefined && emission !== null ? `${emission.toFixed(2)}%` : "—"}</strong></div>
+        {liveLab?.emissionsPerDayTao != null && (
+          <div className="metric">Emission / day <strong>{liveLab.emissionsPerDayTao.toFixed(1)} TAO</strong></div>
+        )}
       </> : <>
-        <div className="metric">Demo network <strong style={{ color }}>Operational</strong></div>
-        <div className="metric">Active subnets <strong>{labs.length} of {labs.length}</strong></div>
-        <div className="metric">Validators <strong>64</strong></div>
+        <div className="metric">Network <strong style={{ color }}>{live?.block ? "Live" : "Operational"}</strong></div>
+        <div className="metric">Campus subnets <strong>{labs.length} mapped</strong></div>
+        <div className="metric">Latest block <strong>{live?.block !== null && live?.block !== undefined ? formatCount(live.block) : "—"}</strong></div>
+        <div className="metric">Campus emission <strong>{
+          live ? `${live.labs.reduce((sum, row) => sum + (row.emissionPercent ?? 0), 0).toFixed(2)}%` : "—"
+        }</strong></div>
+        <div className="metric">Campus TAO / day <strong>{
+          live ? live.labs.reduce((sum, row) => sum + (row.emissionsPerDayTao ?? 0), 0).toFixed(1) : "—"
+        }</strong></div>
       </>}
     </aside>
   );
@@ -49,6 +71,7 @@ export function BittensorView() {
   const [hover, setHover] = useState<number | null>(null);
   const [pinned, pin] = useState<number | null>(null);
   const active = pinned ?? hover;
+  const feed = useBittensorLive(true);
   const drag = useRef<Point | null>(null);
 
   useLayoutEffect(() => {
@@ -159,15 +182,24 @@ export function BittensorView() {
             </button>
           );
         })}
-        {active !== null && <Inspector index={active} style={inspectorPosition(active)}
+        {active !== null && <Inspector index={active} style={inspectorPosition(active)} live={feed.data}
           close={pinned !== null ? dismiss : undefined} />}
       </>}
 
       <section className="map-title">
         <div className="eyebrow">Bittensor <span>/</span> TAO</div>
         <h1>Research Campus</h1>
-        <p>{labs.length} subnets <span>·</span> 64 validators</p>
+        <p>{labs.length} subnets <span>·</span> {feed.data?.block ? `block ${formatCount(feed.data.block)}` : "64 validators"}</p>
       </section>
+      <aside className="map-rail" aria-label="Bittensor live status and donation">
+        <FeedStatus
+          mode={feed.mode}
+          source={feed.data?.sourceLabel ?? "tao.com public Data API"}
+          error={feed.error}
+          detail={feed.data?.block ? `Mapped ${labs.length} campus subnets from live emissions` : "Waiting for subnet emissions"}
+        />
+        <DonationField support={SUPPORT_CONFIG.bittensor} compact />
+      </aside>
       <div className="legend">
         <div className="eyebrow">Subnet performance</div>
         <div className="levels">

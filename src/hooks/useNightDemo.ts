@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchNightDistrictSnapshot, simulateNightSnapshot } from "../midnight/demoData";
+import { fetchLiveNightSnapshot } from "../midnight/api";
 import type { NightDemoSnapshot } from "../midnight/types";
 import type { ConnectionState } from "../data/types";
+import { useDemoMode } from "../config/demoMode";
 
 export interface NightLiveMeta {
   tipHeight: number | null;
@@ -15,10 +17,12 @@ export interface NightLiveMeta {
  * never start timers or fetches.
  */
 export function useNightDemo(active: boolean) {
+  const { demo } = useDemoMode();
   const [snapshot, setSnapshot] = useState<NightDemoSnapshot>(() => simulateNightSnapshot());
   const [connection, setConnection] = useState<ConnectionState>("connecting");
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
   const request = useRef<AbortController | null>(null);
 
   const refresh = useCallback(() => {
@@ -27,38 +31,50 @@ export function useNightDemo(active: boolean) {
     const controller = new AbortController();
     request.current = controller;
     setRefreshing(true);
-    void fetchNightDistrictSnapshot(controller.signal)
+    const load = demo ? fetchNightDistrictSnapshot(controller.signal) : fetchLiveNightSnapshot(controller.signal);
+    void load
       .then((next) => {
         if (controller.signal.aborted) return;
-        setSnapshot(next);
+        setSnapshot(demo ? { ...next, sourceLabel: "Demo sim (forced Demo mode)" } : next);
+        setLive(!demo);
         setConnection("rest");
         setError(null);
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const fallback = simulateNightSnapshot(Date.now());
+        setSnapshot({
+          ...fallback,
+          sourceLabel: "Demo sim (Midnight live indexer unavailable)",
+        });
+        setLive(false);
         setConnection("error");
-        setError(err instanceof Error ? err.message : "Failed to refresh Night demo data");
+        setError(err instanceof Error ? err.message : "Failed to refresh Night data");
       })
       .finally(() => {
         if (!controller.signal.aborted) setRefreshing(false);
       });
-  }, [active]);
+  }, [active, demo]);
 
   useEffect(() => {
     if (!active) return;
     refresh();
 
-    // Slow local regen tick so DUST / tip drift without hammering anything.
     const timer = window.setInterval(() => {
-      setSnapshot(simulateNightSnapshot(Date.now()));
-      setConnection("rest");
-    }, 8_000);
+      if (demo || !live) {
+        const next = simulateNightSnapshot(Date.now());
+        setSnapshot(demo ? { ...next, sourceLabel: "Demo sim (forced Demo mode)" } : next);
+        setConnection("rest");
+      } else {
+        refresh();
+      }
+    }, demo || !live ? 8_000 : 20_000);
 
     return () => {
       request.current?.abort();
       window.clearInterval(timer);
     };
-  }, [active, refresh]);
+  }, [active, demo, live, refresh]);
 
   return {
     snapshot,
@@ -66,6 +82,7 @@ export function useNightDemo(active: boolean) {
     refreshing,
     error,
     refresh,
+    live,
     loading: connection === "connecting" && snapshot.buildings.length === 0,
   };
 }

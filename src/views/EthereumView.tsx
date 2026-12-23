@@ -1,9 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { DonationField } from "../components/DonationField";
+import { FeedStatus } from "../components/FeedStatus";
+import { SUPPORT_CONFIG } from "../config/support";
 import { buildings, logoMount } from "../ethereum/architecture";
+import { formatGwei, type EthereumLiveSnapshot } from "../ethereum/api";
 import { crystal } from "../ethereum/crystal";
 import { district, traffic } from "../ethereum/district";
 import { geometry, paving } from "../ethereum/geometry";
 import { activity, copper, green, labs, layout, target, teal, towerScale, type Hub } from "../ethereum/hub";
+import { useEthereumLive } from "../hooks/useEthereumLive";
+import { formatCount, formatHeight } from "../utils/format";
 import { Paint } from "../utils/paint";
 import "../ethereum/hub.css";
 
@@ -73,8 +79,8 @@ function Stage({ hub, paused, tick }: { hub: Hub; paused: boolean; tick: number 
   </>;
 }
 
-function Inspector({ hub, index, tick, close }: {
-  hub: Hub; index: number; tick: number; close?: () => void;
+function Inspector({ hub, index, tick, close, live }: {
+  hub: Hub; index: number; tick: number; close?: () => void; live: EthereumLiveSnapshot | null;
 }) {
   const lab = labs[index];
   const [x, y] = hub.positions[index] ?? [0, 0];
@@ -97,9 +103,18 @@ function Inspector({ hub, index, tick, close }: {
         <div className="metric">Relative score <strong>{score.score}/100</strong></div>
         <div className="meter"><div style={{ width: `${score.score}%`, background: score.color }} /></div>
       </>}
-      <div className="metric">Beacon consensus <strong style={{ color: teal }}>Synced</strong></div>
-      {!lab && <>
-        <div className="metric">Demo slot <strong>{1 + Math.floor(tick / 2) % 32} / 32</strong></div>
+      <div className="metric">Beacon consensus <strong style={{ color: teal }}>{live ? "Synced" : "Awaiting feed"}</strong></div>
+      {live && <>
+        <div className="metric">Latest block <strong>{formatHeight(live.blockNumber)}</strong></div>
+        <div className="metric">Gas price <strong>{formatGwei(live.gasPriceWei)}</strong></div>
+        {!lab && <>
+          <div className="metric">Base fee <strong>{formatGwei(live.baseFeeWei)}</strong></div>
+          <div className="metric">Tip transactions <strong>{formatCount(live.txCount)}</strong></div>
+          {live.slot !== null && <div className="metric">Beacon slot <strong>{formatCount(live.slot)}</strong></div>}
+        </>}
+      </>}
+      {!live && !lab && <>
+        <div className="metric">Slot <strong>—</strong></div>
         <div className="metric">Execution labs <strong>{labs.length} active</strong></div>
       </>}
     </aside>
@@ -115,6 +130,7 @@ export default function EthereumView() {
   const [hover, preview] = useState<number | null>(null);
   const [pinned, pin] = useState<number | null>(null);
   const active = pinned ?? hover;
+  const feed = useEthereumLive(true);
   function dismiss() {
     pin(null);
     preview(null);
@@ -169,14 +185,23 @@ export default function EthereumView() {
             </button>
           );
         })}
-        {active !== null && <Inspector hub={hub} tick={tick} index={active}
+        {active !== null && <Inspector hub={hub} tick={tick} index={active} live={feed.data}
           close={pinned === null ? undefined : dismiss} />}
       </>}
       <section className="map-title">
         <div className="eyebrow">Ethereum <span>/</span> ETH</div>
         <h1>Beacon Hub</h1>
-        <p>{labs.length} execution labs<small><span>·</span> Consensus synced</small></p>
+        <p>{labs.length} execution labs<small><span>·</span> {feed.data ? `Block ${formatHeight(feed.data.blockNumber)}` : "Consensus synced"}</small></p>
       </section>
+      <aside className="map-rail" aria-label="Ethereum live status and donation">
+        <FeedStatus
+          mode={feed.mode}
+          source={feed.data?.sourceLabel ?? "Public Ethereum RPC"}
+          error={feed.error}
+          detail={feed.data ? `${formatGwei(feed.data.gasPriceWei)} · ${formatCount(feed.data.txCount)} txs in tip` : "Waiting for gas price and latest block"}
+        />
+        <DonationField support={SUPPORT_CONFIG.ethereum} compact />
+      </aside>
       <div className="legend">
         <div className="eyebrow">Execution activity</div>
         <div className="levels">

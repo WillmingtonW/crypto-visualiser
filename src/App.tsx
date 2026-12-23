@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { DemoModeToggle } from "./components/DemoModeToggle";
 import { TrbLogo } from "./components/TrbLogo";
 import { beacon, campus, networks, type Network } from "./config/perf";
 import type { LiveMeta } from "./components/Header";
@@ -48,7 +49,7 @@ export function App({ initial = campus }: { initial?: Network }) {
             </button>
           ))}
         </nav>
-        {isMap ? <span className="demo-mode"><i />Demo mode</span> : (
+        {isMap ? <DemoModeToggle /> : (
           <Suspense fallback={null}>
             <HeaderActions active={active} theme={theme} meta={meta}
               onToggleTheme={() => setTheme(current => current === "night" ? "day" : "night")} />
