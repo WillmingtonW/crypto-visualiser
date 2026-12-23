@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
-  isPlaceholderAddress,
   qrPayload,
   type SupportNetworkConfig,
 } from "../config/support";
@@ -33,7 +32,6 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const placeholder = isPlaceholderAddress(support.address);
   const watching = watch.phase !== "idle";
 
   function submit(event: FormEvent) {
@@ -136,11 +134,6 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
                 <button type="button" className="bsc-btn" onClick={copyAddress}>
                   {copied ? "Copied" : "Copy address"}
                 </button>
-                {placeholder ? (
-                  <p className="bsc-support-warn">
-                    Placeholder address. Set the real one in <code>src/config/support.ts</code>.
-                  </p>
-                ) : null}
               </div>
             </div>
           </div>

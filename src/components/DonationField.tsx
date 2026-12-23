@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isPlaceholderAddress, type SupportNetworkConfig } from "../config/support";
+import type { SupportNetworkConfig } from "../config/support";
 
 export function DonationField({
   support,
@@ -9,7 +9,6 @@ export function DonationField({
   compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const placeholder = isPlaceholderAddress(support.address);
 
   function copyAddress() {
     if (!navigator.clipboard) return;
@@ -31,9 +30,6 @@ export function DonationField({
       <button type="button" className="donation-copy" onClick={copyAddress}>
         {copied ? "Copied" : "Copy"}
       </button>
-      {placeholder ? (
-        <p className="donation-warn">Placeholder until a real address is set in src/config/support.ts.</p>
-      ) : null}
     </section>
   );
 }

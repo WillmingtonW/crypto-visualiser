@@ -4,7 +4,7 @@ Crypto Visualiser for **The Real Business (TRB)** starts on Bittensor. Select a 
 
 ## Donation addresses
 
-All five receiving addresses live in `src/config/support.ts`. They stay as `REPLACE` placeholders until you paste real addresses. Each tab shows the matching address with a copy button.
+All five receiving addresses live in `src/config/support.ts`. Each tab shows the matching address with a copy button. The Ethereum tab labels its address Base Mainnet; the Midnight tab labels its address Unshielded.
 
 A **Live mode / Demo mode** toggle sits in the header. Leave it on Live mode to use public feeds. Turn Demo mode on to freeze illustrative numbers.
 
