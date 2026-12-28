@@ -2,6 +2,7 @@ import { DONATION_GLOW } from "../config/donationImpact";
 import { Paint } from "../utils/paint";
 import { green, plaza, teal, tower } from "./architecture";
 import { districtLayout, plotFor, type Plot } from "./district";
+import { dustHalo, dustRing } from "./dustRing";
 import { createSpotlight } from "./spotlight";
 import { streets } from "./streets";
 import { traffic } from "./traffic";
@@ -17,7 +18,6 @@ interface Frame {
   hoveredId: string | null;
   logoImage: CanvasImageSource | null;
   donationId?: string | null;
-  donationProgress?: number;
 }
 
 function bitmap(width: number, height: number, density: number) {
@@ -71,6 +71,44 @@ function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame, weights: Rea
     p.ctx.fillRect(x, y, size, size);
   }
   p.ctx.globalAlpha = 1;
+}
+
+/** Expanding rings around each NIGHT core. Radius and strength follow regenerating DUST. */
+function drawDustRings(
+  p: Paint,
+  plots: Map<string, Plot>,
+  frame: Frame,
+) {
+  const lifeById = new Map<string, { sum: number; n: number }>();
+  for (const particle of frame.dust) {
+    const row = lifeById.get(particle.buildingId) ?? { sum: 0, n: 0 };
+    row.sum += particle.life;
+    row.n += 1;
+    lifeById.set(particle.buildingId, row);
+  }
+  const ctx = p.ctx;
+  ctx.save();
+  ctx.strokeStyle = green;
+  ctx.fillStyle = green;
+  for (const plot of plots.values()) {
+    if (!plot.building.hasNightCore) continue;
+    const lifeRow = lifeById.get(plot.building.id);
+    const dust = lifeRow && lifeRow.n ? lifeRow.sum / lifeRow.n : plot.building.block.dustLevel;
+    const coreY = plot.y + (plot.building.isPlaza ? -67 : -plot.h - 7);
+    const halo = dustHalo(dust);
+    ctx.globalAlpha = halo.alpha;
+    ctx.beginPath();
+    ctx.ellipse(plot.x, coreY, halo.radius, halo.radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const phase = ((frame.reducedMotion ? 0.42 : frame.nowMs / 1800) + (plot.building.seed % 97) / 97) % 1;
+    const drawn = dustRing(dust, phase);
+    ctx.globalAlpha = drawn.alpha;
+    ctx.lineWidth = drawn.width;
+    ctx.beginPath();
+    ctx.ellipse(plot.x, coreY, drawn.radius, drawn.radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Cache the streets and each building separately so traffic can pass behind
@@ -158,32 +196,21 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
         });
       }
       while (next < actors.length) actors[next++].draw(p);
+      drawDustRings(p, byId, frame);
       drawDust(p, byId, frame, weights);
       ambientRain();
       const donationId = frame.donationId ?? null;
-      const donationProgress = frame.donationProgress ?? 0;
-      if (donationId && donationProgress > 0 && donationProgress < 1) {
+      if (donationId) {
         const plot = byId.get(donationId);
         if (plot) {
-          const travel = Math.min(1, donationProgress / 0.42);
-          const glow = donationProgress < 0.32 ? 0 : Math.min(1, (donationProgress - 0.32) / 0.18);
-          const fade = donationProgress > 0.82 ? Math.max(0, (1 - donationProgress) / 0.18) : 1;
-          const x = plot.x * travel;
-          const y = plot.y * travel;
           ctx.save();
-          ctx.globalCompositeOperation = "lighter";
-          ctx.globalAlpha = fade;
-          p.line([[0, 0], [x, y]], DONATION_GLOW.midnight, 2.2);
-          p.glow(x, y, 16, `${DONATION_GLOW.midnight}CC`);
-          if (glow > 0) {
-            ctx.globalAlpha = 0.7 * glow * fade;
-            p.glow(plot.x, plot.y - plot.h * 0.35, 42, `${DONATION_GLOW.midnight}DD`);
-            ctx.strokeStyle = DONATION_GLOW.midnight;
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.ellipse(plot.x, plot.y, 28, 12, 0, 0, Math.PI * 2);
-            ctx.stroke();
-          }
+          ctx.strokeStyle = DONATION_GLOW.midnight;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = DONATION_GLOW.midnight;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.ellipse(plot.x, plot.y, 30, 13, 0, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
       }

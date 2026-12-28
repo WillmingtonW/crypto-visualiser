@@ -99,21 +99,26 @@ export class TruckTrafficSim {
     return this.watchedTruck;
   }
 
-  /** Spawn a Bitcoin-orange donation truck that drives through the settlement gate. */
+  /** Park a Bitcoin-orange cab for a real unconfirmed donation. */
   startDonation(): void {
+    if (this.donationTruck) return;
     this.donationTruck = {
       id: -2,
       lane: 0,
-      x: ROAD_WORLD.startX + 0.05,
-      speed: WATCHED_CRUISE_SPEED * 0.7,
+      x: ROAD_WORLD.gateX - WATCHED_HOLD_OFFSET - WATCHED_TRUCK_LENGTH * 0.5,
+      speed: 0,
       maxSpeed: WATCHED_CRUISE_SPEED,
       length: WATCHED_TRUCK_LENGTH,
       feeClass: "express",
-      queued: false,
-      clearing: true,
-      alpha: 0,
+      queued: true,
+      clearing: false,
+      alpha: 1,
       donation: true,
     };
+  }
+
+  clearDonation(): void {
+    this.donationTruck = null;
   }
 
   /**
@@ -152,21 +157,12 @@ export class TruckTrafficSim {
     if (status === "confirmed") this.watchedReleaseRequested = true;
   }
 
-  private stepDonationTruck(dt: number): void {
+  private stepDonationTruck(): void {
     const truck = this.donationTruck;
     if (!truck) return;
-    const targetSpeed = truck.maxSpeed * 1.05;
-    truck.speed += (targetSpeed - truck.speed) * Math.min(1, dt * 3);
-    truck.x += truck.speed * dt;
-    truck.alpha =
-      truck.x < ROAD_WORLD.startX + 0.65
-        ? Math.max(0, Math.min(1, (truck.x - ROAD_WORLD.startX) / 0.65))
-        : Math.min(1, truck.alpha + dt * 2.5);
-    if (truck.x > ROAD_WORLD.gateX + 0.08) {
-      const fadeDist = Math.max(0.01, ROAD_WORLD.endX - (ROAD_WORLD.gateX + 0.08));
-      truck.alpha = Math.max(0, 1 - ((truck.x - (ROAD_WORLD.gateX + 0.08)) / fadeDist) * 1.25);
-    }
-    if (truck.x >= ROAD_WORLD.endX || truck.alpha <= 0.02) this.donationTruck = null;
+    truck.speed = 0;
+    truck.queued = true;
+    truck.alpha = 1;
   }
 
   private stepWatchedTruck(dt: number): void {
@@ -246,7 +242,7 @@ export class TruckTrafficSim {
   ): void {
     const dt = Math.min(0.05, Math.max(0.001, dtSec));
     this.stepWatchedTruck(dt);
-    this.stepDonationTruck(dt);
+    this.stepDonationTruck();
 
     if (settlementPulseSeq > this.lastPulseSeq) {
       this.lastPulseSeq = settlementPulseSeq;

@@ -1,4 +1,5 @@
 import { labs } from "./campus";
+import { rankSubnets, type RankedSubnet } from "./rank";
 import { fetchJson } from "../data/http";
 
 export const TAO_DATA_BASE = "https://api.tao.com/data/v1";
@@ -16,6 +17,7 @@ export interface BittensorLabLive {
 export interface BittensorLiveSnapshot {
   block: number | null;
   subnetCount: number;
+  ranked: RankedSubnet[];
   labs: BittensorLabLive[];
   sourceLabel: string;
 }
@@ -26,14 +28,17 @@ function num(value: unknown): number | null {
   return null;
 }
 
-function scoreFromEmission(percent: number | null, maxPercent: number): number {
-  if (percent === null || maxPercent <= 0) return 50;
-  return Math.max(1, Math.min(100, Math.round((percent / maxPercent) * 100)));
-}
-
 export const BITTENSOR_DEMO_SNAPSHOT: BittensorLiveSnapshot = {
   block: null,
   subnetCount: labs.length,
+  ranked: rankSubnets(labs.map((lab) => ({
+    id: lab.id,
+    name: lab.name,
+    transactionCount: lab.score,
+    volume24hTao: lab.emissions,
+    emissionPercent: lab.emissions,
+    emissionsPerDayTao: null,
+  }))),
   labs: labs.map((lab) => ({
     id: lab.id,
     name: lab.name,
@@ -47,10 +52,9 @@ export const BITTENSOR_DEMO_SNAPSHOT: BittensorLiveSnapshot = {
 };
 
 export async function fetchBittensorSnapshot(signal: AbortSignal): Promise<BittensorLiveSnapshot> {
-  const ids = labs.map((lab) => lab.id).join(",");
   const [subnetRaw, emissionRaw] = await Promise.all([
-    fetchJson(`${TAO_DATA_BASE}/subnets/latest?netuids=${ids}`, { signal }),
-    fetchJson(`${TAO_DATA_BASE}/subnet-emissions/latest?netuids=${ids}`, { signal }),
+    fetchJson(`${TAO_DATA_BASE}/subnets/latest`, { signal }),
+    fetchJson(`${TAO_DATA_BASE}/subnet-emissions/latest`, { signal }),
   ]);
 
   const subnetRows = embeddedRows(subnetRaw, "subnets");
@@ -65,7 +69,7 @@ export async function fetchBittensorSnapshot(signal: AbortSignal): Promise<Bitte
       volume: num(row.volume_24h_tao),
     });
   }
-  const emissions = new Map<number, { percent: number | null; perDay: number | null; block: number | null }>();
+  const emissions = new Map<number, { percent: number | null; perDay: number | null }>();
   let block: number | null = num((emissionRaw as { as_of_block?: unknown }).as_of_block)
     ?? num((subnetRaw as { as_of_block?: unknown }).as_of_block);
   for (const row of emissionRows) {
@@ -74,34 +78,46 @@ export async function fetchBittensorSnapshot(signal: AbortSignal): Promise<Bitte
     emissions.set(id, {
       percent: num(row.emission_percent),
       perDay: num(row.emissions_per_day_tao),
-      block: num(row.block_number),
     });
     if (block === null) block = num(row.block_number);
   }
 
-  const percents = labs.map((lab) => emissions.get(lab.id)?.percent ?? 0);
-  const maxPercent = Math.max(...percents, 0.0001);
-  const liveLabs = labs.map((lab) => {
-    const emission = emissions.get(lab.id);
-    const meta = names.get(lab.id);
-    return {
-      id: lab.id,
-      name: meta?.name ?? lab.name,
-      emissionPercent: emission?.percent ?? null,
-      emissionsPerDayTao: emission?.perDay ?? null,
-      txCount: meta?.txCount ?? null,
-      volume24hTao: meta?.volume ?? null,
-      score: scoreFromEmission(emission?.percent ?? null, maxPercent),
-    };
-  });
+  const ranked = rankSubnets(
+    [...names.keys()].map((id) => {
+      const meta = names.get(id)!;
+      const emission = emissions.get(id);
+      return {
+        id,
+        name: meta.name,
+        transactionCount: meta.txCount,
+        volume24hTao: meta.volume,
+        emissionPercent: emission?.percent ?? null,
+        emissionsPerDayTao: emission?.perDay ?? null,
+      };
+    }),
+  );
 
-  if (liveLabs.every((lab) => lab.emissionPercent === null)) {
-    throw new Error("Bittensor public API returned no campus subnet emissions");
+  if (ranked.length === 0 || ranked.every((row) => row.emissionPercent === null && row.transactionCount === null)) {
+    throw new Error("Bittensor public API returned no subnet activity");
   }
+
+  const maxPercent = Math.max(...ranked.map((row) => row.emissionPercent ?? 0), 0.0001);
+  const liveLabs = ranked.map((row) => ({
+    id: row.id,
+    name: row.name,
+    emissionPercent: row.emissionPercent,
+    emissionsPerDayTao: row.emissionsPerDayTao,
+    txCount: row.transactionCount,
+    volume24hTao: row.volume24hTao,
+    score: row.emissionPercent === null || maxPercent <= 0
+      ? 50
+      : Math.max(1, Math.min(100, Math.round((row.emissionPercent / maxPercent) * 100))),
+  }));
 
   return {
     block,
-    subnetCount: labs.length,
+    subnetCount: ranked.length,
+    ranked,
     labs: liveLabs,
     sourceLabel: "tao.com public Data API",
   };

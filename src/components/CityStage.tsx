@@ -6,7 +6,7 @@ import { settlementCamera } from "../city/settlementCamera";
 import "../styles/bitcoin.css";
 import { renderSettlementCity } from "../city/renderer";
 import { TruckTrafficSim } from "../city/truckSim";
-import { useDonationImpact } from "../config/donationImpact";
+import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import type { ScreenPoint, TowerHitRegion } from "../city/types";
 import type {
   ConfirmedBlock,
@@ -77,6 +77,15 @@ export function CityStage({
     [mempool, fees, projectedBlocks],
   );
 
+  const sighting = useDonationSighting();
+  const { setPlaced } = useDonationPlacement();
+  const donation = sighting?.network === "bitcoin" ? sighting : null;
+  const donatedHeight = donation?.status === "confirmed" && donation.blockHeight !== null
+    && blocks.some((block) => block.height === donation.blockHeight)
+    ? donation.blockHeight
+    : null;
+  const donationCab = donation?.status === "pending";
+
   // Store latest render inputs in a ref so the 60fps loop never restarts on state updates.
   const sceneRef = useRef({
     theme,
@@ -85,6 +94,7 @@ export function CityStage({
     selectedHeight,
     risingBlocks,
     settlementPulseSeq,
+    donatedHeight,
   });
 
   useEffect(() => {
@@ -95,8 +105,9 @@ export function CityStage({
       selectedHeight,
       risingBlocks,
       settlementPulseSeq,
+      donatedHeight,
     };
-  }, [theme, towers, mempoolProfile, selectedHeight, risingBlocks, settlementPulseSeq]);
+  }, [theme, towers, mempoolProfile, selectedHeight, risingBlocks, settlementPulseSeq, donatedHeight]);
 
   const watchedId = watchedTx?.txid ?? null;
   const watchedStatus = watchedTx?.status ?? "pending";
@@ -104,13 +115,15 @@ export function CityStage({
     truckSimRef.current.setWatched(watchedId, watchedStatus);
   }, [watchedId, watchedStatus]);
 
-  const { seq: donationSeq } = useDonationImpact();
-  const seenDonationSeq = useRef(donationSeq);
   useEffect(() => {
-    if (donationSeq === seenDonationSeq.current) return;
-    seenDonationSeq.current = donationSeq;
-    truckSimRef.current.startDonation();
-  }, [donationSeq]);
+    if (donationCab) truckSimRef.current.startDonation();
+    else truckSimRef.current.clearDonation();
+  }, [donationCab]);
+
+  useEffect(() => {
+    if (!donation) return;
+    setPlaced(donationCab || donatedHeight !== null);
+  }, [donation, donationCab, donatedHeight, setPlaced]);
 
   // Observe container dimensions for crisp DPR-scaled Canvas rendering.
   useEffect(() => {
@@ -188,6 +201,7 @@ export function CityStage({
         hoverLifts: lifts,
         risingBlocks: state.risingBlocks,
         gateFlash: truckSimRef.current.gateFlash,
+        donatedHeight: state.donatedHeight,
       });
       ctx.restore();
 

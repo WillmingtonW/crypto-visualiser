@@ -25,4 +25,11 @@ describe("Night demo data seam", () => {
       expect(["public", "shielded"]).toContain(b.block.disclosure);
     }
   });
+
+  it("keeps building geometry fixed when the clock and tip move", () => {
+    const first = simulateNightSnapshot(1_700_000_000_000);
+    const later = simulateNightSnapshot(1_700_000_000_000 + 180_000);
+    expect(later.buildings.map((b) => [b.id, b.heightUnits, b.footprint, b.block.disclosure, b.hasNightCore]))
+      .toEqual(first.buildings.map((b) => [b.id, b.heightUnits, b.footprint, b.block.disclosure, b.hasNightCore]));
+  });
 });

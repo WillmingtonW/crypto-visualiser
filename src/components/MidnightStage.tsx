@@ -9,7 +9,7 @@ import {
   stepWalkers,
 } from "../midnight/lifeSim";
 import { MIDNIGHT_LOGO_SRC, prepareNightLogoForDarkUi } from "../midnight/logo";
-import { donationImpactProgress, useDonationImpactClock } from "../config/donationImpact";
+import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import { createNightDistrict } from "../midnight/renderer";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "../midnight/types";
 import { isUncovered, rainClearedFor, toggleUncover } from "../midnight/uncover";
@@ -51,12 +51,19 @@ export function MidnightStage({
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [hoverSnap, setHoverSnap] = useState<HoverSnapshot | null>(null);
   const hovered = buildings.find(building => building.id === hoverSnap?.id);
-  const impactStartedAt = useDonationImpactClock();
-  const impactStartedAtRef = useRef(impactStartedAt);
-  impactStartedAtRef.current = impactStartedAt;
-  const donationId = buildings.find((building) => !building.isPlaza)?.id ?? buildings[0]?.id ?? null;
+  const sighting = useDonationSighting();
+  const { setPlaced } = useDonationPlacement();
+  const donation = sighting?.network === "midnight" ? sighting : null;
+  const donationId = donation?.blockHeight !== null && donation?.blockHeight !== undefined
+    ? buildings.find((building) => building.block.height === donation.blockHeight)?.id ?? null
+    : null;
   const donationIdRef = useRef(donationId);
   donationIdRef.current = donationId;
+
+  useEffect(() => {
+    if (!donation) return;
+    setPlaced(donationId !== null);
+  }, [donation, donationId, setPlaced]);
 
   // Click/tap disclosure belongs to the card, not to the hover lighting.
   const buildingsRef = useRef(buildings);
@@ -120,14 +127,20 @@ export function MidnightStage({
       if (now - last < 1000 / 30 - 1) return;
       if (reduced.matches && lastReduced && current === buildingsRef.current &&
           lastHover === hoveredIdRef.current && lastLogo === logoImageRef.current &&
-          impactStartedAtRef.current === null) return;
+          donationIdRef.current === null) return;
       const dt = Math.min(100, now - last);
       last = now;
       if (buildingsRef.current !== current) {
-        current = buildingsRef.current;
+        const next = buildingsRef.current;
+        const sameShape = next.length === current.length && next.every((building, index) => {
+          const prev = current[index];
+          return prev && prev.id === building.id && prev.heightUnits === building.heightUnits
+            && prev.hasNightCore === building.hasNightCore && prev.block.disclosure === building.block.disclosure;
+        });
+        current = next;
         scene = snapshot(current);
         hitRegionsRef.current = scene.regions;
-        dust = seedDustField(current);
+        if (!sameShape) dust = seedDustField(current);
       }
       if (!reduced.matches) {
         clock += dt;
@@ -138,15 +151,13 @@ export function MidnightStage({
       lastReduced = reduced.matches;
       lastHover = hoveredIdRef.current;
       lastLogo = logoImageRef.current;
-      const startedAt = impactStartedAtRef.current;
       scene.draw({
         nowMs: clock,
         reducedMotion: reduced.matches,
         dust, walkers, vehicles,
         hoveredId: lastHover,
         logoImage: lastLogo,
-        donationId: startedAt === null ? null : donationIdRef.current,
-        donationProgress: donationImpactProgress(startedAt, performance.now()),
+        donationId: donationIdRef.current,
       });
     };
 

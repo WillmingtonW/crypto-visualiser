@@ -5,8 +5,23 @@ export const teal = "#00C9A7";
 export const green = "#76B900";
 export const copper = "#E07A3A";
 
-// Clockwise, starting just west of north. Scores and emissions are illustrative.
-export const labs = [
+export const SLOT_FORMS = [
+  "training", "observatory", "tower", "storage", "terraces", "dome", "compute", "archive",
+] as const;
+
+export type LabForm = (typeof SLOT_FORMS)[number];
+
+export interface Lab {
+  id: number;
+  name: string;
+  work: string;
+  form: LabForm;
+  score: number;
+  emissions: number;
+}
+
+// Fallback campus when the live subnet list is unavailable. Clockwise, starting just west of north.
+export const labs: Lab[] = [
   { id: 9, name: "Templar", work: "Distributed training", form: "training", score: 81, emissions: 13 },
   { id: 4, name: "Targon", work: "Model inference", form: "observatory", score: 72, emissions: 11 },
   { id: 64, name: "Chutes", work: "Serverless compute", form: "tower", score: 97, emissions: 20 },
@@ -15,9 +30,7 @@ export const labs = [
   { id: 5, name: "OpenKaito", work: "Decentralised search", form: "dome", score: 58, emissions: 7 },
   { id: 12, name: "Compute Horde", work: "GPU compute", form: "compute", score: 91, emissions: 16 },
   { id: 21, name: "Omega", work: "Multimodal data", form: "archive", score: 66, emissions: 9 },
-] as const;
-
-export type Lab = (typeof labs)[number];
+];
 
 export function performanceOf(score: number) {
   if (score >= 90) return { color: green, tier: "High" };
