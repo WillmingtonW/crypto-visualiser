@@ -2,6 +2,7 @@ import { DONATION_GLOW } from "../config/donationImpact";
 import { Paint } from "../utils/paint";
 import { green, plaza, teal, tower } from "./architecture";
 import { districtLayout, plotFor, type Plot } from "./district";
+import { dustHalo, dustRing } from "./dustRing";
 import { createSpotlight } from "./spotlight";
 import { streets } from "./streets";
 import { traffic } from "./traffic";
@@ -77,7 +78,6 @@ function drawDustRings(
   p: Paint,
   plots: Map<string, Plot>,
   frame: Frame,
-  weights: ReadonlyMap<string, number>,
 ) {
   const lifeById = new Map<string, { sum: number; n: number }>();
   for (const particle of frame.dust) {
@@ -88,23 +88,25 @@ function drawDustRings(
   }
   const ctx = p.ctx;
   ctx.save();
-  ctx.lineWidth = 1.8;
   ctx.strokeStyle = green;
+  ctx.fillStyle = green;
   for (const plot of plots.values()) {
     if (!plot.building.hasNightCore) continue;
-    const dust = plot.building.block.dustLevel;
     const lifeRow = lifeById.get(plot.building.id);
-    const life = lifeRow && lifeRow.n ? lifeRow.sum / lifeRow.n : dust;
-    const light = Math.max(0.5, weights.get(plot.building.id) ?? 0);
+    const dust = lifeRow && lifeRow.n ? lifeRow.sum / lifeRow.n : plot.building.block.dustLevel;
     const coreY = plot.y + (plot.building.isPlaza ? -67 : -plot.h - 7);
-    for (let ring = 0; ring < 2; ring++) {
-      const phase = ((frame.reducedMotion ? 0.35 : frame.nowMs / 2600) + ring * 0.5 + (plot.building.seed % 97) / 97) % 1;
-      const radius = 12 + dust * 20 + life * 12 + phase * (16 + life * 38);
-      ctx.globalAlpha = (0.28 + dust * 0.55) * (1 - phase * 0.7) * light;
-      ctx.beginPath();
-      ctx.ellipse(plot.x, coreY, radius, radius * 0.42, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    const halo = dustHalo(dust);
+    ctx.globalAlpha = halo.alpha;
+    ctx.beginPath();
+    ctx.ellipse(plot.x, coreY, halo.radius, halo.radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const phase = ((frame.reducedMotion ? 0.42 : frame.nowMs / 1800) + (plot.building.seed % 97) / 97) % 1;
+    const drawn = dustRing(dust, phase);
+    ctx.globalAlpha = drawn.alpha;
+    ctx.lineWidth = drawn.width;
+    ctx.beginPath();
+    ctx.ellipse(plot.x, coreY, drawn.radius, drawn.radius * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -194,7 +196,7 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
         });
       }
       while (next < actors.length) actors[next++].draw(p);
-      drawDustRings(p, byId, frame, weights);
+      drawDustRings(p, byId, frame);
       drawDust(p, byId, frame, weights);
       ambientRain();
       const donationId = frame.donationId ?? null;
