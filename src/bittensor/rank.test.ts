@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupLabel, groupSubnets, labsForGroup, rankSubnets, type RankableSubnet } from "./rank";
-import { incomingPose, outgoingPose } from "./swap";
+import { constructingPose, incomingPose, outgoingPose } from "./swap";
 
 const row = (partial: Partial<RankableSubnet> & { id: number }): RankableSubnet => ({
   name: `SN${partial.id}`,
@@ -46,14 +46,25 @@ describe("campus swap poses", () => {
     expect(outgoingPose(1).alpha).toBe(0);
   });
 
-  it("slides incoming flatpacks in and constructs them", () => {
+  it("slides incoming flatpacks onto the plots before they construct", () => {
     expect(incomingPose(0.2).alpha).toBe(0);
     expect(incomingPose(0.5).along).toBeGreaterThan(1);
     expect(incomingPose(0.5).rise).toBeLessThan(0.2);
-    const done = incomingPose(1);
-    expect(done.along).toBeCloseTo(1);
-    expect(done.lift).toBeCloseTo(0);
+    const arrived = incomingPose(1);
+    expect(arrived.along).toBeCloseTo(1);
+    expect(arrived.lift).toBeCloseTo(0);
+    expect(arrived.rise).toBeLessThan(0.2);
+    expect(arrived.alpha).toBeCloseTo(1);
+  });
+
+  it("constructs arrived labs in place from a low slab to a finished building", () => {
+    expect(constructingPose(0).along).toBe(1);
+    expect(constructingPose(0).rise).toBeLessThan(0.2);
+    expect(constructingPose(0.45).rise).toBeGreaterThan(constructingPose(0.1).rise);
+    const done = constructingPose(1);
+    expect(done.along).toBe(1);
+    expect(done.lift).toBe(0);
     expect(done.rise).toBeCloseTo(1);
-    expect(done.alpha).toBeCloseTo(1);
+    expect(done.alpha).toBe(1);
   });
 });

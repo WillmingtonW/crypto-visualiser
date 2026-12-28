@@ -1,5 +1,5 @@
-import { between, type Campus, copper, labs, type Lab, type Point, teal } from "./campus";
-import { dark, glass, Paint, roof, steel } from "../utils/paint";
+import { between, buildingScale, type Campus, copper, labs, type Lab, type Point, performanceOf, teal } from "./campus";
+import { dark, footprint, glass, Paint, roof, steel } from "../utils/paint";
 import { drawHub, drawLab } from "./architecture";
 import type { LabPose } from "./swap";
 
@@ -215,10 +215,51 @@ export function drawCampusLabs(
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(point[0] * along, point[1] * along - lift);
-    ctx.scale(1, Math.max(0.08, rise));
-    drawLab(p, lab);
+    drawLabConstruction(ctx, p, lab, rise);
     ctx.restore();
   }
+}
+
+/** Reveal the lab from the plot upward, with a work-front and scaffold while it builds. */
+function drawLabConstruction(
+  ctx: CanvasRenderingContext2D,
+  p: Paint,
+  lab: Lab,
+  rise: number,
+) {
+  if (rise >= 0.995) {
+    drawLab(p, lab);
+    return;
+  }
+  const { color } = performanceOf(lab.score);
+  const scale = buildingScale(lab.score);
+  const height = 132 * scale;
+  const built = Math.max(11 * scale, rise * height);
+
+  p.at(0, 0, () => {
+    p.polygon(footprint(99, 48, 4), "#040A0F96");
+    p.block(93, 44, 2, 8, steel, dark, "#58747D");
+  }, scale);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-120 * scale, -built, 240 * scale, built + 52 * scale);
+  ctx.clip();
+  drawLab(p, lab);
+  ctx.restore();
+
+  const mast = built + 6 * scale;
+  for (const side of [-1, 1]) {
+    const x = side * 56 * scale;
+    p.line([[x, 8 * scale], [x, -mast]], "#8AA4AC", 1.15);
+    p.line([[x, -mast], [side * 16 * scale, -mast]], "#8AA4AC", 1);
+    for (let y = 4 * scale; y > -built; y -= 14 * scale) {
+      p.line([[x, y], [side * 42 * scale, y]], "#6D868E88", 0.8);
+    }
+  }
+  const front = -built;
+  p.line([[-74 * scale, front], [74 * scale, front]], color, 1.7);
+  p.glow(0, front, 34 * scale, color + "66", 0.32);
 }
 
 export function drawCampus(

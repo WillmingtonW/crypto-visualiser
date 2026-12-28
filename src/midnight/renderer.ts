@@ -2,7 +2,7 @@ import { DONATION_GLOW } from "../config/donationImpact";
 import { Paint } from "../utils/paint";
 import { green, plaza, teal, tower } from "./architecture";
 import { districtLayout, plotFor, type Plot } from "./district";
-import { dustHalo, dustRing } from "./dustRing";
+import { dustBar } from "./dustBar";
 import { createSpotlight } from "./spotlight";
 import { streets } from "./streets";
 import { traffic } from "./traffic";
@@ -73,8 +73,8 @@ function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame, weights: Rea
   p.ctx.globalAlpha = 1;
 }
 
-/** Expanding rings around each NIGHT core. Radius and strength follow regenerating DUST. */
-function drawDustRings(
+/** Small Dust-green bars beside each NIGHT core. Fill follows regenerating DUST. */
+function drawDustBars(
   p: Paint,
   plots: Map<string, Plot>,
   frame: Frame,
@@ -88,25 +88,22 @@ function drawDustRings(
   }
   const ctx = p.ctx;
   ctx.save();
-  ctx.strokeStyle = green;
-  ctx.fillStyle = green;
   for (const plot of plots.values()) {
     if (!plot.building.hasNightCore) continue;
     const lifeRow = lifeById.get(plot.building.id);
     const dust = lifeRow && lifeRow.n ? lifeRow.sum / lifeRow.n : plot.building.block.dustLevel;
     const coreY = plot.y + (plot.building.isPlaza ? -67 : -plot.h - 7);
-    const halo = dustHalo(dust);
-    ctx.globalAlpha = halo.alpha;
-    ctx.beginPath();
-    ctx.ellipse(plot.x, coreY, halo.radius, halo.radius * 0.62, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const phase = ((frame.reducedMotion ? 0.42 : frame.nowMs / 1800) + (plot.building.seed % 97) / 97) % 1;
-    const drawn = dustRing(dust, phase);
-    ctx.globalAlpha = drawn.alpha;
-    ctx.lineWidth = drawn.width;
-    ctx.beginPath();
-    ctx.ellipse(plot.x, coreY, drawn.radius, drawn.radius * 0.62, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    const bar = dustBar(dust);
+    const x = plot.x - bar.width / 2;
+    const y = coreY + 7.5;
+    ctx.globalAlpha = bar.alpha * 0.55;
+    ctx.fillStyle = "#071016";
+    ctx.fillRect(x - 0.7, y - 0.7, bar.width + 1.4, bar.height + 1.4);
+    ctx.globalAlpha = bar.alpha * 0.28;
+    ctx.fillStyle = green;
+    ctx.fillRect(x, y, bar.width, bar.height);
+    ctx.globalAlpha = bar.alpha;
+    ctx.fillRect(x, y, Math.max(1.2, bar.width * bar.fill), bar.height);
   }
   ctx.restore();
 }
@@ -196,7 +193,7 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
         });
       }
       while (next < actors.length) actors[next++].draw(p);
-      drawDustRings(p, byId, frame);
+      drawDustBars(p, byId, frame);
       drawDust(p, byId, frame, weights);
       ambientRain();
       const donationId = frame.donationId ?? null;
