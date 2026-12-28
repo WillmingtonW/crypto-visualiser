@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { SceneBackdrop, SceneForeground } from "./backdrop/SceneBackdrop";
 import { createComet, stepComet, type CometState } from "../cardano/cometSim";
-import { DONATION_IMPACT_MS, useDonationImpact } from "../config/donationImpact";
+import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import { mapBlocksToRing, RING_SLOTS, RING_START_ANGLE, slotAngle } from "../cardano/ringMapping";
 import { createRingCamera, renderOuroborosCity, type RingHitRegion } from "../cardano/ringRenderer";
 import { epochProgress, estimateEpochSlot } from "../cardano/slots";
@@ -58,8 +58,6 @@ export function CardanoCityStage({
   const rotationRef = useRef(0);
   const speedRef = useRef(ROTATION_SPEED);
   const cometRef = useRef<CometState | null>(null);
-  const donationCometRef = useRef<CometState | null>(null);
-  const donationHeightRef = useRef<number | null>(null);
   const watchCardRef = useRef<HTMLDivElement | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 960, height: 540 });
@@ -73,6 +71,14 @@ export function CardanoCityStage({
     return h !== null && buildings.some((b) => b.block.height === h) ? h : null;
   }, [watchedTx?.blockHeight, buildings]);
 
+  const sighting = useDonationSighting();
+  const { setPlaced } = useDonationPlacement();
+  const donation = sighting?.network === "cardano" ? sighting : null;
+  const donatedHeight = donation?.blockHeight !== null && donation?.blockHeight !== undefined
+    && buildings.some((building) => building.block.height === donation.blockHeight)
+    ? donation.blockHeight
+    : null;
+
   const sceneRef = useRef({
     theme,
     buildings,
@@ -82,6 +88,7 @@ export function CardanoCityStage({
     watchedHeight,
     watchedConfirmed: watchedTx?.status === "confirmed",
     hasWatched: watchedTx !== null,
+    donatedHeight,
   });
 
   useEffect(() => {
@@ -94,27 +101,19 @@ export function CardanoCityStage({
       watchedHeight,
       watchedConfirmed: watchedTx?.status === "confirmed",
       hasWatched: watchedTx !== null,
+      donatedHeight,
     };
-  }, [theme, buildings, selectedHeight, risingBlocks, tip, watchedHeight, watchedTx]);
+  }, [theme, buildings, selectedHeight, risingBlocks, tip, watchedHeight, watchedTx, donatedHeight]);
 
   const watchedId = watchedTx?.txid ?? null;
   useEffect(() => {
     cometRef.current = watchedId ? createComet(RING_START_ANGLE) : null;
   }, [watchedId]);
 
-  const { seq: donationSeq } = useDonationImpact();
-  const seenDonationSeq = useRef(donationSeq);
   useEffect(() => {
-    if (donationSeq === seenDonationSeq.current) return;
-    seenDonationSeq.current = donationSeq;
-    donationCometRef.current = createComet(RING_START_ANGLE);
-    donationHeightRef.current = tipHeight;
-    const timer = window.setTimeout(() => {
-      donationCometRef.current = null;
-      donationHeightRef.current = null;
-    }, DONATION_IMPACT_MS);
-    return () => window.clearTimeout(timer);
-  }, [donationSeq]);
+    if (!donation) return;
+    setPlaced(donatedHeight !== null);
+  }, [donation, donatedHeight, setPlaced]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -191,22 +190,6 @@ export function CardanoCityStage({
         });
       }
 
-      if (donationCometRef.current) {
-        const donationBuilding =
-          donationHeightRef.current !== null
-            ? state.buildings.find((b) => b.block.height === donationHeightRef.current)
-            : state.buildings.find((b) => b.isTip) ?? state.buildings[0];
-        if (donationBuilding) donationHeightRef.current = donationBuilding.block.height;
-        donationCometRef.current = stepComet(
-          { ...donationCometRef.current, orbitTime: 12 },
-          dt,
-          {
-            angle: donationBuilding ? slotAngle(donationBuilding.slot, rotationRef.current) : null,
-            confirmed: true,
-          },
-        );
-      }
-
       const progress = state.tip ? epochProgress(estimateEpochSlot(state.tip, Date.now())) : 0;
 
       ctx.save();
@@ -228,8 +211,8 @@ export function CardanoCityStage({
         risingBlocks: state.risingBlocks,
         comet: state.hasWatched ? cometRef.current : null,
         watchedHeight: state.watchedHeight,
-        donationComet: donationCometRef.current,
-        donationHeight: donationHeightRef.current,
+        donationComet: null,
+        donationHeight: state.donatedHeight,
       });
       ctx.restore();
       regionsRef.current = regions;

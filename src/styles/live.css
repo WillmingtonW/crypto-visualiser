@@ -60,6 +60,28 @@ button.demo-mode { cursor: pointer; }
 }
 .donation-copy:hover, .donation-impact:hover { background: #223138; color: white; }
 .donation-impact { font-size: 11px; line-height: 1.3; text-align: left; }
+.donation-pending { margin: 0; color: #d5e4ea; font-size: 11px; line-height: 1.35; }
+
+.subnet-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  pointer-events: auto;
+}
+.subnet-group select {
+  max-width: min(240px, 70vw);
+  border: 1px solid #9ebbc440;
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: #152026;
+  color: #e7f3f1;
+  font: 500 12px var(--font-sans, inherit);
+}
+.target.donated .outline {
+  border: 2px solid var(--light);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--light) 55%, transparent);
+}
 
 .map-rail {
   position: absolute;

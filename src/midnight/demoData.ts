@@ -42,7 +42,8 @@ function hashSeed(col: number, row: number): number {
 }
 
 function makeBlock(col: number, row: number, tipHeight: number, nowMs: number): NightBlockSnapshot {
-  const rand = mulberry32(hashSeed(col, row) ^ tipHeight);
+  // Geometry and disclosure stay tied to the plot, not the advancing tip.
+  const rand = mulberry32(hashSeed(col, row));
   const recency = row * DISTRICT_COLS + col;
   const height = tipHeight - (DISTRICT_COLS * DISTRICT_ROWS - 1 - recency);
   const isPublic = rand() > 0.42;

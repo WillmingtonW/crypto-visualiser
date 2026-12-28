@@ -79,6 +79,7 @@ main > p { color: var(--text-secondary); }
 .campus { overflow: hidden; user-select: none; }
 .map, .target { touch-action: none; }
 .campus canvas, .vignette, .map-title, .legend { pointer-events: none; }
+.map-title .subnet-group { pointer-events: auto; }
 .vignette {
   background:
     radial-gradient(ellipse 42% 42% at top left, #0a0f12 2%, transparent 93%),

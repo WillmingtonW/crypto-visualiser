@@ -4,15 +4,15 @@ Crypto Visualiser for **The Real Business (TRB)** starts on Bittensor. Select a 
 
 ## Donation addresses
 
-All five receiving addresses live in `src/config/support.ts`. Each tab shows the matching address with a copy button. The Ethereum tab labels its address Base Mainnet; the Midnight tab labels its address Unshielded.
+All five receiving addresses live in `src/config/support.ts`. Each tab keeps a donation card. The control labelled **See your donation impact the network** only reveals that tab’s address and a copy button. Copying does not animate the scene. A highlight appears only after a real incoming payment to the configured address is seen on-chain; if that transaction is not visible in the scene yet, the card says “Your transaction will appear as soon as the network begins to process it.” The Ethereum tab labels its address Base Mainnet; the Midnight tab labels its address Unshielded.
 
 A **Live mode / Demo mode** toggle sits in the header. Leave it on Live mode to use public feeds. Turn Demo mode on to freeze illustrative numbers.
 
 ## Bittensor — Research Campus
 
-Eight subnet labs surround the TAO hub. Larger, taller labs with brighter edge lighting indicate higher relative performance: green is high (90–100), teal is steady (65–89), and copper is low (below 65). Hover or focus a lab to inspect its score, rank and emission share. Select it to pin the card, or select the hub for network status. Escape, a second selection or clicking the ground closes the card.
+Eight subnet labs surround the TAO hub. On load the campus shows the eight most popular subnets. A popularity selector lists further groups of eight, highest first. Larger, taller labs with brighter edge lighting indicate higher relative performance: green is high (90–100), teal is steady (65–89), and copper is low (below 65). Hover or focus a lab to inspect its score, rank and emission share. Select it to pin the card, or select the hub for network status. Escape, a second selection or clicking the ground closes the card.
 
-Live subnet names, emission share and activity come from the keyless [tao.com Data API](https://api.tao.com/data/v1/subnets/latest) for the eight campus netuids. Building forms, camera and lighting stay as designed; hover cards show the live numbers.
+Live subnet names, emission share, transaction count and 24h volume come from the keyless [tao.com Data API](https://api.tao.com/data/v1/subnets/latest). Popularity is `0.55 × normalised transactions + 0.20 × normalised 24h volume + 0.25 × normalised emission share`, with root excluded and a lower netuid winning a tie. Choosing another group lifts the current buildings and slides them out along the existing spokes; the next group slides in as flatpacks and constructs on the same plots. The hub and layout stay fixed. Building forms, camera and lighting stay as designed; hover cards show the live numbers.
 
 Use the zoom controls and drag the enlarged map to look around. The pause button stops walking, network pulses and hub motion; reduced-motion users start paused. The campus uses a cached architectural canvas and a separate motion canvas capped near 30 fps. Switching tabs unmounts both and cancels animation.
 
@@ -28,7 +28,7 @@ Logo: [Ethereum logo 2014](https://commons.wikimedia.org/wiki/File:Ethereum_logo
 
 ## Midnight — Night District
 
-Select a building or the central plaza to clear precipitation and inspect its data. The Night mark appears only when its plaza is uncovered. Spotlight and selective disclosure stay local.
+Select a building or the central plaza to clear precipitation and inspect its data. The Night mark appears only when its plaza is uncovered. Spotlight and selective disclosure stay local. Buildings stay fixed as public NIGHT cores. Expanding rings around each core show the regenerating DUST field: a fuller field draws a larger, stronger ring.
 
 When Live mode is on, tip height and recent transaction activity come from the keyless community indexer at `https://api.dust.pub/api/v4/graphql`. Official Midnight mainnet indexer access needs a Blockfrost token, so this tab uses the public CORS-enabled GraphQL endpoint. If that feed fails, the side panel labels a Demo fallback.
 

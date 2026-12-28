@@ -4,7 +4,6 @@ import {
   type SupportNetworkConfig,
 } from "../config/support";
 import type { WatchController } from "../watch/types";
-import { useDonationImpact } from "../config/donationImpact";
 import { QrCode } from "./QrCode";
 
 interface SupportFooterProps {
@@ -18,7 +17,6 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [copied, setCopied] = useState(false);
-  const { trigger } = useDonationImpact();
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement | null>(null);
 
@@ -42,7 +40,6 @@ export function SupportFooter({ support, watch, watchPlaceholder, watchBlurb }: 
   }
 
   function copyAddress() {
-    trigger();
     if (!navigator.clipboard) return;
     void navigator.clipboard.writeText(support.address).then(() => {
       setCopied(true);

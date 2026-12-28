@@ -132,6 +132,7 @@ export interface RenderSceneInput {
   hoverLifts: Map<number, number>;
   risingBlocks: Record<number, number>;
   gateFlash: number;
+  donatedHeight?: number | null;
 }
 
 export function easeOutCubic(t: number): number {
@@ -839,6 +840,7 @@ function drawTower(
   isSelected: boolean,
   hoverLift: number,
   riseProgress: number,
+  isDonated = false,
 ): TowerHitRegion {
   const accent = ACCENT_HEX[tower.accentTier];
   const liftZ = hoverLift * 0.26;
@@ -862,7 +864,7 @@ function drawTower(
   );
 
   // Highlight ground ring for Chain Tip, Selected, or Hovered tower
-  if (tower.isTip || isSelected || isHovered) {
+  if (tower.isTip || isSelected || isHovered || isDonated) {
     const ringHalf = hx + 0.09;
     const ringPts = [
       projectIso(cam, tower.gx - ringHalf, tower.gy - ringHalf, 0.016),
@@ -871,8 +873,8 @@ function drawTower(
       projectIso(cam, tower.gx - ringHalf, tower.gy + ringHalf, 0.016),
     ];
     ctx.save();
-    ctx.strokeStyle = tower.isTip ? "#F7931A" : isSelected ? "#00C9A7" : accent;
-    ctx.lineWidth = isSelected || isHovered ? 2.1 : 1.5;
+    ctx.strokeStyle = isDonated || tower.isTip ? "#F7931A" : isSelected ? "#00C9A7" : accent;
+    ctx.lineWidth = isSelected || isHovered || isDonated ? 2.1 : 1.5;
     if (pal.isNight) {
       ctx.shadowColor = ctx.strokeStyle;
       ctx.shadowBlur = isHovered || isSelected ? 12 : 7;
@@ -1064,6 +1066,7 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
     hoverLifts,
     risingBlocks,
     gateFlash,
+    donatedHeight = null,
   } = input;
 
   const pal = theme === "night" ? NIGHT_PALETTE : DAY_PALETTE;
@@ -1103,6 +1106,7 @@ export function renderSettlementCity(input: RenderSceneInput): TowerHitRegion[] 
       isSelected,
       lift,
       riseProgress,
+      donatedHeight === tower.block.height,
     );
     hitRegions.push(region);
   }

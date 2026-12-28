@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import type { Campus } from "../bittensor/campus";
-import { drawCampus } from "../bittensor/grounds";
+import type { Campus, Lab } from "../bittensor/campus";
+import { drawCampus, drawCampusLabs } from "../bittensor/grounds";
 import { drawMotion } from "../bittensor/motion";
-import { DONATION_GLOW, donationImpactProgress } from "../config/donationImpact";
-import { drawDonationPulse } from "../utils/donationPulse";
+import { CAMPUS_SWAP_MS, incomingPose, outgoingPose, swapProgress, type LabPose } from "../bittensor/swap";
+import { DONATION_GLOW } from "../config/donationImpact";
 
 function prepare(canvas: HTMLCanvasElement, camera: Campus, density: number) {
   const { width, height, scale, origin } = camera;
@@ -16,52 +16,93 @@ function prepare(canvas: HTMLCanvasElement, camera: Campus, density: number) {
   return ctx;
 }
 
+export interface CampusSwap {
+  from: readonly Lab[];
+  to: readonly Lab[];
+  startedAt: number;
+}
+
 interface Props {
   camera: Campus;
   paused: boolean;
-  impactStartedAt?: number | null;
+  labs: readonly Lab[];
+  swap?: CampusSwap | null;
+  highlightIndex?: number | null;
+  onSwapEnd?: () => void;
 }
 
-export function CampusStage({ camera, paused, impactStartedAt = null }: Props) {
+function posesFor(swap: CampusSwap, now: number, side: "from" | "to"): LabPose[] {
+  const progress = swapProgress(swap.startedAt, now);
+  const pose = side === "from" ? outgoingPose(progress) : incomingPose(progress);
+  return swap[side].map(() => pose);
+}
+
+export function CampusStage({
+  camera, paused, labs, swap = null, highlightIndex = null, onSwapEnd,
+}: Props) {
   const art = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const clock = useRef(0);
-  const impactStartedAtRef = useRef(impactStartedAt);
-  impactStartedAtRef.current = impactStartedAt;
+  const labsRef = useRef(labs);
+  const swapRef = useRef(swap);
+  const highlightRef = useRef(highlightIndex);
+  const onSwapEndRef = useRef(onSwapEnd);
+  labsRef.current = labs;
+  swapRef.current = swap;
+  highlightRef.current = highlightIndex;
+  onSwapEndRef.current = onSwapEnd;
 
-  // One cached bitmap for all architecture and landscaping. Never repaint it
-  // for an animation frame, hover, selection or camera translation.
+  const labKey = labs.map((lab) => `${lab.id}:${lab.score}:${lab.name}`).join("|");
+
+  // Grounds and hub stay cached. Labs are redrawn only when the settled group changes.
   useEffect(() => {
     const ctx = prepare(art.current!, camera, Math.min(2, Math.max(1.4, devicePixelRatio)));
     const logo = new Image();
-    logo.onload = () => drawCampus(ctx, camera, logo);
-    logo.onerror = () => drawCampus(ctx, camera, null);
+    const paint = () => drawCampus(ctx, camera, logo.complete && logo.naturalWidth ? logo : null, labsRef.current, !swapRef.current);
+    logo.onload = paint;
+    logo.onerror = paint;
     logo.src = "/tao.png";
+    paint();
     return () => { logo.onload = logo.onerror = null; };
-  }, [camera]);
+  }, [camera, labKey, swap]);
 
   useEffect(() => {
     const ctx = prepare(overlay.current!, camera, Math.min(1.5, devicePixelRatio));
+    let ended = false;
     const render = () => {
       ctx.save();
       ctx.resetTransform();
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
+      const active = swapRef.current;
+      if (active) {
+        const now = performance.now();
+        drawCampusLabs(ctx, camera, active.from, posesFor(active, now, "from"));
+        drawCampusLabs(ctx, camera, active.to, posesFor(active, now, "to"));
+        if (!ended && now - active.startedAt >= CAMPUS_SWAP_MS) {
+          ended = true;
+          onSwapEndRef.current?.();
+        }
+      }
       drawMotion(ctx, camera, clock.current);
-      const startedAt = impactStartedAtRef.current;
-      if (startedAt !== null) {
-        const dest = camera.positions[0] ?? [0, 0];
-        drawDonationPulse(
-          ctx,
-          [0, 0],
-          dest,
-          donationImpactProgress(startedAt, performance.now()),
-          DONATION_GLOW.bittensor,
-        );
+      const highlight = highlightRef.current;
+      if (highlight !== null) {
+        const point = highlight < camera.positions.length ? camera.positions[highlight] : [0, 0];
+        if (point) {
+          ctx.save();
+          ctx.strokeStyle = DONATION_GLOW.bittensor;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = DONATION_GLOW.bittensor;
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.ellipse(point[0], point[1] + 8, highlight < camera.positions.length ? 46 : 78, highlight < camera.positions.length ? 20 : 32, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     };
     render();
-    if (paused && impactStartedAt === null) return;
+    if (paused && !swap && highlightIndex === null) return;
     let previous = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -74,7 +115,7 @@ export function CampusStage({ camera, paused, impactStartedAt = null }: Props) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [camera, paused, impactStartedAt]);
+  }, [camera, paused, swap, highlightIndex]);
 
   return (
     <>

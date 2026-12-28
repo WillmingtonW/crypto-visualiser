@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { labs, layout, performanceOf, targetSize, type Lab, type Point, teal } from "../bittensor/campus";
+import { labs as fallbackLabs, layout, performanceOf, targetSize, type Lab, type Point, teal } from "../bittensor/campus";
 import type { BittensorLiveSnapshot } from "../bittensor/api";
-import { CampusStage } from "../components/CampusStage";
+import { groupLabel, groupSubnets, labsForGroup } from "../bittensor/rank";
+import { CampusStage, type CampusSwap } from "../components/CampusStage";
 import { DonationField } from "../components/DonationField";
 import { FeedStatus } from "../components/FeedStatus";
-import { useDonationImpactClock } from "../config/donationImpact";
+import { DONATION_GLOW } from "../config/donationImpact";
+import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import { SUPPORT_CONFIG } from "../config/support";
 import { useBittensorLive } from "../hooks/useBittensorLive";
 import { formatCount } from "../utils/format";
 
-const hub = labs.length;
 const home = { zoom: 1, x: 0, y: 0 };
 const clamp = (n: number, bound: number) => Math.max(-bound, Math.min(bound, n));
 const subnet = (lab: Lab) => `SN${String(lab.id).padStart(2, "0")}`;
@@ -23,16 +24,17 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-function Inspector({ index, style, close, live }: {
+function Inspector({ index, style, close, live, campusLabs, rankedCount }: {
   index: number; style: CSSProperties; close?: () => void; live: BittensorLiveSnapshot | null;
+  campusLabs: readonly Lab[]; rankedCount: number;
 }) {
-  const lab = labs[index];
+  const lab = campusLabs[index];
   const liveLab = lab ? live?.labs.find((row) => row.id === lab.id) : undefined;
   const score = liveLab?.score ?? lab?.score ?? 0;
   const { color, tier } = lab ? performanceOf(score) : { color: teal, tier: null };
   const rank = lab && live
-    ? 1 + live.labs.filter((other) => other.score > score).length
-    : lab && 1 + labs.filter((other) => other.score > lab.score).length;
+    ? 1 + live.ranked.findIndex((row) => row.id === lab.id)
+    : lab && 1 + campusLabs.filter((other) => other.score > lab.score).length;
   const emission = liveLab?.emissionPercent ?? lab?.emissions;
   return (
     <aside className={`inspector${close ? " pinned" : ""}`} style={style} aria-live="polite">
@@ -43,24 +45,31 @@ function Inspector({ index, style, close, live }: {
       {lab ? <>
         <div className="metric">Performance <strong style={{ color }}>{tier} · {score}/100</strong></div>
         <div className="meter"><div style={{ width: `${score}%`, background: color }} /></div>
-        <div className="metric">Campus rank <strong>{rank} of {labs.length}</strong></div>
+        <div className="metric">Popularity rank <strong>{rank} of {live ? rankedCount : campusLabs.length}</strong></div>
         <div className="metric">Emission share <strong>{emission !== undefined && emission !== null ? `${emission.toFixed(2)}%` : "—"}</strong></div>
         {liveLab?.emissionsPerDayTao != null && (
           <div className="metric">Emission / day <strong>{liveLab.emissionsPerDayTao.toFixed(1)} TAO</strong></div>
         )}
+        {liveLab?.txCount != null && (
+          <div className="metric">Transactions <strong>{formatCount(liveLab.txCount)}</strong></div>
+        )}
       </> : <>
         <div className="metric">Network <strong style={{ color }}>{live?.block ? "Live" : "Operational"}</strong></div>
-        <div className="metric">Campus subnets <strong>{labs.length} mapped</strong></div>
+        <div className="metric">Ranked subnets <strong>{live ? rankedCount : campusLabs.length}</strong></div>
         <div className="metric">Latest block <strong>{live?.block !== null && live?.block !== undefined ? formatCount(live.block) : "—"}</strong></div>
-        <div className="metric">Campus emission <strong>{
+        <div className="metric">Listed emission <strong>{
           live ? `${live.labs.reduce((sum, row) => sum + (row.emissionPercent ?? 0), 0).toFixed(2)}%` : "—"
         }</strong></div>
-        <div className="metric">Campus TAO / day <strong>{
+        <div className="metric">Listed TAO / day <strong>{
           live ? live.labs.reduce((sum, row) => sum + (row.emissionsPerDayTao ?? 0), 0).toFixed(1) : "—"
         }</strong></div>
       </>}
     </aside>
   );
+}
+
+function sameIds(a: readonly Lab[], b: readonly Lab[]): boolean {
+  return a.length === b.length && a.every((lab, i) => lab.id === b[i]?.id);
 }
 
 export function BittensorView() {
@@ -71,10 +80,57 @@ export function BittensorView() {
   const [paused, setPaused] = useState(true);
   const [hover, setHover] = useState<number | null>(null);
   const [pinned, pin] = useState<number | null>(null);
-  const active = pinned ?? hover;
+  const [groupIndex, setGroupIndex] = useState(0);
+  const [shown, setShown] = useState<Lab[]>(fallbackLabs);
+  const [swap, setSwap] = useState<CampusSwap | null>(null);
+  const userPicked = useRef(false);
   const feed = useBittensorLive(true);
-  const impactStartedAt = useDonationImpactClock();
+  const sighting = useDonationSighting();
+  const { setPlaced } = useDonationPlacement();
   const drag = useRef<Point | null>(null);
+
+  const ranked = feed.data?.ranked ?? [];
+  const groups = useMemo(() => (ranked.length ? groupSubnets(ranked) : [fallbackLabs]), [ranked]);
+  const safeGroup = Math.min(groupIndex, Math.max(0, groups.length - 1));
+  const targetLabs = useMemo(() => {
+    if (!ranked.length) return fallbackLabs;
+    return labsForGroup(ranked, safeGroup);
+  }, [ranked, safeGroup]);
+
+  useEffect(() => {
+    if (!targetLabs.length) return;
+    if (sameIds(shown, targetLabs)) {
+      if (!swap && shown.some((lab, i) => lab.score !== targetLabs[i]?.score || lab.name !== targetLabs[i]?.name)) {
+        setShown(targetLabs);
+      }
+      return;
+    }
+    if (swap && sameIds(swap.to, targetLabs)) return;
+    if (!userPicked.current || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSwap(null);
+      setShown(targetLabs);
+      return;
+    }
+    setSwap({ from: shown, to: targetLabs, startedAt: performance.now() });
+  }, [targetLabs, shown, swap]);
+
+  // Keep labels on the buildings that are currently settled or leaving.
+  const campusLabs = shown;
+  const hub = campusLabs.length;
+  const active = pinned ?? hover;
+
+  const donation = sighting?.network === "bittensor" ? sighting : null;
+  const donationIndex = donation?.status === "confirmed"
+    ? donation.netuid === null
+      ? hub
+      : campusLabs.findIndex((lab) => lab.id === donation.netuid)
+    : -1;
+  const donationVisible = donationIndex >= 0;
+
+  useEffect(() => {
+    if (!donation) return;
+    setPlaced(donationVisible);
+  }, [donation, donationVisible, setPlaced]);
 
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([{ contentRect }]) => {
@@ -108,6 +164,14 @@ export function BittensorView() {
     dismiss();
   }
 
+  function chooseGroup(next: number) {
+    if (next === safeGroup) return;
+    userPicked.current = true;
+    pin(null);
+    setHover(null);
+    setGroupIndex(next);
+  }
+
   const scale = camera.scale * view.zoom;
   function project([x, y]: Point): Point {
     return [
@@ -125,6 +189,7 @@ export function BittensorView() {
       top: Math.max(12, Math.min(height - 249, top)),
     };
   }
+
   return (
     <div ref={area} className="campus"
       onPointerDown={(e) => {
@@ -135,7 +200,6 @@ export function BittensorView() {
         if (!drag.current || !e.isPrimary || !e.buttons) return;
         const x = e.clientX - drag.current[0];
         const y = e.clientY - drag.current[1];
-        // Capture only after moving, so a tap on a zoomed lab still selects it.
         if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
           if (Math.hypot(x - view.x, y - view.y) < 5) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -154,18 +218,30 @@ export function BittensorView() {
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
           cursor: view.zoom > 1 ? "grab" : "default",
         }} onPointerDown={dismiss}>
-          <CampusStage camera={camera} paused={paused} impactStartedAt={impactStartedAt} />
+          <CampusStage
+            camera={camera}
+            paused={paused}
+            labs={shown}
+            swap={swap}
+            highlightIndex={donationVisible ? donationIndex : null}
+            onSwapEnd={() => {
+              setShown(swap?.to ? [...swap.to] : targetLabs);
+              setSwap(null);
+            }}
+          />
         </div>
         <div className="vignette" />
         {[...camera.positions, [0, 0] as Point].map((point, index) => {
-          const lab = labs[index];
+          const lab = campusLabs[index];
           const [x, y] = project(point);
           const size = targetSize(scale, lab);
           const color = lab ? performanceOf(lab.score).color : teal;
+          const donated = donationVisible && donationIndex === index;
           return (
-            <button key={index} className={`target${active === index ? " highlighted" : ""}`}
+            <button key={lab ? lab.id : "hub"} className={`target${active === index ? " highlighted" : ""}${donated ? " donated" : ""}`}
               style={{
-                left: x, top: y - size.top, width: size.width, height: size.height, "--light": color,
+                left: x, top: y - size.top, width: size.width, height: size.height,
+                "--light": donated ? DONATION_GLOW.bittensor : color,
               } as CSSProperties}
               aria-label={lab ? `${subnet(lab)} · ${lab.name}` : "TAO Hub"}
               aria-pressed={pinned === index}
@@ -185,20 +261,38 @@ export function BittensorView() {
           );
         })}
         {active !== null && <Inspector index={active} style={inspectorPosition(active)} live={feed.data}
+          campusLabs={campusLabs} rankedCount={ranked.length || campusLabs.length}
           close={pinned !== null ? dismiss : undefined} />}
       </>}
 
       <section className="map-title">
         <div className="eyebrow">Bittensor <span>/</span> TAO</div>
         <h1>Research Campus</h1>
-        <p>{labs.length} subnets <span>·</span> {feed.data?.block ? `block ${formatCount(feed.data.block)}` : "64 validators"}</p>
+        <p>{campusLabs.length} subnets <span>·</span> {feed.data?.block ? `block ${formatCount(feed.data.block)}` : "64 validators"}</p>
+        <label className="subnet-group">
+          <span className="eyebrow">Popularity</span>
+          <select
+            aria-label="Subnet group"
+            data-testid="subnet-group"
+            value={safeGroup}
+            onChange={(event) => chooseGroup(Number(event.target.value))}
+          >
+            {groups.map((rows, index) => (
+              <option key={index} value={index}>
+                {groupLabel(index, rows.length, "name" in (rows[0] ?? {}) ? (rows[0] as { name: string }).name : undefined)}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
       <aside className="map-rail" aria-label="Bittensor live status and donation">
         <FeedStatus
           mode={feed.mode}
           source={feed.data?.sourceLabel ?? "tao.com public Data API"}
           error={feed.error}
-          detail={feed.data?.block ? `Mapped ${labs.length} campus subnets from live emissions` : "Waiting for subnet emissions"}
+          detail={feed.data?.block
+            ? `Showing ${groupLabel(safeGroup, campusLabs.length)} of ${feed.data.subnetCount} ranked subnets`
+            : "Waiting for subnet activity"}
         />
         <DonationField support={SUPPORT_CONFIG.bittensor} compact />
       </aside>

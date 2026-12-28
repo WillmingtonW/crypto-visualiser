@@ -8,9 +8,9 @@ import { crystal } from "../ethereum/crystal";
 import { district, traffic } from "../ethereum/district";
 import { geometry, paving } from "../ethereum/geometry";
 import { activity, copper, green, labs, layout, target, teal, towerScale, type Hub } from "../ethereum/hub";
-import { DONATION_GLOW, donationImpactProgress, useDonationImpactClock } from "../config/donationImpact";
+import { DONATION_GLOW } from "../config/donationImpact";
+import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import { useEthereumLive } from "../hooks/useEthereumLive";
-import { drawDonationPulse } from "../utils/donationPulse";
 import { formatCount, formatHeight } from "../utils/format";
 import { Paint } from "../utils/paint";
 import "../ethereum/hub.css";
@@ -25,17 +25,14 @@ function layer(canvas: HTMLCanvasElement, hub: Hub, density: number) {
   return new Paint(ctx);
 }
 
-function Stage({ hub, paused, tick, impactStartedAt }: {
-  hub: Hub; paused: boolean; tick: number; impactStartedAt: number | null;
+function Stage({ hub, paused, tick }: {
+  hub: Hub; paused: boolean; tick: number;
 }) {
   const ground = useRef<HTMLCanvasElement>(null);
   const street = useRef<HTMLCanvasElement>(null);
   const skyline = useRef<HTMLCanvasElement>(null);
-  const impact = useRef<HTMLCanvasElement>(null);
   const logo = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
-  const impactStartedAtRef = useRef(impactStartedAt);
-  impactStartedAtRef.current = impactStartedAt;
   const inlays = useMemo(() => paving(hub), [hub]);
 
   // The static district and occasional score updates are outside the traffic loop.
@@ -49,7 +46,6 @@ function Stage({ hub, paused, tick, impactStartedAt }: {
   }, [hub, tick]);
   useEffect(() => {
     const p = layer(street.current!, hub, Math.min(1.5, Math.max(1.25, devicePixelRatio)));
-    const impactPaint = layer(impact.current!, hub, Math.min(1.5, Math.max(1.25, devicePixelRatio)));
     const sculpture = new Paint(logo.current!.getContext("2d")!);
     const render = () => {
       p.ctx.save();
@@ -60,24 +56,9 @@ function Stage({ hub, paused, tick, impactStartedAt }: {
       geometry(p, hub, elapsed.current);
       traffic(p, hub, elapsed.current);
       crystal(sculpture, elapsed.current);
-      impactPaint.ctx.save();
-      impactPaint.ctx.resetTransform();
-      impactPaint.ctx.clearRect(0, 0, impactPaint.ctx.canvas.width, impactPaint.ctx.canvas.height);
-      impactPaint.ctx.restore();
-      const startedAt = impactStartedAtRef.current;
-      if (startedAt !== null) {
-        const dest = hub.positions[0] ?? [0, 0];
-        drawDonationPulse(
-          impactPaint.ctx,
-          [0, 0],
-          dest,
-          donationImpactProgress(startedAt, performance.now()),
-          DONATION_GLOW.ethereum,
-        );
-      }
     };
     render();
-    if (paused && impactStartedAt === null) return;
+    if (paused) return;
     let last = performance.now();
     let frame: number;
     const animate = (now: number) => {
@@ -90,13 +71,12 @@ function Stage({ hub, paused, tick, impactStartedAt }: {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [hub, paused, inlays, impactStartedAt]);
+  }, [hub, paused, inlays]);
 
   return <>
     <canvas ref={ground} aria-hidden="true" />
     <canvas ref={street} aria-hidden="true" />
     <canvas ref={skyline} aria-hidden="true" />
-    <canvas ref={impact} aria-hidden="true" />
     {/* The mark sits in front of the pedestal surface, not behind the skyline. */}
     <canvas ref={logo} aria-hidden="true" width={256} height={417}
       style={{ ...logoMount(hub), width: "auto", transform: "translateX(-50%)" }} />
@@ -155,7 +135,15 @@ export default function EthereumView() {
   const [pinned, pin] = useState<number | null>(null);
   const active = pinned ?? hover;
   const feed = useEthereumLive(true);
-  const impactStartedAt = useDonationImpactClock();
+  const sighting = useDonationSighting();
+  const { setPlaced } = useDonationPlacement();
+  const donation = sighting?.network === "ethereum" && sighting.status === "confirmed" ? sighting : null;
+  const donationLab = donation ? 5 : null;
+
+  useEffect(() => {
+    if (!sighting || sighting.network !== "ethereum") return;
+    setPlaced(donationLab !== null);
+  }, [sighting, donationLab, setPlaced]);
   function dismiss() {
     pin(null);
     preview(null);
@@ -187,16 +175,17 @@ export default function EthereumView() {
       if (e.target === e.currentTarget) dismiss();
     }}>
       {width > 0 && height > 0 && <>
-        <Stage hub={hub} paused={paused} tick={tick} impactStartedAt={impactStartedAt} />
+        <Stage hub={hub} paused={paused} tick={tick} />
         <div className="vignette" />
         {[...hub.positions, [0, 0]].map(([x, y], i) => {
           const lab = labs[i];
           const size = target(hub.scale, !!lab);
           const color = lab ? activity(i, tick).color : teal;
+          const donated = donationLab === i;
           return (
-            <button key={i} className={`target${active === i ? " highlighted" : ""}`} style={{
+            <button key={i} className={`target${active === i ? " highlighted" : ""}${donated ? " donated" : ""}`} style={{
               left: hub.origin[0] + x * hub.scale, top: hub.origin[1] + y * hub.scale - size.top,
-              width: size.width, height: size.height, "--light": color,
+              width: size.width, height: size.height, "--light": donated ? DONATION_GLOW.ethereum : color,
             } as CSSProperties}
               aria-label={lab ? `${lab.name} lab` : "Beacon Hub consensus status"}
               aria-pressed={pinned === i}

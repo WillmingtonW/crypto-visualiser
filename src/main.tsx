@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { DemoModeProvider } from "./config/demoMode";
-import { DonationImpactProvider } from "./config/donationImpact";
+import { IncomingDonationProvider } from "./config/incomingDonation";
 import "./styles/tokens.css";
 import "./styles/campus.css";
 import "./styles/live.css";
@@ -15,9 +15,9 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <DemoModeProvider>
-      <DonationImpactProvider>
+      <IncomingDonationProvider>
         <App />
-      </DonationImpactProvider>
+      </IncomingDonationProvider>
     </DemoModeProvider>
   </StrictMode>,
 );

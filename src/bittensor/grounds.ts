@@ -1,6 +1,7 @@
-import { between, type Campus, copper, labs, type Point, teal } from "./campus";
+import { between, type Campus, copper, labs, type Lab, type Point, teal } from "./campus";
 import { dark, glass, Paint, roof, steel } from "../utils/paint";
 import { drawHub, drawLab } from "./architecture";
+import type { LabPose } from "./swap";
 
 const center: Point = [0, 0];
 
@@ -190,13 +191,47 @@ function grounds(p: Paint, { positions, portrait }: Campus) {
   }
 }
 
-export function drawCampus(ctx: CanvasRenderingContext2D, campus: Campus, logo: HTMLImageElement | null) {
+export function drawCampusLabs(
+  ctx: CanvasRenderingContext2D,
+  campus: Campus,
+  campusLabs: readonly Lab[],
+  poses?: readonly LabPose[],
+) {
+  const p = new Paint(ctx);
+  const drawn = campus.positions
+    .map((point, index) => ({ point, index, lab: campusLabs[index], pose: poses?.[index] }))
+    .filter((row) => row.lab)
+    .sort((a, b) => {
+      const ay = a.point[1] * (a.pose?.along ?? 1);
+      const by = b.point[1] * (b.pose?.along ?? 1);
+      return ay - by;
+    });
+  for (const { point, lab, pose } of drawn) {
+    const along = pose?.along ?? 1;
+    const lift = pose?.lift ?? 0;
+    const rise = pose?.rise ?? 1;
+    const alpha = pose?.alpha ?? 1;
+    if (alpha <= 0.02 || !lab) continue;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(point[0] * along, point[1] * along - lift);
+    ctx.scale(1, Math.max(0.08, rise));
+    drawLab(p, lab);
+    ctx.restore();
+  }
+}
+
+export function drawCampus(
+  ctx: CanvasRenderingContext2D,
+  campus: Campus,
+  logo: HTMLImageElement | null,
+  campusLabs: readonly Lab[] = labs,
+  includeLabs = true,
+) {
   const p = new Paint(ctx);
   const w = campus.width / campus.scale, h = campus.height / campus.scale;
   district(p, campus, w, h);
   grounds(p, campus);
-  for (const [i, point] of campus.positions.entries()) {
-    p.at(...point, () => drawLab(p, labs[i]));
-  }
+  if (includeLabs) drawCampusLabs(ctx, campus, campusLabs);
   drawHub(p, logo);
 }
