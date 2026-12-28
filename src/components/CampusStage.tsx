@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import type { Campus, Lab } from "../bittensor/campus";
 import { drawCampus, drawCampusLabs } from "../bittensor/grounds";
 import { drawMotion } from "../bittensor/motion";
-import { CAMPUS_SWAP_MS, incomingPose, outgoingPose, swapProgress, type LabPose } from "../bittensor/swap";
+import {
+  CAMPUS_CHANGE_MS, CAMPUS_SWAP_MS, buildProgress, constructingPose, incomingPose, outgoingPose, swapProgress, type LabPose,
+} from "../bittensor/swap";
 import { DONATION_GLOW } from "../config/donationImpact";
 
 function prepare(canvas: HTMLCanvasElement, camera: Campus, density: number) {
@@ -32,9 +34,15 @@ interface Props {
 }
 
 function posesFor(swap: CampusSwap, now: number, side: "from" | "to"): LabPose[] {
-  const progress = swapProgress(swap.startedAt, now);
-  const pose = side === "from" ? outgoingPose(progress) : incomingPose(progress);
-  return swap[side].map(() => pose);
+  const elapsed = now - swap.startedAt;
+  if (side === "from") {
+    const pose = outgoingPose(swapProgress(swap.startedAt, now));
+    return swap.from.map(() => pose);
+  }
+  const pose = elapsed < CAMPUS_SWAP_MS
+    ? incomingPose(swapProgress(swap.startedAt, now))
+    : constructingPose(buildProgress(swap.startedAt, now));
+  return swap.to.map(() => pose);
 }
 
 export function CampusStage({
@@ -79,7 +87,7 @@ export function CampusStage({
         const now = performance.now();
         drawCampusLabs(ctx, camera, active.from, posesFor(active, now, "from"));
         drawCampusLabs(ctx, camera, active.to, posesFor(active, now, "to"));
-        if (!ended && now - active.startedAt >= CAMPUS_SWAP_MS) {
+        if (!ended && now - active.startedAt >= CAMPUS_CHANGE_MS) {
           ended = true;
           onSwapEndRef.current?.();
         }
