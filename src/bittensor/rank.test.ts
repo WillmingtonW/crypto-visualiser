@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupLabel, groupSubnets, labsForGroup, rankSubnets, type RankableSubnet } from "./rank";
-import { constructingPose, incomingPose, outgoingPose } from "./swap";
+import { constructingPose, deconstructingPose, incomingPose, outgoingPose } from "./swap";
 
 const row = (partial: Partial<RankableSubnet> & { id: number }): RankableSubnet => ({
   name: `SN${partial.id}`,
@@ -39,6 +39,20 @@ describe("subnet popularity", () => {
 });
 
 describe("campus swap poses", () => {
+  it("deconstructs current labs in place before they leave", () => {
+    const start = deconstructingPose(0);
+    expect(start.along).toBe(1);
+    expect(start.lift).toBe(0);
+    expect(start.rise).toBeCloseTo(1);
+    expect(start.alpha).toBe(1);
+    expect(deconstructingPose(0.45).rise).toBeLessThan(deconstructingPose(0.1).rise);
+    const done = deconstructingPose(1);
+    expect(done.along).toBe(1);
+    expect(done.lift).toBe(0);
+    expect(done.rise).toBeLessThan(0.12);
+    expect(done.alpha).toBe(1);
+  });
+
   it("lifts outgoing labs before they leave the plot", () => {
     expect(outgoingPose(0).along).toBe(1);
     expect(outgoingPose(0.2).lift).toBeGreaterThan(10);

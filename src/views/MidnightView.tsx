@@ -60,7 +60,7 @@ export default function MidnightView({ onLiveMeta }: MidnightViewProps) {
           </div>
           <p className="bsc-empty-note">
             Quiet night district under fine rain. Click a building or the central plaza to clear
-            precipitation and light a controlled pool. The official Night mark appears only when the
+            precipitation and light a controlled pool. The official Night logo appears only when the
             plaza is uncovered.
           </p>
         </section>

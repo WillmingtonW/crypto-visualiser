@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -38,7 +39,42 @@ header {
   display: flex;
   align-items: center;
 }
-.brand { gap: 11px; font-size: 17px; font-weight: 650; letter-spacing: -0.045em; }
+.brand {
+  gap: 11px;
+  font-family: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.header-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+  padding-right: 40px;
+}
+.mute-music {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 40;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid #354041;
+  border-radius: 999px;
+  color: #d5e4ea;
+  background: #121718;
+}
+.mute-music[aria-pressed="true"] { color: #8ea3ad; }
+.bsc-shell .mute-music {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
 nav { justify-content: space-evenly; gap: 8px; align-self: stretch; }
 nav button {
   font-size: clamp(12px, .94vw, 14px);
@@ -190,6 +226,8 @@ h2 { margin: 5px 0; font-size: 21px; font-weight: 600; letter-spacing: -0.035em;
 @media (max-width: 780px) {
   .visualiser { --gutter: 16px; }
   .brand { font-size: 15px; gap: 7px; }
+  .mute-music { top: 12px; right: 14px; width: 30px; height: 30px; }
+  .header-tools { padding-right: 36px; }
   .brand svg { width: 29px; }
   .demo-mode { font-size: 11px; padding: 5px 8px; }
   h1 { font-size: 24px; margin: 2px 0 4px; }
@@ -218,6 +256,8 @@ h2 { margin: 5px 0; font-size: 21px; font-weight: 600; letter-spacing: -0.035em;
   .visualiser { --gutter: 12px; }
   header { min-height: 45px; grid-template-rows: 36px auto; }
   .brand { font-size: 13px; gap: 4px; }
+  .mute-music { top: 8px; right: 10px; width: 28px; height: 28px; }
+  .header-tools { padding-right: 32px; }
   .brand svg { width: 24px; }
   nav button { font-size: 11px; min-height: 34px; }
   .demo-mode { font-size: 10px; padding: 4px 6px; }

@@ -73,27 +73,22 @@ function drawDust(p: Paint, plots: Map<string, Plot>, frame: Frame, weights: Rea
   p.ctx.globalAlpha = 1;
 }
 
-/** Small Dust-green bars beside each NIGHT core. Fill follows regenerating DUST. */
+/** Small Dust-green bars beside each NIGHT core. Fill is remaining Dust. */
 function drawDustBars(
   p: Paint,
   plots: Map<string, Plot>,
-  frame: Frame,
+  shown: Map<string, number>,
 ) {
-  const lifeById = new Map<string, { sum: number; n: number }>();
-  for (const particle of frame.dust) {
-    const row = lifeById.get(particle.buildingId) ?? { sum: 0, n: 0 };
-    row.sum += particle.life;
-    row.n += 1;
-    lifeById.set(particle.buildingId, row);
-  }
   const ctx = p.ctx;
   ctx.save();
   for (const plot of plots.values()) {
     if (!plot.building.hasNightCore) continue;
-    const lifeRow = lifeById.get(plot.building.id);
-    const dust = lifeRow && lifeRow.n ? lifeRow.sum / lifeRow.n : plot.building.block.dustLevel;
+    const target = plot.building.block.dustLevel;
+    const previous = shown.get(plot.building.id);
+    const dust = previous === undefined ? target : previous + (target - previous) * 0.22;
+    shown.set(plot.building.id, Math.abs(dust - target) < 0.004 ? target : dust);
     const coreY = plot.y + (plot.building.isPlaza ? -67 : -plot.h - 7);
-    const bar = dustBar(dust);
+    const bar = dustBar(shown.get(plot.building.id) ?? target);
     const x = plot.x - bar.width / 2;
     const y = coreY + 7.5;
     ctx.globalAlpha = bar.alpha * 0.55;
@@ -103,7 +98,7 @@ function drawDustBars(
     ctx.fillStyle = green;
     ctx.fillRect(x, y, bar.width, bar.height);
     ctx.globalAlpha = bar.alpha;
-    ctx.fillRect(x, y, Math.max(1.2, bar.width * bar.fill), bar.height);
+    if (bar.fill > 0) ctx.fillRect(x, y, bar.width * bar.fill, bar.height);
   }
   ctx.restore();
 }
@@ -126,6 +121,7 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
   ground.ctx.resetTransform();
   ground.rect(0, 0, ground.ctx.canvas.width, ground.ctx.canvas.height, shadow);
   const sprites = new Map<string, HTMLCanvasElement>();
+  const dustFill = new Map<string, number>();
   const spotlight = createSpotlight();
 
   function sprite(plot: Plot, variant: "dim" | "lit") {
@@ -193,7 +189,7 @@ export function createNightDistrict(canvas: HTMLCanvasElement, width: number, he
         });
       }
       while (next < actors.length) actors[next++].draw(p);
-      drawDustBars(p, byId, frame);
+      drawDustBars(p, byId, dustFill);
       drawDust(p, byId, frame, weights);
       ambientRain();
       const donationId = frame.donationId ?? null;

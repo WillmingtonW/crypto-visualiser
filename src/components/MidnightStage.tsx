@@ -203,6 +203,10 @@ export function MidnightStage({
       ref={containerRef}
       aria-label="Midnight Night District isometric view"
       data-logo-src={MIDNIGHT_LOGO_SRC}
+      data-dust-remaining={buildings
+        .filter((building) => building.hasNightCore)
+        .map((building) => `${building.id}:${Math.round(building.block.dustLevel * 100)}`)
+        .join(",")}
     >
       <canvas
         ref={canvasRef}

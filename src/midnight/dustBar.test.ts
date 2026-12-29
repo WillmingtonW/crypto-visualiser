@@ -8,11 +8,19 @@ describe("dust bars", () => {
     expect(full.height).toBeLessThanOrEqual(4);
   });
 
-  it("fills further and reads stronger as Dust regenerates", () => {
+  it("fills to the remaining Dust percentage", () => {
+    expect(dustBar(0).fill).toBe(0);
+    expect(dustBar(0.15).fill).toBeCloseTo(0.15);
+    expect(dustBar(0.9).fill).toBeCloseTo(0.9);
+    expect(dustBar(1).fill).toBe(1);
+  });
+
+  it("keeps a constant track so only the fill moves", () => {
     const low = dustBar(0.15);
     const high = dustBar(0.9);
     expect(high.fill).toBeGreaterThan(low.fill);
     expect(high.alpha).toBeGreaterThan(low.alpha);
-    expect(high.width).toBeGreaterThan(low.width);
+    expect(high.width).toBe(low.width);
+    expect(high.height).toBe(low.height);
   });
 });
