@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { DemoModeToggle } from "./components/DemoModeToggle";
+import { MuteButton } from "./components/MuteButton";
+import { TabMusic } from "./components/TabMusic";
 import { TrbLogo } from "./components/TrbLogo";
 import { beacon, campus, networks, type Network } from "./config/perf";
 import type { LiveMeta } from "./components/Header";
@@ -16,6 +18,7 @@ export function App({ initial = campus }: { initial?: Network }) {
   const [active, setActive] = useState<Network>(initial);
   const [theme, setTheme] = useState<ThemeMode>("night");
   const [meta, setMeta] = useState<LiveMeta | null>(null);
+  const [muted, setMuted] = useState(false);
   const isMap = active.id === campus.id || active.id === beacon.id;
 
   function select(network: Network) {
@@ -25,13 +28,13 @@ export function App({ initial = campus }: { initial?: Network }) {
   }
 
   useEffect(() => {
-    document.title = `Crypto Visualiser — ${active.name === "Cardano" ? "" : active.name + " "}${active.scene}`;
+    document.title = `Visualise The Future — ${active.name === "Cardano" ? "" : active.name + " "}${active.scene}`;
   }, [active]);
 
   return (
     <div className={isMap ? "visualiser" : "bsc-shell"} data-theme={isMap ? undefined : theme}>
       <header>
-        <div className="brand"><TrbLogo /> Crypto Visualiser</div>
+        <div className="brand"><TrbLogo /> Visualise The Future</div>
         <nav role="tablist" aria-label="Network visualisers">
           {networks.map((network, index) => (
             <button key={network.id} role="tab" title={network.scene}
@@ -49,13 +52,17 @@ export function App({ initial = campus }: { initial?: Network }) {
             </button>
           ))}
         </nav>
-        {isMap ? <DemoModeToggle /> : (
-          <Suspense fallback={null}>
-            <HeaderActions active={active} theme={theme} meta={meta}
-              onToggleTheme={() => setTheme(current => current === "night" ? "day" : "night")} />
-          </Suspense>
-        )}
+        <div className="header-tools">
+          {isMap ? <DemoModeToggle /> : (
+            <Suspense fallback={null}>
+              <HeaderActions active={active} theme={theme} meta={meta}
+                onToggleTheme={() => setTheme(current => current === "night" ? "day" : "night")} />
+            </Suspense>
+          )}
+          <MuteButton muted={muted} onToggle={() => setMuted((current) => !current)} />
+        </div>
       </header>
+      <TabMusic networkId={active.id} muted={muted} />
       {/* A fresh boundary unmounts the previous scene even while the next chunk is loading. */}
       <Suspense key={active.id} fallback={<main aria-busy="true" aria-label={active.scene} />}>
         {isMap ? (

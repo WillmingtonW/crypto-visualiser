@@ -1,5 +1,6 @@
 import { fetchJson } from "../data/http";
 import { simulateNightSnapshot } from "./demoData";
+import { remainingDust } from "./dustLevel";
 import type { NightDemoSnapshot } from "./types";
 
 export const MIDNIGHT_INDEXER_URL = "https://api.dust.pub/api/v4/graphql";
@@ -9,6 +10,8 @@ interface MidnightTip {
   timestampMs: number;
   txCount: number;
   epoch: number | null;
+  dustGenerationEndIndex: number;
+  dustCommitmentEndIndex: number;
 }
 
 async function queryIndexer(query: string, signal: AbortSignal): Promise<unknown> {
@@ -29,10 +32,16 @@ async function queryIndexer(query: string, signal: AbortSignal): Promise<unknown
 
 export async function fetchMidnightTip(signal: AbortSignal): Promise<MidnightTip> {
   const data = await queryIndexer(
-    "{ block { height timestamp transactions { hash } } currentEpochInfo { epochNo } }",
+    "{ block { height timestamp dustGenerationEndIndex dustCommitmentEndIndex transactions { hash } } currentEpochInfo { epochNo } }",
     signal,
   ) as {
-    block?: { height?: number; timestamp?: number; transactions?: unknown[] };
+    block?: {
+      height?: number;
+      timestamp?: number;
+      dustGenerationEndIndex?: number;
+      dustCommitmentEndIndex?: number;
+      transactions?: unknown[];
+    };
     currentEpochInfo?: { epochNo?: number };
   };
   const height = data.block?.height;
@@ -45,6 +54,8 @@ export async function fetchMidnightTip(signal: AbortSignal): Promise<MidnightTip
     timestampMs: timestamp,
     txCount: Array.isArray(data.block?.transactions) ? data.block!.transactions!.length : 0,
     epoch: typeof data.currentEpochInfo?.epochNo === "number" ? data.currentEpochInfo.epochNo : null,
+    dustGenerationEndIndex: typeof data.block?.dustGenerationEndIndex === "number" ? data.block.dustGenerationEndIndex : 0,
+    dustCommitmentEndIndex: typeof data.block?.dustCommitmentEndIndex === "number" ? data.block.dustCommitmentEndIndex : 0,
   };
 }
 
@@ -63,6 +74,7 @@ export function applyMidnightTip(base: NightDemoSnapshot, tip: MidnightTip): Nig
         height,
         timestamp: building.isPlaza ? tip.timestampMs : building.block.timestamp,
         nightActivity,
+        dustLevel: remainingDust(building.seed, tip),
         label: building.isPlaza ? "Night mark plaza · live tip" : building.block.label,
       },
     };

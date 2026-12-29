@@ -1,6 +1,7 @@
+export const CAMPUS_DECONSTRUCT_MS = 800;
 export const CAMPUS_SWAP_MS = 2400;
 export const CAMPUS_BUILD_MS = 1200;
-export const CAMPUS_CHANGE_MS = CAMPUS_SWAP_MS + CAMPUS_BUILD_MS;
+export const CAMPUS_CHANGE_MS = CAMPUS_DECONSTRUCT_MS + CAMPUS_SWAP_MS + CAMPUS_BUILD_MS;
 
 export interface LabPose {
   /** 1 = plot, >1 = further out along the spoke from the hub. */
@@ -18,6 +19,12 @@ function clamp01(value: number): number {
 function ease(t: number): number {
   const x = clamp01(t);
   return x * x * (3 - 2 * x);
+}
+
+/** Current buildings fold down in place before they lift and leave. */
+export function deconstructingPose(progress: number): LabPose {
+  const t = clamp01(progress);
+  return { along: 1, lift: 0, rise: 1 - ease(t) * 0.92, alpha: 1 };
 }
 
 /** Outgoing buildings lift, then slide out along the existing spoke. */

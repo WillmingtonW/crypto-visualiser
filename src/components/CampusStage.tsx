@@ -3,7 +3,8 @@ import type { Campus, Lab } from "../bittensor/campus";
 import { drawCampus, drawCampusLabs } from "../bittensor/grounds";
 import { drawMotion } from "../bittensor/motion";
 import {
-  CAMPUS_CHANGE_MS, CAMPUS_SWAP_MS, buildProgress, constructingPose, incomingPose, outgoingPose, swapProgress, type LabPose,
+  CAMPUS_CHANGE_MS, CAMPUS_DECONSTRUCT_MS, CAMPUS_SWAP_MS, buildProgress, constructingPose,
+  deconstructingPose, incomingPose, outgoingPose, swapProgress, type LabPose,
 } from "../bittensor/swap";
 import { DONATION_GLOW } from "../config/donationImpact";
 
@@ -35,13 +36,22 @@ interface Props {
 
 function posesFor(swap: CampusSwap, now: number, side: "from" | "to"): LabPose[] {
   const elapsed = now - swap.startedAt;
+  const travelStart = swap.startedAt + CAMPUS_DECONSTRUCT_MS;
   if (side === "from") {
-    const pose = outgoingPose(swapProgress(swap.startedAt, now));
-    return swap.from.map(() => pose);
+    if (elapsed < CAMPUS_DECONSTRUCT_MS) {
+      const pose = deconstructingPose(elapsed / CAMPUS_DECONSTRUCT_MS);
+      return swap.from.map(() => pose);
+    }
+    const leaving = outgoingPose(swapProgress(travelStart, now));
+    const slab = deconstructingPose(1).rise;
+    return swap.from.map(() => ({ ...leaving, rise: slab }));
   }
-  const pose = elapsed < CAMPUS_SWAP_MS
-    ? incomingPose(swapProgress(swap.startedAt, now))
-    : constructingPose(buildProgress(swap.startedAt, now));
+  if (elapsed < CAMPUS_DECONSTRUCT_MS) {
+    return swap.to.map(() => ({ along: 2.55, lift: 8, rise: 0.08, alpha: 0 }));
+  }
+  const pose = elapsed < CAMPUS_DECONSTRUCT_MS + CAMPUS_SWAP_MS
+    ? incomingPose(swapProgress(travelStart, now))
+    : constructingPose(buildProgress(travelStart, now));
   return swap.to.map(() => pose);
 }
 

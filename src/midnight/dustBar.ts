@@ -7,18 +7,18 @@ export interface DustBar {
   alpha: number;
 }
 
-function clampDust(dust: number): number {
+export function clampDust(dust: number): number {
   if (!Number.isFinite(dust)) return 0;
   return Math.max(0, Math.min(1, dust));
 }
 
-/** Track stays small. Fill follows the regenerating Dust around that core. */
+/** Track stays small. Fill is the remaining Dust percentage for that core. */
 export function dustBar(dust: number): DustBar {
   const level = clampDust(dust);
   return {
-    width: 11 + level * 3,
+    width: 12,
     height: 3.2,
-    fill: 0.1 + level * 0.9,
-    alpha: 0.64 + level * 0.3,
+    fill: level,
+    alpha: 0.7 + level * 0.24,
   };
 }
