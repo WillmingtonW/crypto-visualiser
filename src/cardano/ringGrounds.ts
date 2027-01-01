@@ -1,6 +1,6 @@
 import type { IsoCamera } from "../city/projection";
 import { cardanoMarkSize } from "./logo";
-import { cardanoLogoSpotlight } from "./logoSpotlight";
+import { cardanoLogoPose } from "./logoMotion";
 import { LANE_RADIUS, PLAZA_RADIUS, RING_SLOTS, SLOT_ARC } from "./ringMapping";
 
 const TAU = Math.PI * 2;
@@ -17,25 +17,6 @@ const ROAD = 436;
 
 const LOGO_INK = "#0D0D0D";
 const UNIT_SCALE = (cam: IsoCamera) => Math.SQRT2 * cam.tileW / UNIT;
-
-export function drawCardanoCityLight(
-  ctx: CanvasRenderingContext2D, cam: IsoCamera, seconds: number, reducedMotion: boolean,
-) {
-  const pose = cardanoLogoSpotlight(seconds, reducedMotion);
-  const scale = UNIT_SCALE(cam);
-  const x = cam.originX + pose.x * scale;
-  const y = cam.originY + pose.y * scale;
-  const reach = Math.max(cam.width, cam.height) * 0.42;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const wash = ctx.createRadialGradient(x, y, 8, x + pose.aim * reach * 0.34, y + reach * 0.28, reach);
-  wash.addColorStop(0, "rgba(255, 255, 255, 0.14)");
-  wash.addColorStop(0.35, "rgba(255, 255, 255, 0.05)");
-  wash.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, cam.width, cam.height);
-  ctx.restore();
-}
 
 export function drawGrounds(
   ctx: CanvasRenderingContext2D, cam: IsoCamera, night: boolean, rotation: number,
@@ -268,8 +249,7 @@ function paintCardanoSanctuaryLogo(
   ctx: CanvasRenderingContext2D, seconds: number,
   logo: CanvasImageSource | null, reducedMotion: boolean,
 ) {
-  const pose = cardanoLogoSpotlight(seconds, reducedMotion);
-  drawLogoSpotlightBeam(ctx, pose.x, pose.y, pose.aim);
+  const pose = cardanoLogoPose(seconds, reducedMotion);
   const halo = ctx.createRadialGradient(pose.x, pose.y, 62, pose.x, pose.y, 150);
   halo.addColorStop(0, "rgba(255, 255, 255, 0.38)");
   halo.addColorStop(0.42, "rgba(255, 255, 255, 0.12)");
@@ -314,31 +294,4 @@ function paintCardanoSanctuaryLogo(
       ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
     }
   }
-}
-
-function drawLogoSpotlightBeam(
-  ctx: CanvasRenderingContext2D, x: number, y: number, aim: number,
-) {
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  const tipX = x + aim * 92;
-  const beam = ctx.createLinearGradient(x, y, tipX, 120);
-  beam.addColorStop(0, "rgba(255, 255, 255, 0.28)");
-  beam.addColorStop(0.4, "rgba(255, 255, 255, 0.1)");
-  beam.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.beginPath();
-  ctx.moveTo(x - 12, y + 26);
-  ctx.lineTo(tipX - 150, 128);
-  ctx.lineTo(tipX + 150, 128);
-  ctx.closePath();
-  ctx.fillStyle = beam;
-  ctx.fill();
-  const pool = ctx.createRadialGradient(tipX, 78, 8, tipX, 78, 150);
-  pool.addColorStop(0, "rgba(255, 255, 255, 0.12)");
-  pool.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.beginPath();
-  ctx.ellipse(tipX, 78, 150, 54, 0, 0, TAU);
-  ctx.fillStyle = pool;
-  ctx.fill();
-  ctx.restore();
 }
