@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { DemoModeToggle } from "./components/DemoModeToggle";
+import { MusicCredit } from "./components/MusicCredit";
 import { MuteButton } from "./components/MuteButton";
 import { TabMusic } from "./components/TabMusic";
 import { TrbLogo } from "./components/TrbLogo";
@@ -64,7 +65,7 @@ export function App({ initial = campus }: { initial?: Network }) {
       </header>
       <TabMusic networkId={active.id} muted={muted} />
       {/* A fresh boundary unmounts the previous scene even while the next chunk is loading. */}
-      <Suspense key={active.id} fallback={<main aria-busy="true" aria-label={active.scene} />}>
+      <Suspense key={active.id} fallback={<main className="view-loading" aria-busy="true" aria-label={active.scene} />}>
         {isMap ? (
           <main role="tabpanel" id={`view-panel-${active.id}`} aria-labelledby={`view-tab-${active.id}`}>
             {active.id === beacon.id ? <EthereumView /> : <BittensorView />}
@@ -77,6 +78,7 @@ export function App({ initial = campus }: { initial?: Network }) {
           <MidnightView onLiveMeta={setMeta} />
         )}
       </Suspense>
+      <MusicCredit />
     </div>
   );
 }

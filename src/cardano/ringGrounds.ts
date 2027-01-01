@@ -1,4 +1,6 @@
 import type { IsoCamera } from "../city/projection";
+import { cardanoMarkSize } from "./logo";
+import { cardanoLogoPose } from "./logoMotion";
 import { LANE_RADIUS, PLAZA_RADIUS, RING_SLOTS, SLOT_ARC } from "./ringMapping";
 
 const TAU = Math.PI * 2;
@@ -13,9 +15,12 @@ const LANE = LANE_RADIUS * UNIT;
 const PLAZA = PLAZA_RADIUS * UNIT;
 const ROAD = 436;
 
+const LOGO_INK = "#0D0D0D";
+const UNIT_SCALE = (cam: IsoCamera) => Math.SQRT2 * cam.tileW / UNIT;
+
 export function drawGrounds(
   ctx: CanvasRenderingContext2D, cam: IsoCamera, night: boolean, rotation: number,
-  seconds: number, logo: HTMLImageElement | null, slabRadius: number,
+  seconds: number, logo: CanvasImageSource | null, slabRadius: number, reducedMotion = false,
 ) {
   const depth = cam.tileH / cam.tileW;
   const scale = Math.SQRT2 * cam.tileW / UNIT;
@@ -188,7 +193,7 @@ export function drawGrounds(
     oval(x, y - 14, 2.4, 2.5, "#DEC4A2");
   }
 
-  // Stepped central sanctuary: the blue mark faces the viewer, never the ground.
+  // Stepped central sanctuary: the white mark faces the viewer, never the ground.
   oval(0, 0, PLAZA, PLAZA * depth, asphalt, curb, 2);
   for (let i = 0; i < 100; i++) {
     const a = i * TAU / 100;
@@ -224,13 +229,69 @@ export function drawGrounds(
     line([[-w, y], [w, y]], dark, 5);
     line([[-w, y], [w, y]], curb, 2);
   }
-  glow(0, -60, 133, TEAL);
-  oval(0, -58, 64, 64, dark, curb, 3);
-  oval(0, -58, 58, 58, "#0B2330", TEAL, 2.5);
-  oval(0, -58, 51, 51, "#DBF7F2");
-  if (logo) {
-    const h = 84 * logo.naturalHeight / logo.naturalWidth;
-    ctx.drawImage(logo, -42, -58 - h / 2, 84, h);
-  }
+  paintCardanoSanctuaryLogo(ctx, seconds, logo, reducedMotion);
   ctx.restore();
+}
+
+export function drawCardanoSanctuaryLogo(
+  ctx: CanvasRenderingContext2D, cam: IsoCamera, seconds: number,
+  logo: CanvasImageSource | null, reducedMotion: boolean,
+) {
+  const scale = UNIT_SCALE(cam);
+  ctx.save();
+  ctx.translate(cam.originX, cam.originY);
+  ctx.scale(scale, scale);
+  paintCardanoSanctuaryLogo(ctx, seconds, logo, reducedMotion);
+  ctx.restore();
+}
+
+function paintCardanoSanctuaryLogo(
+  ctx: CanvasRenderingContext2D, seconds: number,
+  logo: CanvasImageSource | null, reducedMotion: boolean,
+) {
+  const pose = cardanoLogoPose(seconds, reducedMotion);
+  const halo = ctx.createRadialGradient(pose.x, pose.y, 62, pose.x, pose.y, 150);
+  halo.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+  halo.addColorStop(0.42, "rgba(255, 255, 255, 0.12)");
+  halo.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 150, 150, 0, 0, TAU);
+  ctx.fillStyle = halo;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(pose.x + 3, pose.y + 8, 58, 18, 0, 0, TAU);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 64, 64, 0, 0, TAU);
+  ctx.fillStyle = LOGO_INK;
+  ctx.fill();
+  ctx.save();
+  ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 58, 58, 0, 0, TAU);
+  ctx.fillStyle = LOGO_INK;
+  ctx.fill();
+  if (logo) {
+    const size = cardanoMarkSize(logo);
+    if (size.width && size.height) {
+      const h = 84 * size.height / size.width;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(pose.x, pose.y, 58, 58, 0, 0, TAU);
+      ctx.clip();
+      ctx.fillStyle = LOGO_INK;
+      ctx.fillRect(pose.x - 64, pose.y - 64, 128, 128);
+      ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
+      ctx.shadowBlur = 14;
+      ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
+      ctx.restore();
+      ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
+    }
+  }
 }

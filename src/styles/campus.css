@@ -23,7 +23,7 @@ h1, h2, p { margin: 0; }
   display: grid;
   height: 100dvh;
   min-height: 330px;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
 }
 header {
   display: grid;

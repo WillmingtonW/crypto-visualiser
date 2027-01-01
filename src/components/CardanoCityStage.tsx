@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { SceneBackdrop, SceneForeground } from "./backdrop/SceneBackdrop";
 import { createComet, stepComet, type CometState } from "../cardano/cometSim";
+import { whitenCardanoMark } from "../cardano/logo";
 import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import { mapBlocksToRing, RING_SLOTS, RING_START_ANGLE, slotAngle } from "../cardano/ringMapping";
 import { createRingCamera, renderOuroborosCity, type RingHitRegion } from "../cardano/ringRenderer";
@@ -136,9 +137,10 @@ export function CardanoCityStage({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Blue mark masked from the first frame of the supplied Scene7_b5bc clip.
+    // White mark on the brand disc; the source PNG is the official blue Cardano mask.
     const logo = new Image();
     logo.src = "/cardano-mark.png";
+    let mark: HTMLCanvasElement | null = null;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let rafId = 0;
     let lastTime = performance.now();
@@ -200,7 +202,10 @@ export function CardanoCityStage({
         height: stageSize.height,
         nowMs: now,
         reducedMotion: reducedMotion.matches,
-        logo: logo.complete && logo.naturalWidth ? logo : null,
+        logo: (() => {
+          if (!mark && logo.complete && logo.naturalWidth) mark = whitenCardanoMark(logo);
+          return mark;
+        })(),
         theme: state.theme,
         buildings: state.buildings,
         rotation: rotationRef.current,

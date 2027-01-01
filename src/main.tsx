@@ -6,6 +6,7 @@ import { IncomingDonationProvider } from "./config/incomingDonation";
 import "./styles/tokens.css";
 import "./styles/campus.css";
 import "./styles/live.css";
+import "./styles/musicCredit.css";
 
 const container = document.getElementById("root");
 if (!container) {

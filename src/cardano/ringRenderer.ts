@@ -2,7 +2,7 @@ import { projectIso, type IsoCamera } from "../city/projection";
 import type { ScreenPoint } from "../city/types";
 import type { ThemeMode } from "../data/types";
 import type { CometState } from "./cometSim";
-import { drawGrounds } from "./ringGrounds";
+import { drawCardanoSanctuaryLogo, drawGrounds } from "./ringGrounds";
 import {
   RING_RADIUS,
   RING_SLOTS,
@@ -95,7 +95,7 @@ export interface RingRenderInput {
   width: number;
   height: number;
   nowMs: number;
-  logo: HTMLImageElement | null;
+  logo: CanvasImageSource | null;
   reducedMotion: boolean;
   theme: ThemeMode;
   buildings: RingBuilding[];
@@ -859,7 +859,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
   ctx.clearRect(0, 0, width, height);
   const sceneTime = input.reducedMotion ? 0 : nowMs;
   drawSlab(ctx, cam, pal, sceneTime, rotation, epochProgress);
-  drawGrounds(ctx, cam, pal.isNight, rotation, sceneTime / 1000, input.logo, SLAB_RADIUS);
+  drawGrounds(ctx, cam, pal.isNight, rotation, sceneTime / 1000, input.logo, SLAB_RADIUS, input.reducedMotion);
   for (let slot = 0; slot < RING_SLOTS; slot++) drawPad(ctx, cam, pal, slot, rotation);
 
   const sorted = [...buildings].sort((a, b) => {
@@ -897,6 +897,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
 
   const cometAnchor = comet ? drawComet(ctx, cam, pal, comet, nowMs) : null;
   if (donationComet) drawComet(ctx, cam, pal, donationComet, nowMs, DONATION_NAVY, "#9BB4E8");
+  drawCardanoSanctuaryLogo(ctx, cam, sceneTime / 1000, input.logo, input.reducedMotion);
 
   regions.sort((a, b) => b.depth - a.depth);
   return { regions, cometAnchor };
