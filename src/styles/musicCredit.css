@@ -33,7 +33,12 @@
 
 .bsc-stage .music-credit {
   right: 12px;
-  bottom: 44px;
+  bottom: 52px;
+  max-width: min(22rem, calc(100% - 24px));
+}
+
+.is-ada .music-credit {
+  bottom: 56px;
 }
 
 @media (max-width: 780px) {

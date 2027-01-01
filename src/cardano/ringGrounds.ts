@@ -29,8 +29,8 @@ export function drawCardanoCityLight(
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   const wash = ctx.createRadialGradient(x, y, 8, x + pose.aim * reach * 0.34, y + reach * 0.28, reach);
-  wash.addColorStop(0, "rgba(255, 255, 255, 0.22)");
-  wash.addColorStop(0.35, "rgba(255, 255, 255, 0.08)");
+  wash.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+  wash.addColorStop(0.35, "rgba(255, 255, 255, 0.05)");
   wash.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, cam.width, cam.height);
@@ -270,12 +270,12 @@ function paintCardanoSanctuaryLogo(
 ) {
   const pose = cardanoLogoSpotlight(seconds, reducedMotion);
   drawLogoSpotlightBeam(ctx, pose.x, pose.y, pose.aim);
-  const halo = ctx.createRadialGradient(pose.x, pose.y, 18, pose.x, pose.y, 168);
-  halo.addColorStop(0, "rgba(255, 255, 255, 0.55)");
-  halo.addColorStop(0.38, "rgba(255, 255, 255, 0.18)");
+  const halo = ctx.createRadialGradient(pose.x, pose.y, 62, pose.x, pose.y, 150);
+  halo.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+  halo.addColorStop(0.42, "rgba(255, 255, 255, 0.12)");
   halo.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.beginPath();
-  ctx.ellipse(pose.x, pose.y, 168, 168, 0, 0, TAU);
+  ctx.ellipse(pose.x, pose.y, 150, 150, 0, 0, TAU);
   ctx.fillStyle = halo;
   ctx.fill();
   ctx.beginPath();
@@ -286,15 +286,15 @@ function paintCardanoSanctuaryLogo(
   ctx.ellipse(pose.x, pose.y, 64, 64, 0, 0, TAU);
   ctx.fillStyle = LOGO_INK;
   ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-  ctx.lineWidth = 3;
+  ctx.save();
+  ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.lineWidth = 2.4;
   ctx.stroke();
+  ctx.restore();
   ctx.beginPath();
   ctx.ellipse(pose.x, pose.y, 58, 58, 0, 0, TAU);
-  ctx.fillStyle = LOGO_INK;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(pose.x, pose.y, 51, 51, 0, 0, TAU);
   ctx.fillStyle = LOGO_INK;
   ctx.fill();
   if (logo) {
@@ -302,10 +302,13 @@ function paintCardanoSanctuaryLogo(
     if (size.width && size.height) {
       const h = 84 * size.height / size.width;
       ctx.save();
-      ctx.shadowColor = "rgba(255, 255, 255, 1)";
-      ctx.shadowBlur = 34;
-      ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
-      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.ellipse(pose.x, pose.y, 58, 58, 0, 0, TAU);
+      ctx.clip();
+      ctx.fillStyle = LOGO_INK;
+      ctx.fillRect(pose.x - 64, pose.y - 64, 128, 128);
+      ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
+      ctx.shadowBlur = 14;
       ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
       ctx.restore();
       ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
@@ -320,8 +323,8 @@ function drawLogoSpotlightBeam(
   ctx.globalCompositeOperation = "lighter";
   const tipX = x + aim * 92;
   const beam = ctx.createLinearGradient(x, y, tipX, 120);
-  beam.addColorStop(0, "rgba(255, 255, 255, 0.48)");
-  beam.addColorStop(0.4, "rgba(255, 255, 255, 0.18)");
+  beam.addColorStop(0, "rgba(255, 255, 255, 0.28)");
+  beam.addColorStop(0.4, "rgba(255, 255, 255, 0.1)");
   beam.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.beginPath();
   ctx.moveTo(x - 12, y + 26);
@@ -331,7 +334,7 @@ function drawLogoSpotlightBeam(
   ctx.fillStyle = beam;
   ctx.fill();
   const pool = ctx.createRadialGradient(tipX, 78, 8, tipX, 78, 150);
-  pool.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+  pool.addColorStop(0, "rgba(255, 255, 255, 0.12)");
   pool.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.beginPath();
   ctx.ellipse(tipX, 78, 150, 54, 0, 0, TAU);
