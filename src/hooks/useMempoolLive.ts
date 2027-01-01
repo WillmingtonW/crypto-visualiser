@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchSettlementSnapshot, MEMPOOL_WS_URL } from "../data/mempoolApi";
+import { MEMPOOL_WS_URL } from "../data/mempoolApi";
 import { mergeBlocks, parseMempoolWsMessage } from "../data/mempoolNormalize";
+import {
+  DATA_DELAYED_MESSAGE,
+  fetchSettlementSnapshotWithRetry,
+  friendlyMempoolError,
+  MEMPOOL_POLL_MS,
+} from "../data/mempoolRetry";
 import type {
   ConfirmedBlock,
   ConnectionState,
@@ -41,7 +47,6 @@ const EMPTY_FEES: RecommendedFees = {
   minimumFee: 1,
 };
 
-const POLL_FALLBACK_MS = 45_000;
 const RECONNECT_BACKOFFS_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
 
 export function useMempoolLive(active = true): LiveMempoolState {
@@ -61,6 +66,8 @@ export function useMempoolLive(active = true): LiveMempoolState {
   const feesRef = useRef<RecommendedFees>(EMPTY_FEES);
   const knownTipRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const inFlightRef = useRef(false);
+  const hasSnapshotRef = useRef(false);
   const wsConnectedRef = useRef(false);
 
   useEffect(() => {
@@ -110,16 +117,20 @@ export function useMempoolLive(active = true): LiveMempoolState {
 
   const loadSnapshot = useCallback(
     async (isManual = false) => {
+      if (!isManual && inFlightRef.current) return;
+
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      inFlightRef.current = true;
 
       if (isManual) setRefreshing(true);
 
       try {
-        const snapshot = await fetchSettlementSnapshot(controller.signal);
+        const snapshot = await fetchSettlementSnapshotWithRetry(controller.signal);
         if (controller.signal.aborted) return;
 
+        hasSnapshotRef.current = true;
         setBlocks((prev) => {
           const merged = mergeBlocks(prev, snapshot.blocks);
           registerNewTip(merged, prev.length === 0);
@@ -134,14 +145,17 @@ export function useMempoolLive(active = true): LiveMempoolState {
         setConnection((prev) => (wsConnectedRef.current ? "live" : prev === "error" ? "rest" : prev === "connecting" ? "rest" : prev));
       } catch (err) {
         if (controller.signal.aborted) return;
-        const message =
-          err instanceof Error ? err.message : "Failed to connect to mempool.space";
-        setError(message);
         setLoading(false);
-        if (!wsConnectedRef.current) {
-          setConnection("error");
+        if (hasSnapshotRef.current) {
+          setError(DATA_DELAYED_MESSAGE);
+        } else {
+          setError(friendlyMempoolError(err));
+          if (!wsConnectedRef.current) {
+            setConnection("error");
+          }
         }
       } finally {
+        if (abortRef.current === controller) inFlightRef.current = false;
         if (!controller.signal.aborted) {
           setRefreshing(false);
         }
@@ -162,11 +176,12 @@ export function useMempoolLive(active = true): LiveMempoolState {
       if (!wsConnectedRef.current) {
         void loadSnapshot(false);
       }
-    }, POLL_FALLBACK_MS);
+    }, MEMPOOL_POLL_MS);
 
     return () => {
       window.clearInterval(pollId);
       abortRef.current?.abort();
+      inFlightRef.current = false;
     };
   }, [active, loadSnapshot]);
 
@@ -217,6 +232,7 @@ export function useMempoolLive(active = true): LiveMempoolState {
             ];
             setBlocks((prev) => {
               const merged = mergeBlocks(prev, incoming);
+              if (merged.length > 0) hasSnapshotRef.current = true;
               registerNewTip(merged, prev.length === 0);
               return merged;
             });
