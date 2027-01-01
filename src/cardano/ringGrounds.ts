@@ -28,9 +28,9 @@ export function drawCardanoCityLight(
   const reach = Math.max(cam.width, cam.height) * 0.42;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  const wash = ctx.createRadialGradient(x, y, 8, x + pose.aim * reach * 0.28, y + reach * 0.22, reach);
-  wash.addColorStop(0, "rgba(255, 255, 255, 0.16)");
-  wash.addColorStop(0.35, "rgba(255, 255, 255, 0.06)");
+  const wash = ctx.createRadialGradient(x, y, 8, x + pose.aim * reach * 0.34, y + reach * 0.28, reach);
+  wash.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+  wash.addColorStop(0.35, "rgba(255, 255, 255, 0.08)");
   wash.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, cam.width, cam.height);
@@ -248,32 +248,69 @@ export function drawGrounds(
     line([[-w, y], [w, y]], dark, 5);
     line([[-w, y], [w, y]], curb, 2);
   }
+  paintCardanoSanctuaryLogo(ctx, seconds, logo, reducedMotion);
+  ctx.restore();
+}
+
+export function drawCardanoSanctuaryLogo(
+  ctx: CanvasRenderingContext2D, cam: IsoCamera, seconds: number,
+  logo: CanvasImageSource | null, reducedMotion: boolean,
+) {
+  const scale = UNIT_SCALE(cam);
+  ctx.save();
+  ctx.translate(cam.originX, cam.originY);
+  ctx.scale(scale, scale);
+  paintCardanoSanctuaryLogo(ctx, seconds, logo, reducedMotion);
+  ctx.restore();
+}
+
+function paintCardanoSanctuaryLogo(
+  ctx: CanvasRenderingContext2D, seconds: number,
+  logo: CanvasImageSource | null, reducedMotion: boolean,
+) {
   const pose = cardanoLogoSpotlight(seconds, reducedMotion);
   drawLogoSpotlightBeam(ctx, pose.x, pose.y, pose.aim);
-  const halo = ctx.createRadialGradient(pose.x, pose.y, 8, pose.x, pose.y, 133);
-  halo.addColorStop(0, "rgba(255, 255, 255, 0.42)");
-  halo.addColorStop(0.45, "rgba(255, 255, 255, 0.12)");
+  const halo = ctx.createRadialGradient(pose.x, pose.y, 18, pose.x, pose.y, 168);
+  halo.addColorStop(0, "rgba(255, 255, 255, 0.55)");
+  halo.addColorStop(0.38, "rgba(255, 255, 255, 0.18)");
   halo.addColorStop(1, "rgba(255, 255, 255, 0)");
-  oval(pose.x, pose.y, 133, 133, halo);
-  oval(pose.x + 3, pose.y + 8, 58, 18, "rgba(0, 0, 0, 0.38)");
-  oval(pose.x, pose.y, 64, 64, LOGO_INK, "rgba(255, 255, 255, 0.55)", 3);
-  oval(pose.x, pose.y, 58, 58, LOGO_INK, "rgba(255, 255, 255, 0.28)", 2.5);
-  oval(pose.x, pose.y, 51, 51, LOGO_INK);
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 168, 168, 0, 0, TAU);
+  ctx.fillStyle = halo;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(pose.x + 3, pose.y + 8, 58, 18, 0, 0, TAU);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 64, 64, 0, 0, TAU);
+  ctx.fillStyle = LOGO_INK;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 58, 58, 0, 0, TAU);
+  ctx.fillStyle = LOGO_INK;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(pose.x, pose.y, 51, 51, 0, 0, TAU);
+  ctx.fillStyle = LOGO_INK;
+  ctx.fill();
   if (logo) {
     const size = cardanoMarkSize(logo);
     if (size.width && size.height) {
       const h = 84 * size.height / size.width;
       ctx.save();
-      ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
-      ctx.shadowBlur = 22;
+      ctx.shadowColor = "rgba(255, 255, 255, 1)";
+      ctx.shadowBlur = 34;
       ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 16;
       ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
       ctx.restore();
       ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
     }
   }
-  ctx.restore();
 }
 
 function drawLogoSpotlightBeam(
@@ -281,17 +318,24 @@ function drawLogoSpotlightBeam(
 ) {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  const tipX = x + aim * 70;
-  const beam = ctx.createLinearGradient(x, y, tipX, 86);
-  beam.addColorStop(0, "rgba(255, 255, 255, 0.34)");
-  beam.addColorStop(0.45, "rgba(255, 255, 255, 0.12)");
+  const tipX = x + aim * 92;
+  const beam = ctx.createLinearGradient(x, y, tipX, 120);
+  beam.addColorStop(0, "rgba(255, 255, 255, 0.48)");
+  beam.addColorStop(0.4, "rgba(255, 255, 255, 0.18)");
   beam.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.beginPath();
-  ctx.moveTo(x - 10, y + 28);
-  ctx.lineTo(tipX - 118, 92);
-  ctx.lineTo(tipX + 118, 92);
+  ctx.moveTo(x - 12, y + 26);
+  ctx.lineTo(tipX - 150, 128);
+  ctx.lineTo(tipX + 150, 128);
   ctx.closePath();
   ctx.fillStyle = beam;
+  ctx.fill();
+  const pool = ctx.createRadialGradient(tipX, 78, 8, tipX, 78, 150);
+  pool.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+  pool.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.beginPath();
+  ctx.ellipse(tipX, 78, 150, 54, 0, 0, TAU);
+  ctx.fillStyle = pool;
   ctx.fill();
   ctx.restore();
 }

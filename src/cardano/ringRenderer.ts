@@ -2,7 +2,7 @@ import { projectIso, type IsoCamera } from "../city/projection";
 import type { ScreenPoint } from "../city/types";
 import type { ThemeMode } from "../data/types";
 import type { CometState } from "./cometSim";
-import { drawCardanoCityLight, drawGrounds } from "./ringGrounds";
+import { drawCardanoCityLight, drawCardanoSanctuaryLogo, drawGrounds } from "./ringGrounds";
 import {
   RING_RADIUS,
   RING_SLOTS,
@@ -898,6 +898,7 @@ export function renderOuroborosCity(input: RingRenderInput): RingRenderResult {
   const cometAnchor = comet ? drawComet(ctx, cam, pal, comet, nowMs) : null;
   if (donationComet) drawComet(ctx, cam, pal, donationComet, nowMs, DONATION_NAVY, "#9BB4E8");
   drawCardanoCityLight(ctx, cam, sceneTime / 1000, input.reducedMotion);
+  drawCardanoSanctuaryLogo(ctx, cam, sceneTime / 1000, input.logo, input.reducedMotion);
 
   regions.sort((a, b) => b.depth - a.depth);
   return { regions, cometAnchor };

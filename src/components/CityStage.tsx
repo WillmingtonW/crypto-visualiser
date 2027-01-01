@@ -17,6 +17,7 @@ import type {
 } from "../data/types";
 import type { WatchedTx } from "../watch/types";
 import { HoverCard } from "./HoverCard";
+import { MusicCredit } from "./MusicCredit";
 import { WatchedTxCard } from "./WatchedTxCard";
 
 interface CityStageProps {
@@ -373,6 +374,7 @@ export function CityStage({
           </div>
         </div>
       ) : null}
+      <MusicCredit />
     </section>
   );
 }

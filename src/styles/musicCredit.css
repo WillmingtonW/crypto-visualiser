@@ -1,11 +1,14 @@
 .music-credit {
-  position: fixed;
-  right: 12px;
-  bottom: 8px;
-  z-index: 28;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
   margin: 0;
-  max-width: min(28rem, calc(100vw - 24px));
-  color: #9aaba8;
+  max-width: min(26rem, calc(100% - 20px));
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(8, 12, 14, 0.78);
+  color: #d5e2de;
   font-size: 10px;
   line-height: 1.35;
   text-align: right;
@@ -20,33 +23,28 @@
 
 .music-credit a:hover,
 .music-credit a:focus-visible {
-  color: #e8f2ef;
+  color: #ffffff;
 }
 
-.visualiser .music-credit {
+.campus .music-credit {
   right: var(--gutter);
   bottom: calc(clamp(22px, 4.2vh, 52px) + 50px);
 }
 
-.bsc-shell .music-credit.is-raised {
-  bottom: 46px;
+.bsc-stage .music-credit {
+  right: 12px;
+  bottom: 44px;
 }
 
 @media (max-width: 780px) {
-  .visualiser .music-credit {
+  .campus .music-credit {
     bottom: 62px;
     font-size: 9px;
   }
 }
 
-@media (max-width: 720px) {
-  .bsc-shell .music-credit.is-raised {
-    bottom: 78px;
-  }
-}
-
 @media (max-height: 520px) and (orientation: landscape) {
-  .visualiser .music-credit {
+  .campus .music-credit {
     bottom: 48px;
   }
 }

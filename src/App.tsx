@@ -1,13 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { DemoModeToggle } from "./components/DemoModeToggle";
-import { MusicCredit } from "./components/MusicCredit";
 import { MuteButton } from "./components/MuteButton";
 import { TabMusic } from "./components/TabMusic";
 import { TrbLogo } from "./components/TrbLogo";
 import { beacon, campus, networks, type Network } from "./config/perf";
 import type { LiveMeta } from "./components/Header";
 import type { ThemeMode } from "./data/types";
-import "./styles/musicCredit.css";
 
 const BittensorView = lazy(() => import("./views/BittensorView").then(m => ({ default: m.BittensorView })));
 const BitcoinView = lazy(() => import("./views/BitcoinView"));
@@ -79,7 +77,6 @@ export function App({ initial = campus }: { initial?: Network }) {
           <MidnightView onLiveMeta={setMeta} />
         )}
       </Suspense>
-      <MusicCredit raised={!isMap && (active.id === "bitcoin-settlement-city" || active.id === "ouroboros-city")} />
     </div>
   );
 }
