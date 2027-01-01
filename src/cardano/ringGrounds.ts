@@ -1,4 +1,6 @@
 import type { IsoCamera } from "../city/projection";
+import { cardanoMarkSize } from "./logo";
+import { cardanoLogoSpotlight } from "./logoSpotlight";
 import { LANE_RADIUS, PLAZA_RADIUS, RING_SLOTS, SLOT_ARC } from "./ringMapping";
 
 const TAU = Math.PI * 2;
@@ -13,9 +15,31 @@ const LANE = LANE_RADIUS * UNIT;
 const PLAZA = PLAZA_RADIUS * UNIT;
 const ROAD = 436;
 
+const LOGO_INK = "#0D0D0D";
+const UNIT_SCALE = (cam: IsoCamera) => Math.SQRT2 * cam.tileW / UNIT;
+
+export function drawCardanoCityLight(
+  ctx: CanvasRenderingContext2D, cam: IsoCamera, seconds: number, reducedMotion: boolean,
+) {
+  const pose = cardanoLogoSpotlight(seconds, reducedMotion);
+  const scale = UNIT_SCALE(cam);
+  const x = cam.originX + pose.x * scale;
+  const y = cam.originY + pose.y * scale;
+  const reach = Math.max(cam.width, cam.height) * 0.42;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const wash = ctx.createRadialGradient(x, y, 8, x + pose.aim * reach * 0.28, y + reach * 0.22, reach);
+  wash.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+  wash.addColorStop(0.35, "rgba(255, 255, 255, 0.06)");
+  wash.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, cam.width, cam.height);
+  ctx.restore();
+}
+
 export function drawGrounds(
   ctx: CanvasRenderingContext2D, cam: IsoCamera, night: boolean, rotation: number,
-  seconds: number, logo: HTMLImageElement | null, slabRadius: number,
+  seconds: number, logo: CanvasImageSource | null, slabRadius: number, reducedMotion = false,
 ) {
   const depth = cam.tileH / cam.tileW;
   const scale = Math.SQRT2 * cam.tileW / UNIT;
@@ -188,7 +212,7 @@ export function drawGrounds(
     oval(x, y - 14, 2.4, 2.5, "#DEC4A2");
   }
 
-  // Stepped central sanctuary: the blue mark faces the viewer, never the ground.
+  // Stepped central sanctuary: the white mark faces the viewer, never the ground.
   oval(0, 0, PLAZA, PLAZA * depth, asphalt, curb, 2);
   for (let i = 0; i < 100; i++) {
     const a = i * TAU / 100;
@@ -224,13 +248,50 @@ export function drawGrounds(
     line([[-w, y], [w, y]], dark, 5);
     line([[-w, y], [w, y]], curb, 2);
   }
-  glow(0, -60, 133, TEAL);
-  oval(0, -58, 64, 64, dark, curb, 3);
-  oval(0, -58, 58, 58, "#0B2330", TEAL, 2.5);
-  oval(0, -58, 51, 51, "#DBF7F2");
+  const pose = cardanoLogoSpotlight(seconds, reducedMotion);
+  drawLogoSpotlightBeam(ctx, pose.x, pose.y, pose.aim);
+  const halo = ctx.createRadialGradient(pose.x, pose.y, 8, pose.x, pose.y, 133);
+  halo.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+  halo.addColorStop(0.45, "rgba(255, 255, 255, 0.12)");
+  halo.addColorStop(1, "rgba(255, 255, 255, 0)");
+  oval(pose.x, pose.y, 133, 133, halo);
+  oval(pose.x + 3, pose.y + 8, 58, 18, "rgba(0, 0, 0, 0.38)");
+  oval(pose.x, pose.y, 64, 64, LOGO_INK, "rgba(255, 255, 255, 0.55)", 3);
+  oval(pose.x, pose.y, 58, 58, LOGO_INK, "rgba(255, 255, 255, 0.28)", 2.5);
+  oval(pose.x, pose.y, 51, 51, LOGO_INK);
   if (logo) {
-    const h = 84 * logo.naturalHeight / logo.naturalWidth;
-    ctx.drawImage(logo, -42, -58 - h / 2, 84, h);
+    const size = cardanoMarkSize(logo);
+    if (size.width && size.height) {
+      const h = 84 * size.height / size.width;
+      ctx.save();
+      ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
+      ctx.shadowBlur = 22;
+      ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
+      ctx.shadowBlur = 10;
+      ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
+      ctx.restore();
+      ctx.drawImage(logo, pose.x - 42, pose.y - h / 2, 84, h);
+    }
   }
+  ctx.restore();
+}
+
+function drawLogoSpotlightBeam(
+  ctx: CanvasRenderingContext2D, x: number, y: number, aim: number,
+) {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const tipX = x + aim * 70;
+  const beam = ctx.createLinearGradient(x, y, tipX, 86);
+  beam.addColorStop(0, "rgba(255, 255, 255, 0.34)");
+  beam.addColorStop(0.45, "rgba(255, 255, 255, 0.12)");
+  beam.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y + 28);
+  ctx.lineTo(tipX - 118, 92);
+  ctx.lineTo(tipX + 118, 92);
+  ctx.closePath();
+  ctx.fillStyle = beam;
+  ctx.fill();
   ctx.restore();
 }
