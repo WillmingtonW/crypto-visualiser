@@ -1,55 +1,74 @@
 .music-credit {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   margin: 0;
-  max-width: min(26rem, calc(100% - 20px));
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: rgba(8, 12, 14, 0.78);
-  color: #d5e2de;
-  font-size: 10px;
-  line-height: 1.35;
-  text-align: right;
-  pointer-events: auto;
+  padding: 5px clamp(16px, 2.7vw, 52px) 8px;
+  border-top: 1px solid rgba(162, 199, 212, 0.13);
+  color: #6f8290;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+.visualiser > .music-credit {
+  --gutter: clamp(22px, 2.7vw, 52px);
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+  background: #080e12;
+}
+
+.bsc-shell > .music-credit {
+  flex: 0 0 auto;
+  max-width: 1760px;
+  width: 100%;
+  margin: 0 auto;
+  padding-top: 2px;
+  padding-bottom: 10px;
+  border-top: 0;
+  background: var(--bg-app);
+  color: var(--text-muted);
 }
 
 .music-credit a {
   color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 
 .music-credit a:hover,
 .music-credit a:focus-visible {
-  color: #ffffff;
+  color: var(--text-primary, #eef4f7);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.campus .music-credit {
-  right: var(--gutter);
-  bottom: calc(clamp(22px, 4.2vh, 52px) + 50px);
-}
-
-.bsc-stage .music-credit {
-  right: 12px;
-  bottom: 52px;
-  max-width: min(22rem, calc(100% - 24px));
-}
-
-.is-ada .music-credit {
-  bottom: 56px;
+.visualiser > .music-credit a:hover,
+.visualiser > .music-credit a:focus-visible {
+  color: #d5e4ea;
 }
 
 @media (max-width: 780px) {
-  .campus .music-credit {
-    bottom: 62px;
-    font-size: 9px;
+  .visualiser > .music-credit {
+    --gutter: 16px;
+    font-size: 10px;
+    padding-bottom: 7px;
+  }
+}
+
+@media (max-width: 720px) {
+  .bsc-shell > .music-credit {
+    justify-content: flex-start;
+    padding-left: 14px;
+    padding-right: 14px;
   }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
-  .campus .music-credit {
-    bottom: 48px;
+  .music-credit {
+    padding-top: 3px;
+    padding-bottom: 4px;
+    font-size: 10px;
   }
 }

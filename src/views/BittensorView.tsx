@@ -5,7 +5,6 @@ import { groupLabel, groupSubnets, labsForGroup } from "../bittensor/rank";
 import { CampusStage, type CampusSwap } from "../components/CampusStage";
 import { DonationField } from "../components/DonationField";
 import { FeedStatus } from "../components/FeedStatus";
-import { MusicCredit } from "../components/MusicCredit";
 import { DONATION_GLOW } from "../config/donationImpact";
 import { useDonationPlacement, useDonationSighting } from "../config/incomingDonation";
 import { SUPPORT_CONFIG } from "../config/support";
@@ -321,7 +320,6 @@ export function BittensorView() {
             onClick={() => zoomTo(view.zoom + 0.25)}><Icon path="M5 12H19M12 5V19" /></button>
         </div>
       </div>
-      <MusicCredit />
     </div>
   );
 }

@@ -14,7 +14,6 @@ import { createNightDistrict } from "../midnight/renderer";
 import type { NightBuildingHitRegion, NightDistrictBuilding } from "../midnight/types";
 import { isUncovered, rainClearedFor, toggleUncover } from "../midnight/uncover";
 import { MidnightHoverCard } from "./MidnightHoverCard";
-import { MusicCredit } from "./MusicCredit";
 import "../midnight/district.css";
 
 interface MidnightStageProps {
@@ -264,7 +263,6 @@ export function MidnightStage({
           </button>
         </div>
       ) : null}
-      <MusicCredit />
     </section>
   );
 }

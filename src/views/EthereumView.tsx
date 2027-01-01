@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DonationField } from "../components/DonationField";
 import { FeedStatus } from "../components/FeedStatus";
-import { MusicCredit } from "../components/MusicCredit";
 import { SUPPORT_CONFIG } from "../config/support";
 import { buildings, logoMount } from "../ethereum/architecture";
 import { formatGwei, type EthereumLiveSnapshot } from "../ethereum/api";
@@ -234,7 +233,6 @@ export default function EthereumView() {
           </svg>
         </button>
       </div>
-      <MusicCredit />
     </div>
   );
 }

@@ -12,7 +12,6 @@ import type { ScreenPoint } from "../city/types";
 import type { ThemeMode } from "../data/types";
 import type { WatchedTx } from "../watch/types";
 import { CardanoHoverCard } from "./CardanoHoverCard";
-import { MusicCredit } from "./MusicCredit";
 import { WatchedTxCard } from "./WatchedTxCard";
 import "../cardano/ouroboros.css";
 
@@ -367,7 +366,6 @@ export function CardanoCityStage({
           </div>
         </div>
       ) : null}
-      <MusicCredit />
     </section>
   );
 }

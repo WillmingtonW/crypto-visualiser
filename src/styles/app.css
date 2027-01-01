@@ -1,7 +1,10 @@
 .bsc-shell {
-  min-height: 100vh;
+  --shell-chrome: 168px;
+  height: 100dvh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--bg-app);
   color: var(--text-primary);
   transition: background-color 220ms ease, color 220ms ease;
@@ -16,9 +19,17 @@
   position: sticky;
   top: 0;
   z-index: 20;
+  flex: 0 0 auto;
+  /* campus.css sets a 70px floor, which lets this flex item shrink under its tabs. */
+  min-height: min-content;
   gap: 18px;
   background: var(--bg-header);
   border-color: var(--border-subtle);
+}
+
+.bsc-shell > .view-loading {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .bsc-shell nav button { color: var(--text-secondary); }
@@ -183,7 +194,7 @@
  * ============================================================================ */
 
 .bsc-main {
-  flex: 1;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 348px;
   gap: 14px;
@@ -192,6 +203,7 @@
   width: 100%;
   margin: 0 auto;
   min-height: 0;
+  overflow: auto;
 }
 
 /* ============================================================================
@@ -207,7 +219,7 @@
   isolation: isolate;
   box-shadow: var(--shadow-card);
   min-height: 520px;
-  height: calc(100vh - 142px);
+  height: min(860px, calc(100dvh - var(--shell-chrome, 168px)));
   max-height: 860px;
 }
 
@@ -810,8 +822,14 @@
  * Footer, Support Panel & Watched Transaction
  * ============================================================================ */
 
+.bsc-shell:has(.bsc-footer) {
+  --shell-chrome: 216px;
+}
+
 .bsc-footer {
   position: relative;
+  flex: 0 0 auto;
+  background: var(--bg-app);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1338,7 +1356,7 @@
   }
 
   .bsc-stage {
-    height: min(62vh, 560px);
+    height: min(62dvh, 560px);
     min-height: 400px;
   }
 
